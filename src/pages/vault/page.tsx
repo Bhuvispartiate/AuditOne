@@ -221,6 +221,17 @@ export default function VaultPage() {
   // Search state
   const [search, setSearch] = useState("");
 
+  const filteredCategories = useMemo(() => {
+    if (!search.trim()) return categories;
+    const q = search.trim().toLowerCase();
+    return categories.filter(
+      (cat) =>
+        cat.name.toLowerCase().includes(q) ||
+        cat.code.toLowerCase().includes(q) ||
+        (cat.description && cat.description.toLowerCase().includes(q))
+    );
+  }, [categories, search]);
+
   // Temporary in-memory decrypted passwords map: { [credentialId]: { plaintext: string; expiryMs: number } }
   const [decryptedCache, setDecryptedCache] = useState<{ [id: string]: { plaintext: string; expiryMs: number } }>({});
   const [decryptingId, setDecryptingId] = useState<string | null>(null);
@@ -1314,17 +1325,16 @@ export default function VaultPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {categories
-                          .filter((cat) => {
-                            if (!search.trim()) return true;
-                            const q = search.trim().toLowerCase();
-                            return (
-                              cat.name.toLowerCase().includes(q) ||
-                              cat.code.toLowerCase().includes(q) ||
-                              (cat.description && cat.description.toLowerCase().includes(q))
-                            );
-                          })
-                          .map((cat) => {
+                        {filteredCategories.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="py-12 text-center text-slate-500 text-xs">
+                              <Folder className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+                              <p className="font-semibold text-slate-700">No categories found</p>
+                              <p className="text-[11px] text-slate-400 mt-0.5">Click "+ Add Category" to create a category.</p>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredCategories.map((cat) => {
                             const theme = getCategoryColorTheme(cat.color);
                             const credsInCat = credentials.filter((c) => isCredInCategory(c, cat));
                             const clientCount = new Set(credsInCat.map((c) => c.client_name || c.client_id).filter(Boolean)).size;
@@ -1399,25 +1409,27 @@ export default function VaultPage() {
                                 </td>
                               </tr>
                             );
-                          })}
+                          })
+                        )}
                       </tbody>
                     </table>
                   </div>
                 </Card>
+              ) : filteredCategories.length === 0 ? (
+                <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl p-8 bg-slate-50/50">
+                  <Folder className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+                  <p className="text-sm font-semibold text-slate-700">No categories found</p>
+                  <p className="text-xs text-slate-500 mt-1">Get started by creating your custom vault categories.</p>
+                  {isAdmin && (
+                    <Button onClick={handleOpenCreateCategoryModal} size="sm" className="mt-4 bg-neutral-900 text-white rounded-xl text-xs font-bold gap-1.5">
+                      <Plus className="h-3.5 w-3.5" /> Add Category
+                    </Button>
+                  )}
+                </div>
               ) : (
                 /* Category Grid View */
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {categories
-                    .filter((cat) => {
-                      if (!search.trim()) return true;
-                      const q = search.trim().toLowerCase();
-                      return (
-                        cat.name.toLowerCase().includes(q) ||
-                        cat.code.toLowerCase().includes(q) ||
-                        (cat.description && cat.description.toLowerCase().includes(q))
-                      );
-                    })
-                    .map((cat) => {
+                  {filteredCategories.map((cat) => {
                       const theme = getCategoryColorTheme(cat.color);
                       const IconComponent = getCategoryIcon(cat.icon || cat.name);
 

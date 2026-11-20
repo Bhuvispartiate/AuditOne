@@ -178,78 +178,7 @@ export const DEFAULT_TASK_STATUSES: TaskStatusConfig[] = [
 
 export const DEFAULT_TASK_CATEGORIES: TaskCategory[] = [];
 
-export const DEFAULT_VAULT_CATEGORIES: VaultCategoryItem[] = [
-  {
-    id: "vcat-tax",
-    name: "Taxation",
-    code: "TAX",
-    description: "GST, Income Tax, TRACES, TDS portals & credentials",
-    color: "violet",
-    icon: "Receipt",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-mca",
-    name: "Corporate / MCA",
-    code: "MCA",
-    description: "MCA21 V3, ROC, Director KYC, DIN logins",
-    color: "sky",
-    icon: "Building2",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-bank",
-    name: "Banking & Finance",
-    code: "BNK",
-    description: "Corporate net banking, payment gateways, DEMAT accounts",
-    color: "emerald",
-    icon: "Briefcase",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-pay",
-    name: "Payroll & Labour",
-    code: "PAY",
-    description: "EPFO Unified Portal, ESIC, Professional Tax, Labour welfare",
-    color: "amber",
-    icon: "Users",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-gov",
-    name: "Government & DGFT",
-    code: "GOV",
-    description: "DGFT, Icegate Customs, MSME/Udyam, Startup India",
-    color: "rose",
-    icon: "ShieldCheck",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-cloud",
-    name: "Cloud & Software",
-    code: "CLD",
-    description: "Tally on Cloud, Zoho, QuickBooks, ERP, AWS, Hosting",
-    color: "indigo",
-    icon: "Folder",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-other",
-    name: "Other",
-    code: "OTH",
-    description: "General vendor portals, utility accounts, custom logins",
-    color: "slate",
-    icon: "Layers",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-];
+export const DEFAULT_VAULT_CATEGORIES: VaultCategoryItem[] = [];
 
 export const DEFAULT_DOCUMENT_FOLDERS: DocumentFolder[] = [
   {
@@ -397,6 +326,16 @@ class PMSDataStore {
       try {
         window.localStorage.removeItem("acru_pms_store_v1");
         window.localStorage.removeItem("acru_pms_store_backup");
+        const savedCats = window.localStorage.getItem("pms_vault_categories");
+        if (savedCats) {
+          const parsed = JSON.parse(savedCats);
+          if (Array.isArray(parsed)) {
+            this.vaultCategories = parsed.filter(
+              (c: any) => !["vcat-tax", "vcat-mca", "vcat-bank", "vcat-pay", "vcat-gov", "vcat-cloud", "vcat-other"].includes(c.id) &&
+                          !["taxation", "corporate / mca", "banking & finance", "payroll & labour", "government & dgft", "cloud & software", "other"].includes(String(c.name || "").toLowerCase())
+            );
+          }
+        }
       } catch {
         // ignore storage access errors
       }
@@ -5523,6 +5462,16 @@ class PMSDataStore {
     return true;
   }
 
+  private saveVaultCategoriesToStorage() {
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        window.localStorage.setItem("pms_vault_categories", JSON.stringify(this.vaultCategories));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   getVaultCategories(): VaultCategoryItem[] {
     return [...this.vaultCategories];
   }
@@ -5553,6 +5502,7 @@ class PMSDataStore {
       is_system: false,
     };
     this.vaultCategories.push(newCat);
+    this.saveVaultCategoriesToStorage();
     this.persist();
     this.notify();
     return newCat;
@@ -5571,18 +5521,21 @@ class PMSDataStore {
       updated_at: new Date().toISOString(),
     };
     this.vaultCategories[index] = updated;
+    this.saveVaultCategoriesToStorage();
     this.persist();
     this.notify();
     return updated;
   }
 
   async deleteVaultCategory(id: string): Promise<boolean> {
-    const index = this.vaultCategories.findIndex((c) => c.id === id);
-    if (index === -1) return false;
-    this.vaultCategories = this.vaultCategories.filter((c) => c.id !== id);
+    const prevLen = this.vaultCategories.length;
+    this.vaultCategories = this.vaultCategories.filter(
+      (c) => c.id !== id && c.name.toLowerCase() !== id.toLowerCase() && c.code.toLowerCase() !== id.toLowerCase()
+    );
+    this.saveVaultCategoriesToStorage();
     this.persist();
     this.notify();
-    return true;
+    return this.vaultCategories.length < prevLen;
   }
 
   getVaultAuditLogs(): VaultAuditLog[] {
