@@ -59,7 +59,7 @@ import {
   RecurringInvoice,
   InvoiceApprovalLog
 } from "@/types";
-import { createClient, SUPERADMIN_EMAIL, isSuperAdminEmail } from "@/lib/supabase/client";
+import { createClient, SUPERADMIN_EMAIL, isSuperAdminEmail, isSupabaseConfigured } from "@/lib/supabase/client";
 import { calculateDistanceMeters } from "@/lib/geo";
 import {
   fetchClientsFromDb,
@@ -430,6 +430,9 @@ class PMSDataStore {
   }
 
   private async _doLoadAllFromSupabase(): Promise<void> {
+    if (!isSupabaseConfigured()) {
+      return;
+    }
     try {
       const [
         clients,

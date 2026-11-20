@@ -1546,9 +1546,11 @@ export default function VaultPage() {
                     <Badge variant="outline" className="text-xs bg-white/10 text-white border-white/20">
                       {currentCategory.code}
                     </Badge>
-                    <h2 className="text-xl font-bold !text-white text-white">{currentCategory.name}</h2>
+                    <h2 className="text-xl font-bold !text-white text-white" style={{ color: "#ffffff" }}>
+                      {currentCategory.name}
+                    </h2>
                   </div>
-                  <p className="text-xs text-slate-300 mt-1 max-w-xl">
+                  <p className="text-xs text-slate-300 mt-1 max-w-xl" style={{ color: "#cbd5e1" }}>
                     {currentCategory.description || "Manage all client credentials stored under this category."}
                   </p>
                 </div>

@@ -2361,13 +2361,14 @@ export default function Client360ProfilePage() {
                                   )}
                                   <Button
                                     type="button"
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
                                     onClick={() => handleStartEditContact(idx)}
-                                    className="h-6 w-6 p-0 text-slate-500 hover:text-blue-600"
+                                    className="h-6 px-2 text-[10px] font-semibold text-blue-700 bg-blue-50/60 border-blue-200 hover:bg-blue-100 gap-1 shadow-2xs"
                                     title="Edit Contact"
                                   >
-                                    <Pencil className="h-3.5 w-3.5" />
+                                    <Pencil className="h-3 w-3" />
+                                    <span>Edit</span>
                                   </Button>
                                   <Button
                                     type="button"
@@ -2556,13 +2557,14 @@ export default function Client360ProfilePage() {
                                 <div className="flex items-center gap-1">
                                   <Button
                                     type="button"
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
                                     onClick={() => handleStartEditAddress(idx)}
-                                    className="h-6 w-6 p-0 text-slate-500 hover:text-blue-600"
+                                    className="h-6 px-2 text-[10px] font-semibold text-blue-700 bg-blue-50/60 border-blue-200 hover:bg-blue-100 gap-1 shadow-2xs"
                                     title="Edit Address"
                                   >
-                                    <Pencil className="h-3.5 w-3.5" />
+                                    <Pencil className="h-3 w-3" />
+                                    <span>Edit</span>
                                   </Button>
                                   <Button
                                     type="button"
@@ -2786,13 +2788,14 @@ export default function Client360ProfilePage() {
                                 <div className="flex items-center gap-1">
                                   <Button
                                     type="button"
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
                                     onClick={() => handleStartEditExtraReg(idx)}
-                                    className="h-6 w-6 p-0 text-slate-500 hover:text-blue-600"
+                                    className="h-6 px-2 text-[10px] font-semibold text-blue-700 bg-blue-50/60 border-blue-200 hover:bg-blue-100 gap-1 shadow-2xs"
                                     title="Edit Identifier"
                                   >
-                                    <Pencil className="h-3.5 w-3.5" />
+                                    <Pencil className="h-3 w-3" />
+                                    <span>Edit</span>
                                   </Button>
                                   <Button
                                     type="button"
@@ -3016,13 +3019,14 @@ export default function Client360ProfilePage() {
                                   )}
                                   <Button
                                     type="button"
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
                                     onClick={() => handleStartEditBank(idx)}
-                                    className="h-6 w-6 p-0 text-slate-500 hover:text-blue-600"
+                                    className="h-6 px-2 text-[10px] font-semibold text-blue-700 bg-blue-50/60 border-blue-200 hover:bg-blue-100 gap-1 shadow-2xs"
                                     title="Edit Bank Account"
                                   >
-                                    <Pencil className="h-3.5 w-3.5" />
+                                    <Pencil className="h-3 w-3" />
+                                    <span>Edit</span>
                                   </Button>
                                   <Button
                                     type="button"

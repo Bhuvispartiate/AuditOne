@@ -147,7 +147,7 @@ export default function NewClientOnboardingPage() {
     setSelectedServiceId(serviceId);
     const match = availableServices.find((s) => s.id === serviceId);
     if (match) {
-      setRetainerFee(match.default_fee !== undefined ? match.default_fee : "");
+      setRetainerFee(match.default_fee ? match.default_fee : "");
       setRetainerFrequency(match.billing_type === "One-time" ? "One-time" : "Monthly");
     }
   };
@@ -795,7 +795,7 @@ export default function NewClientOnboardingPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end bg-slate-50/70 p-3.5 rounded-xl border border-slate-200 overflow-hidden">
                 <div className="lg:col-span-2 space-y-1">
                   <Label className="text-[11px] font-semibold text-slate-600">Address Type</Label>
                   <select
@@ -839,26 +839,26 @@ export default function NewClientOnboardingPage() {
                   />
                 </div>
 
-                <div className="lg:col-span-2 space-y-1">
+                <div className="lg:col-span-1 space-y-1">
                   <Label className="text-[11px] font-semibold text-slate-600">PIN Code</Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      placeholder="110001"
-                      value={pinCode}
-                      onChange={(e) => setPinCode(e.target.value)}
-                      className="h-9 text-xs bg-white flex-1 min-w-0"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={handleAddAddress}
-                      title="Add Address"
-                      className="h-9 w-9 shrink-0 border-blue-300 text-blue-700 hover:bg-blue-50 hover:text-blue-800"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
+                  <Input
+                    placeholder="110001"
+                    value={pinCode}
+                    onChange={(e) => setPinCode(e.target.value)}
+                    className="h-9 text-xs bg-white min-w-0"
+                  />
+                </div>
+
+                <div className="lg:col-span-1 flex items-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddAddress}
+                    title="Add Address"
+                    className="h-9 w-full rounded-md border-blue-300 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800 shadow-xs flex items-center justify-center p-0"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
 
@@ -1375,7 +1375,18 @@ export default function NewClientOnboardingPage() {
                     type="number"
                     min={0}
                     value={retainerFee}
-                    onChange={(e) => setRetainerFee(e.target.value)}
+                    onFocus={() => {
+                      if (retainerFee === 0 || retainerFee === "0") {
+                        setRetainerFee("");
+                      }
+                    }}
+                    onChange={(e) => {
+                      let val = e.target.value;
+                      if (val.length > 1 && val.startsWith("0") && !val.startsWith("0.")) {
+                        val = val.replace(/^0+/, "");
+                      }
+                      setRetainerFee(val);
+                    }}
                     placeholder="Agreed Fee"
                     className="h-10 text-sm font-semibold"
                   />
