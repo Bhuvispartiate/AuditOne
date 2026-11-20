@@ -39,6 +39,7 @@ import {
   Team,
   TeamMember,
   DocumentFolder,
+  VaultCategoryItem,
 } from "@/types";
 
 export function isUuid(id?: string | null): boolean {
@@ -2536,6 +2537,33 @@ export async function saveDocumentFoldersToDb(folders: DocumentFolder[]): Promis
   }, { onConflict: "setting_key" });
   if (error) {
     console.warn("Supabase save document_folders warning:", error.message || error);
+  }
+}
+
+export async function fetchVaultCategoriesFromDb(): Promise<VaultCategoryItem[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("system_settings")
+    .select("setting_value")
+    .eq("setting_key", "pms_vault_categories_v1")
+    .maybeSingle();
+  if (error || !data || !Array.isArray(data.setting_value)) {
+    return [];
+  }
+  return data.setting_value as VaultCategoryItem[];
+}
+
+export async function saveVaultCategoriesToDb(categories: VaultCategoryItem[]): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("system_settings").upsert({
+    setting_key: "pms_vault_categories_v1",
+    setting_value: categories,
+    description: "Configured vault categories",
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "setting_key" });
+  if (error) {
+    console.error("Supabase save vault_categories error:", error.message || error);
+    throw new Error(error.message || "Failed to save vault categories to Supabase.");
   }
 }
 

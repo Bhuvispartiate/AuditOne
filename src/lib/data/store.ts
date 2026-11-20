@@ -149,6 +149,8 @@ import {
   deleteTeamFromDb,
   fetchDocumentFoldersFromDb,
   saveDocumentFoldersToDb,
+  fetchVaultCategoriesFromDb,
+  saveVaultCategoriesToDb,
   resetFullDatabaseInSupabase,
   ensureUuid,
   isUuid,
@@ -397,6 +399,7 @@ class PMSDataStore {
         taskComments,
         teams,
         documentFolders,
+        vaultCategories,
       ] = await Promise.all([
         fetchClientsFromDb().catch((e) => { console.warn("Direct Supabase fetch clients failed:", e); return null; }),
         fetchServicesFromDb().catch((e) => { console.warn("Direct Supabase fetch services failed:", e); return null; }),
@@ -421,6 +424,7 @@ class PMSDataStore {
         fetchTaskCommentsFromDb().catch((e) => { console.warn("Direct Supabase fetch task_comments failed:", e); return null; }),
         fetchTeamsFromDb().catch((e) => { console.warn("Direct Supabase fetch teams failed:", e); return null; }),
         fetchDocumentFoldersFromDb().catch((e) => { console.warn("Direct Supabase fetch document_folders failed:", e); return null; }),
+        fetchVaultCategoriesFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_categories failed:", e); return null; }),
       ]);
 
       // Direct assignment from Supabase PostgreSQL — authoritative cloud state
@@ -457,6 +461,10 @@ class PMSDataStore {
       if (taskComments !== null) this.taskComments = taskComments;
       if (teams !== null) this.teams = teams;
       if (documentFolders !== null && documentFolders.length > 0) this.documentFolders = documentFolders;
+      if (vaultCategories !== null) {
+        this.vaultCategories = vaultCategories;
+        this.saveVaultCategoriesToStorage();
+      }
 
       this.isStoreLoaded = true;
       this.notify();
@@ -5503,6 +5511,7 @@ class PMSDataStore {
     };
     this.vaultCategories.push(newCat);
     this.saveVaultCategoriesToStorage();
+    await saveVaultCategoriesToDb(this.vaultCategories);
     this.persist();
     this.notify();
     return newCat;
@@ -5522,6 +5531,7 @@ class PMSDataStore {
     };
     this.vaultCategories[index] = updated;
     this.saveVaultCategoriesToStorage();
+    await saveVaultCategoriesToDb(this.vaultCategories);
     this.persist();
     this.notify();
     return updated;
@@ -5533,6 +5543,7 @@ class PMSDataStore {
       (c) => c.id !== id && c.name.toLowerCase() !== id.toLowerCase() && c.code.toLowerCase() !== id.toLowerCase()
     );
     this.saveVaultCategoriesToStorage();
+    await saveVaultCategoriesToDb(this.vaultCategories);
     this.persist();
     this.notify();
     return this.vaultCategories.length < prevLen;
