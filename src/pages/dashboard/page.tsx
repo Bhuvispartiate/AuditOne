@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Briefcase,
   Users2,
@@ -48,6 +48,7 @@ function buildSmoothPath(points: { x: number; y: number }[]) {
 }
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const [serviceSearch, setServiceSearch] = useState("");
   const [showMentionReceiptsModal, setShowMentionReceiptsModal] = useState(false);
   const [selectedCommentTaskId, setSelectedCommentTaskId] = useState<string | null>(null);
@@ -722,28 +723,12 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={task.id}
-                    onClick={isEmployee ? () => setSelectedCommentTaskId(task.id) : undefined}
-                    className={`rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#272769] transition-all flex items-center justify-between gap-3 ${
-                      isEmployee ? "cursor-pointer" : ""
-                    }`}
+                    onClick={isEmployee ? () => setSelectedCommentTaskId(task.id) : () => navigate("/tasks")}
+                    className="rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#272769] hover:shadow-xs transition-all flex items-center justify-between gap-3 cursor-pointer group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      {!isEmployee ? (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleTaskDone(task.id, task.title)}
-                          title="Mark task completed"
-                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#E6E4F0] bg-white text-transparent hover:border-[#272769] hover:bg-[#E3E2F5] hover:text-[#272769] transition-colors cursor-pointer"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </button>
-                      ) : (
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#E6E4F0] bg-[#E3E2F5] text-[#272769]">
-                          <Eye className="h-3 w-3" />
-                        </span>
-                      )}
                       <div className="min-w-0">
-                        <span className="text-xs sm:text-sm font-bold text-[#1E1E4F] block truncate">
+                        <span className="text-xs sm:text-sm font-bold text-[#1E1E4F] group-hover:text-[#272769] transition-colors block truncate">
                           {task.title}
                         </span>
                         <span className="text-[11px] text-[#55557A] block truncate">
