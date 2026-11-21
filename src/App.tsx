@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { pmsStore } from "@/lib/data/store";
 import { isEmployeeRestricted, isSuperAdmin, isClientUser } from "@/lib/access";
 import { createClient } from "@/lib/supabase/client";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 
 import LoginPage from "@/pages/login/page";
 import AuthCallbackPage from "@/pages/auth/callback/page";
@@ -83,13 +84,23 @@ function hasOAuthCallbackParams(search: string, hash: string): boolean {
   );
 }
 
-function EmployeeRouteGuard({ children }: { children: React.ReactNode }) {
+function EmployeeRouteGuard({
+  children,
+  isInitializing,
+}: {
+  children: React.ReactNode;
+  isInitializing: boolean;
+}) {
   const { pathname, search, hash } = useLocation();
   const [, setTick] = useState(0);
 
   useEffect(() => {
     return pmsStore.subscribe(() => setTick((t) => t + 1));
   }, []);
+
+  if (isInitializing) {
+    return null;
+  }
 
   const isAuthRoute =
     pathname === "/login" ||
@@ -139,15 +150,14 @@ function EmployeeRouteGuard({ children }: { children: React.ReactNode }) {
 
 function SupabaseAuthListener() {
   useEffect(() => {
-    // Immediate direct database load from Supabase on mount / refresh
+    // Single direct database load from Supabase on mount / refresh
     void pmsStore.loadAllFromSupabase();
 
     const supabase = createClient();
 
-    supabase.auth.getSession().then(async ({ data }) => {
+    supabase.auth.getSession().then(({ data }) => {
       const email = data.session?.user?.email;
       if (email) {
-        await pmsStore.loadAllFromSupabase();
         const fullName =
           (data.session?.user?.user_metadata?.full_name as string | undefined) ||
           (data.session?.user?.user_metadata?.name as string | undefined);
@@ -157,11 +167,11 @@ function SupabaseAuthListener() {
 
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
       if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user?.email) {
-        await pmsStore.loadAllFromSupabase();
         const fullName =
           (session.user.user_metadata?.full_name as string | undefined) ||
           (session.user.user_metadata?.name as string | undefined);
         pmsStore.signInWithEmail(session.user.email, fullName);
+        await pmsStore.loadAllFromSupabase();
       } else if (event === "SIGNED_OUT") {
         pmsStore.signOut();
       }
@@ -191,11 +201,31 @@ function RootRedirect() {
 }
 
 export default function App() {
+  const [timerDone, setTimerDone] = useState(false);
+  const [storeLoaded, setStoreLoaded] = useState(() => pmsStore.isLoaded());
+
+  useEffect(() => {
+    return pmsStore.subscribe(() => {
+      setStoreLoaded(pmsStore.isLoaded());
+    });
+  }, []);
+
+  // Only transition out of the loading screen when:
+  // 1. The 4-second logo animation has completed
+  // 2. AND the store data is ready in memory (or user is not authenticated)
+  const isInitializing = !timerDone || (!storeLoaded && pmsStore.isAuthenticated());
+
   return (
     <BrowserRouter>
       <SupabaseAuthListener />
+      {isInitializing && (
+        <LoadingScreen
+          duration={4000}
+          onComplete={() => setTimerDone(true)}
+        />
+      )}
       <AppShell>
-        <EmployeeRouteGuard>
+        <EmployeeRouteGuard isInitializing={isInitializing}>
           <Routes>
           <Route path="/" element={<RootRedirect />} />
           <Route path="/login" element={<LoginPage />} />

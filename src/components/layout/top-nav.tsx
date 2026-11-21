@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Search,
   Bell,
   Plus,
   LogOut,
@@ -14,7 +13,6 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -37,20 +35,11 @@ export interface TopNavProps {
 
 export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const currentUser = pmsStore.getCurrentUser();
   const isEmployee = isEmployeeRestricted(currentUser);
   const notifications = pmsStore.getNotifications();
   const unreadCount = notifications.filter(n => !n.is_read).length;
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    setMobileSearchOpen(false);
-    navigate(`/clients?search=${encodeURIComponent(searchQuery)}`);
-  };
 
   const handleNotificationClick = (id: string, refType?: string, refId?: string) => {
     pmsStore.markNotificationAsRead(id);
@@ -89,18 +78,6 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
             </div>
           </Link>
         </div>
-
-        {/* Global Search Bar (Desktop) */}
-        <form onSubmit={handleSearch} className="relative w-full max-w-sm hidden md:block ml-4 lg:ml-0">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#55557A]" />
-          <Input
-            type="search"
-            placeholder="Quick search clients, PAN, GSTIN..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-11 pr-4 h-10 w-full bg-[#F6F5FB] border-[#E6E4F0] rounded-full focus:bg-white text-xs font-medium placeholder:text-[#55557A] text-[#1E1E4F] shadow-none transition-all focus:border-[#272769] focus:ring-1 focus:ring-[#272769]"
-          />
-        </form>
 
         {/* Right Nav Utilities */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 ml-auto">
@@ -291,30 +268,6 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
           )}
         </div>
       </header>
-
-      {/* Mobile Search Bar Expandable Drawer */}
-      {mobileSearchOpen && (
-        <div className="md:hidden border-b border-[#E6E4F0] bg-white px-3.5 py-2.5 animate-in slide-in-from-top-2 duration-150">
-          <form onSubmit={handleSearch} className="relative w-full">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#55557A]" />
-            <Input
-              type="search"
-              autoFocus
-              placeholder="Search clients, PAN, GSTIN..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-9 h-10 w-full bg-[#F6F5FB] border-[#E6E4F0] rounded-full focus:bg-white text-xs font-medium placeholder:text-[#55557A] text-[#1E1E4F]"
-            />
-            <button
-              type="button"
-              onClick={() => { setSearchQuery(""); setMobileSearchOpen(false); }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#55557A] hover:text-[#1E1E4F] p-0.5"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </form>
-        </div>
-      )}
 
       {/* Quick Create Modal (Admin Only) */}
       {!isEmployee && (

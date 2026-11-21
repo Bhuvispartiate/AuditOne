@@ -1866,19 +1866,44 @@ class PMSDataStore {
 
     const parentProject = this.projects.find((p) => p.id === task.project_id);
     let resolvedClientId = task.client_id || parentProject?.client_id;
-    let resolvedClient = resolvedClientId ? this.clients.find((c) => c.id === resolvedClientId) : undefined;
+    let resolvedClient = resolvedClientId
+      ? this.clients.find((c) => c.id === resolvedClientId || c.client_code === resolvedClientId)
+      : undefined;
     let resolvedClientName = task.client_name || resolvedClient?.client_name || parentProject?.client_name;
 
-    // Resilient fallback client resolution across project names and titles (e.g. "ROHTI — Client Delivery Project")
+    // Resilient fallback: look up by client name if client was not resolved by ID
+    if (!resolvedClient && (task.client_name || parentProject?.client_name)) {
+      const targetName = (task.client_name || parentProject?.client_name || "").trim().toLowerCase();
+      resolvedClient = this.clients.find((c) => {
+        const cName = c.client_name?.trim().toLowerCase();
+        const lName = c.legal_name?.trim().toLowerCase();
+        const nick = c.nick_name?.trim().toLowerCase();
+        const code = c.client_code?.trim().toLowerCase();
+        return (cName && (cName === targetName || cName.includes(targetName) || targetName.includes(cName))) ||
+               (lName && (lName === targetName || lName.includes(targetName) || targetName.includes(lName))) ||
+               (nick && (nick === targetName || nick.includes(targetName) || targetName.includes(nick))) ||
+               (code && code === targetName);
+      });
+      if (resolvedClient) {
+        resolvedClientId = resolvedClient.id;
+        resolvedClientName = resolvedClient.client_name;
+      }
+    }
+
+    // Resilient fallback client resolution across project names and titles (e.g. "TEST", "ROHTI — Client Delivery Project")
     if (!resolvedClient) {
       const pName = task.project_name || parentProject?.project_name;
       if (pName) {
         const prefix = pName.split(/[-—–]/)[0].trim().toLowerCase();
         resolvedClient = this.clients.find((c) => {
           const cName = c.client_name?.trim().toLowerCase();
+          const lName = c.legal_name?.trim().toLowerCase();
           const nick = c.nick_name?.trim().toLowerCase();
+          const code = c.client_code?.trim().toLowerCase();
           return (cName && (prefix === cName || prefix.includes(cName) || cName.includes(prefix))) ||
-                 (nick && (prefix === nick || prefix.includes(nick)));
+                 (lName && (prefix === lName || prefix.includes(lName) || lName.includes(prefix))) ||
+                 (nick && (prefix === nick || prefix.includes(nick))) ||
+                 (code && prefix === code);
         });
         if (resolvedClient) {
           resolvedClientId = resolvedClient.id;
@@ -1912,9 +1937,12 @@ class PMSDataStore {
 
     const billing_amount = Number(task.billing_amount) || 0;
     const billed_amount = Number(task.billed_amount) || 0;
-    const remaining_amount = task.remaining_amount !== undefined && task.remaining_amount !== null
+    let remaining_amount = task.remaining_amount !== undefined && task.remaining_amount !== null
       ? Number(task.remaining_amount)
       : Math.max(0, billing_amount - billed_amount);
+    if (billing_amount > 0 && billed_amount === 0 && remaining_amount === 0) {
+      remaining_amount = billing_amount;
+    }
 
     // Self-healing: accurately compute active pending approval amount from actual active pending invoice requests
     let actualPendingApproval = 0;
@@ -1937,7 +1965,13 @@ class PMSDataStore {
       updateTaskInDb(task.id, { pending_approval_amount: actualPendingApproval }).catch(() => {});
     }
 
-    const is_billable = Boolean(task.is_billable ?? false);
+    const is_billable = task.is_billable !== undefined && task.is_billable !== null
+      ? Boolean(task.is_billable)
+      : Boolean(
+          billing_amount > 0 ||
+          task.billing_status === "To Be Billed" ||
+          task.billing_status === "Partially Billed"
+        );
     const billing_status: TaskBillingStatus = task.billing_status || (
       billed_amount >= billing_amount && billing_amount > 0
         ? 'Billed'
@@ -3653,24 +3687,47 @@ class PMSDataStore {
 
   /**
    * Evaluates if a task is eligible for billing:
-   * 1. Must be billable (unbillable / non-billable tasks must NOT show in finance)
-   * 2. Must be associated with a client
+   * 1. Must be billable (is_billable === true OR positive billing_amount OR status is To Be Billed / Partially Billed)
+   * 2. Must be associated with a client (client_id, client_name, or parent project)
    * 3. Must not be already fully billed (billing_status !== "Billed")
    * 4. Available unbilled amount must be > 0 (if a billing amount is set)
    */
   isTaskEligibleForBilling(task: Task): boolean {
     if (!task) return false;
     // Must be associated with a client
-    if (!task.client_id) return false;
+    const hasClient = Boolean(
+      task.client_id ||
+      task.client_name ||
+      (task.project_id && this.projects.find((p) => p.id === task.project_id)?.client_id) ||
+      (task.project_id && this.projects.find((p) => p.id === task.project_id)?.client_name)
+    );
+    if (!hasClient) return false;
+
     // Unbillable / Non-billable tasks must NOT show in finance
     if (task.is_billable === false) return false;
+
+    const isBillable = Boolean(
+      task.is_billable ||
+      (Number(task.billing_amount) > 0) ||
+      task.billing_status === "To Be Billed" ||
+      task.billing_status === "Partially Billed"
+    );
+    if (!isBillable) return false;
+
     // If explicitly marked as Billed in billing_status, it cannot be billed again
     if (task.billing_status === "Billed") return false;
 
     // If the task has a defined billing amount and has already been fully billed or exhausted:
-    if (task.billing_amount !== undefined && task.billing_amount > 0) {
-      const remaining = task.remaining_amount !== undefined ? task.remaining_amount : task.billing_amount;
-      const pending = task.pending_approval_amount || 0;
+    const billingAmount = Number(task.billing_amount) || 0;
+    const billedAmount = Number(task.billed_amount) || 0;
+    if (billingAmount > 0) {
+      let remaining = task.remaining_amount !== undefined && task.remaining_amount !== null
+        ? Number(task.remaining_amount)
+        : Math.max(0, billingAmount - billedAmount);
+      if (billingAmount > 0 && billedAmount === 0 && remaining === 0) {
+        remaining = billingAmount;
+      }
+      const pending = Number(task.pending_approval_amount) || 0;
       if (remaining - pending <= 0) return false;
     }
 
@@ -3679,15 +3736,41 @@ class PMSDataStore {
 
   /**
    * Returns all tasks eligible for billing:
-   * 1. Must be billable (is_billable === true)
+   * 1. Must be billable
    * 2. Available balance (remaining_amount - pending_approval_amount) > 0
-   * 3. Completed OR already has an invoice generated / partially billed
+   * 3. Matches client if specified
    */
   getCompletedBillableTasks(clientId?: string): Task[] {
+    const targetClient = clientId
+      ? this.clients.find((c) => c.id === clientId || c.client_code === clientId)
+      : undefined;
+    const targetClientKeys = targetClient
+      ? [
+          targetClient.id?.toLowerCase(),
+          targetClient.client_code?.toLowerCase(),
+          targetClient.client_name?.trim().toLowerCase(),
+          targetClient.legal_name?.trim().toLowerCase(),
+        ].filter(Boolean) as string[]
+      : (clientId ? [clientId.toLowerCase()] : []);
+
     return this.getTasks()
       .filter((t) => {
         if (!this.isTaskEligibleForBilling(t)) return false;
-        if (clientId && t.client_id !== clientId) return false;
+        if (clientId) {
+          const tClientId = t.client_id?.toLowerCase();
+          const tClientName = t.client_name?.trim().toLowerCase();
+          const parentProj = t.project_id ? this.projects.find((p) => p.id === t.project_id) : undefined;
+          const pClientId = parentProj?.client_id?.toLowerCase();
+          const pClientName = parentProj?.client_name?.trim().toLowerCase();
+
+          const matches =
+            (tClientId && (tClientId === clientId.toLowerCase() || targetClientKeys.includes(tClientId))) ||
+            (tClientName && targetClientKeys.includes(tClientName)) ||
+            (pClientId && (pClientId === clientId.toLowerCase() || targetClientKeys.includes(pClientId))) ||
+            (pClientName && targetClientKeys.includes(pClientName));
+
+          if (!matches) return false;
+        }
         return true;
       });
   }
@@ -5261,7 +5344,7 @@ class PMSDataStore {
       address: config.address?.trim() || "",
       latitude: Number(config.latitude),
       longitude: Number(config.longitude),
-      radius_meters: Math.max(10, Number(config.radius_meters) || 50),
+      radius_meters: Math.max(10, Number(config.radius_meters) || 60),
       updated_at: new Date().toISOString(),
       updated_by_name: this.currentUser?.full_name || "System Administrator",
     };
@@ -5300,7 +5383,7 @@ class PMSDataStore {
       return {
         matched: false,
         distanceMeters: 0,
-        radiusMeters: 50,
+        radiusMeters: 60,
         error: "Admin has not configured the office geo-location yet.",
       };
     }
@@ -5310,12 +5393,12 @@ class PMSDataStore {
       return {
         matched: false,
         distanceMeters: 0,
-        radiusMeters: config.radius_meters || 50,
+        radiusMeters: config.radius_meters || 60,
         error: "Employee record not found.",
       };
     }
 
-    const radiusMeters = config.radius_meters || 50;
+    const radiusMeters = config.radius_meters || 60;
     const rawDistance = calculateDistanceMeters(
       params.latitude,
       params.longitude,

@@ -221,11 +221,12 @@ export default function InvoicesListPage() {
                   </span>
                   <Link to={`/invoices/${inv.id}`}>
                     <Button
+                      variant="navy"
                       size="sm"
-                      className="h-8 px-3 rounded-xl bg-[#f3f4f6] hover:bg-neutral-900 text-[#111827] hover:text-white text-xs font-bold gap-1.5 transition-colors shadow-none"
+                      className="h-8 px-3.5 rounded-xl bg-[#191971] hover:bg-[#272769] text-white text-xs font-bold gap-1.5 transition-all shadow-sm active:scale-95"
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>View / PDF</span>
+                      <Eye className="h-3.5 w-3.5 text-white" />
+                      <span className="text-white font-bold">View / PDF</span>
                     </Button>
                   </Link>
                 </div>

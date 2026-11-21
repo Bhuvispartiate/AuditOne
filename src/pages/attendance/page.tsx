@@ -271,7 +271,7 @@ export default function AttendancePage() {
               Geo-Fence Radius
             </span>
             <span className="text-2xl font-extrabold text-[#19196f] mt-1 block">
-              ±{geoConfig?.radius_meters || 50}m
+              ±{geoConfig?.radius_meters || 60}m
             </span>
           </div>
           <div className="h-10 w-10 rounded-2xl bg-indigo-50 text-[#19196f] flex items-center justify-center">
@@ -297,7 +297,7 @@ export default function AttendancePage() {
             </h2>
             <p className="text-xs text-[#6b7280] mt-0.5">
               Click <strong>Click Attendance</strong> to verify GPS position within ±
-              {geoConfig?.radius_meters || 50}m of {geoConfig?.location_name || "the office location"}.
+              {geoConfig?.radius_meters || 60}m of {geoConfig?.location_name || "the office location"}.
             </p>
           </div>
 
@@ -422,7 +422,7 @@ export default function AttendancePage() {
                   </div>
                 ) : (
                   <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-500">
-                    Ready for GPS attendance match (±{geoConfig?.radius_meters || 50}m)
+                    Ready for GPS attendance match (±{geoConfig?.radius_meters || 60}m)
                   </div>
                 )}
 

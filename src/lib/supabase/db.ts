@@ -780,11 +780,13 @@ export async function fetchTasksFromDb(): Promise<Task[]> {
     updated_at: row.updated_at,
     comments_count: 0,
     subtasks: [] as Task[],
-    is_billable: Boolean(row.is_billable ?? false),
+    is_billable: Boolean(row.is_billable ?? ((Number(row.billing_amount) > 0) || row.billing_status === 'To Be Billed' || row.billing_status === 'Partially Billed')),
     billing_amount: Number(row.billing_amount) || 0,
     billed_amount: Number(row.billed_amount) || 0,
-    remaining_amount: row.remaining_amount !== undefined && row.remaining_amount !== null
+    remaining_amount: (row.remaining_amount !== undefined && row.remaining_amount !== null && Number(row.remaining_amount) > 0)
       ? Number(row.remaining_amount)
+      : (Number(row.billed_amount) || 0) === 0 && (Number(row.billing_amount) || 0) > 0
+      ? Number(row.billing_amount)
       : Math.max(0, (Number(row.billing_amount) || 0) - (Number(row.billed_amount) || 0)),
     pending_approval_amount: Number(row.pending_approval_amount) || 0,
     billing_status: row.billing_status || (
@@ -1362,67 +1364,88 @@ export async function deletePaymentFromDb(id: string): Promise<void> {
 
 export async function fetchInvoiceRequestsFromDb(): Promise<InvoiceRequest[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("invoice_requests")
-    .select("*, invoice_request_items(*), clients(client_name, legal_name, gstin)")
-    .order("created_at", { ascending: false });
+  try {
+    const { data: requests, error } = await supabase
+      .from("invoice_requests")
+      .select("*")
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Supabase fetch invoice_requests error:", error);
+    if (error || !requests) {
+      return [];
+    }
+
+    // Safely fetch items in a separate query to prevent 400 Bad Request on missing foreign keys
+    let itemsByRequestId: Record<string, any[]> = {};
+    try {
+      const { data: items } = await supabase
+        .from("invoice_request_items")
+        .select("*");
+      if (items && Array.isArray(items)) {
+        for (const item of items) {
+          if (!itemsByRequestId[item.invoice_request_id]) {
+            itemsByRequestId[item.invoice_request_id] = [];
+          }
+          itemsByRequestId[item.invoice_request_id].push(item);
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    return requests.map((row: any): InvoiceRequest => ({
+      id: row.id,
+      request_number: row.request_number,
+      request_type: row.request_type || "single",
+      bulk_batch_id: row.bulk_batch_id || undefined,
+      recurring_invoice_id: row.recurring_invoice_id || undefined,
+      client_id: row.client_id,
+      client_name: row.client_name || "Client",
+      client_legal_name: row.client_legal_name || undefined,
+      client_gstin: row.client_gstin || undefined,
+      client_address: row.client_address || undefined,
+      requested_by: row.requested_by || undefined,
+      requested_by_name: row.requested_by_name || undefined,
+      subtotal: Number(row.subtotal) || 0,
+      gst_rate: Number(row.gst_rate) || 18,
+      cgst_amount: Number(row.cgst_amount) || 0,
+      sgst_amount: Number(row.sgst_amount) || 0,
+      igst_amount: Number(row.igst_amount) || 0,
+      total_gst: Number(row.total_gst) || 0,
+      grand_total: Number(row.grand_total) || 0,
+      place_of_supply: row.place_of_supply || "Tamil Nadu",
+      is_interstate: Boolean(row.is_interstate),
+      notes: row.notes || undefined,
+      terms_conditions: row.terms_conditions || undefined,
+      status: row.status || "Pending Approval",
+      approved_by: row.approved_by || undefined,
+      approved_by_name: row.approved_by_name || undefined,
+      approved_at: row.approved_at || undefined,
+      rejection_reason: row.rejection_reason || undefined,
+      generated_invoice_id: row.generated_invoice_id || undefined,
+      generated_invoice_number: row.generated_invoice_number || undefined,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      items: (itemsByRequestId[row.id] || []).map((it: any): InvoiceRequestItem => ({
+        id: it.id,
+        invoice_request_id: it.invoice_request_id,
+        task_id: it.task_id || undefined,
+        task_code: it.task_code || undefined,
+        task_title: it.task_title || undefined,
+        description: it.description,
+        sac_code: it.sac_code || undefined,
+        billable_task_total: Number(it.billable_task_total) || 0,
+        billable_task_remaining: Number(it.billable_task_remaining) || 0,
+        amount: Number(it.amount) || 0,
+        gst_rate: Number(it.gst_rate) || 18,
+        cgst_amount: Number(it.cgst_amount) || 0,
+        sgst_amount: Number(it.sgst_amount) || 0,
+        igst_amount: Number(it.igst_amount) || 0,
+        total_amount: Number(it.total_amount) || 0,
+      })),
+    }));
+  } catch {
     return [];
   }
-
-  return (data || []).map((row: any): InvoiceRequest => ({
-    id: row.id,
-    request_number: row.request_number,
-    request_type: row.request_type || "single",
-    bulk_batch_id: row.bulk_batch_id || undefined,
-    recurring_invoice_id: row.recurring_invoice_id || undefined,
-    client_id: row.client_id,
-    client_name: row.client_name || row.clients?.client_name || "Client",
-    client_legal_name: row.client_legal_name || row.clients?.legal_name || undefined,
-    client_gstin: row.client_gstin || row.clients?.gstin || undefined,
-    client_address: row.client_address || undefined,
-    requested_by: row.requested_by || undefined,
-    requested_by_name: row.requested_by_name || undefined,
-    subtotal: Number(row.subtotal) || 0,
-    gst_rate: Number(row.gst_rate) || 18,
-    cgst_amount: Number(row.cgst_amount) || 0,
-    sgst_amount: Number(row.sgst_amount) || 0,
-    igst_amount: Number(row.igst_amount) || 0,
-    total_gst: Number(row.total_gst) || 0,
-    grand_total: Number(row.grand_total) || 0,
-    place_of_supply: row.place_of_supply || "Tamil Nadu",
-    is_interstate: Boolean(row.is_interstate),
-    notes: row.notes || undefined,
-    terms_conditions: row.terms_conditions || undefined,
-    status: row.status || "Pending Approval",
-    approved_by: row.approved_by || undefined,
-    approved_by_name: row.approved_by_name || undefined,
-    approved_at: row.approved_at || undefined,
-    rejection_reason: row.rejection_reason || undefined,
-    generated_invoice_id: row.generated_invoice_id || undefined,
-    generated_invoice_number: row.generated_invoice_number || undefined,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    items: (row.invoice_request_items || []).map((it: any): InvoiceRequestItem => ({
-      id: it.id,
-      invoice_request_id: it.invoice_request_id,
-      task_id: it.task_id || undefined,
-      task_code: it.task_code || undefined,
-      task_title: it.task_title || undefined,
-      description: it.description,
-      sac_code: it.sac_code || undefined,
-      billable_task_total: Number(it.billable_task_total) || 0,
-      billable_task_remaining: Number(it.billable_task_remaining) || 0,
-      amount: Number(it.amount) || 0,
-      gst_rate: Number(it.gst_rate) || 18,
-      cgst_amount: Number(it.cgst_amount) || 0,
-      sgst_amount: Number(it.sgst_amount) || 0,
-      igst_amount: Number(it.igst_amount) || 0,
-      total_amount: Number(it.total_amount) || 0,
-    })),
-  }));
 }
 
 export async function insertInvoiceRequestToDb(req: InvoiceRequest): Promise<InvoiceRequest> {
@@ -1526,43 +1549,46 @@ export async function updateInvoiceRequestInDb(id: string, updates: Partial<Invo
 
 export async function fetchRecurringInvoicesFromDb(): Promise<RecurringInvoice[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("recurring_invoices")
-    .select("*, clients(client_name), services(service_name)")
-    .order("created_at", { ascending: false });
+  try {
+    const { data, error } = await supabase
+      .from("recurring_invoices")
+      .select("*")
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Supabase fetch recurring_invoices error:", error);
+    if (error || !data) {
+      return [];
+    }
+
+    return data.map((row: any): RecurringInvoice => ({
+      id: row.id,
+      schedule_code: row.schedule_code,
+      client_id: row.client_id,
+      client_name: row.client_name || "Client",
+      service_id: row.service_id || undefined,
+      service_name: row.service_name || undefined,
+      title: row.title,
+      description: row.description || undefined,
+      frequency: row.frequency || "Monthly",
+      base_amount: Number(row.base_amount) || 0,
+      gst_rate: Number(row.gst_rate) || 18,
+      tax_amount: Number(row.tax_amount) || 0,
+      total_amount: Number(row.total_amount) || 0,
+      start_date: row.start_date,
+      end_date: row.end_date || undefined,
+      next_billing_date: row.next_billing_date,
+      last_generated_date: row.last_generated_date || undefined,
+      invoices_generated_count: Number(row.invoices_generated_count) || 0,
+      status: row.status || "Active",
+      auto_submit_for_approval: Boolean(row.auto_submit_for_approval ?? true),
+      notes: row.notes || undefined,
+      created_by: row.created_by || undefined,
+      created_by_name: row.created_by_name || undefined,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    }));
+  } catch {
     return [];
   }
-
-  return (data || []).map((row: any): RecurringInvoice => ({
-    id: row.id,
-    schedule_code: row.schedule_code,
-    client_id: row.client_id,
-    client_name: row.client_name || row.clients?.client_name || "Client",
-    service_id: row.service_id || undefined,
-    service_name: row.service_name || row.services?.service_name || undefined,
-    title: row.title,
-    description: row.description || undefined,
-    frequency: row.frequency || "Monthly",
-    base_amount: Number(row.base_amount) || 0,
-    gst_rate: Number(row.gst_rate) || 18,
-    tax_amount: Number(row.tax_amount) || 0,
-    total_amount: Number(row.total_amount) || 0,
-    start_date: row.start_date,
-    end_date: row.end_date || undefined,
-    next_billing_date: row.next_billing_date,
-    last_generated_date: row.last_generated_date || undefined,
-    invoices_generated_count: Number(row.invoices_generated_count) || 0,
-    status: row.status || "Active",
-    auto_submit_for_approval: Boolean(row.auto_submit_for_approval ?? true),
-    notes: row.notes || undefined,
-    created_by: row.created_by || undefined,
-    created_by_name: row.created_by_name || undefined,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  }));
 }
 
 export async function insertRecurringInvoiceToDb(item: RecurringInvoice): Promise<RecurringInvoice> {
@@ -2723,6 +2749,9 @@ export async function fetchClientPortalSettingsFromDb(): Promise<ClientPortalSet
       .from("client_portal_settings")
       .select("*");
     if (error) {
+      if (error.code === "PGRST205" || error.message?.includes("schema cache")) {
+        return [];
+      }
       console.warn("fetchClientPortalSettingsFromDb error:", error.message);
       return [];
     }
@@ -2806,6 +2835,9 @@ export async function fetchClientDashboardGraphsFromDb(
 
     const { data, error } = await q;
     if (error) {
+      if (error.code === "PGRST205" || error.message?.includes("schema cache")) {
+        return [];
+      }
       console.warn("fetchClientDashboardGraphsFromDb error:", error.message);
       return [];
     }
@@ -2927,6 +2959,9 @@ export async function fetchClientTaskActivitiesFromDb(
 
     const { data, error } = await q;
     if (error) {
+      if (error.code === "PGRST205" || error.message?.includes("schema cache")) {
+        return [];
+      }
       console.warn("fetchClientTaskActivitiesFromDb error:", error.message);
       return [];
     }

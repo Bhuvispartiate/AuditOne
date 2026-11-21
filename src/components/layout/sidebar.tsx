@@ -21,7 +21,6 @@ import {
   ChevronsLeft,
   Zap,
   ChevronDown,
-  HelpCircle,
   Trash2,
   KeyRound,
   X,
@@ -111,7 +110,7 @@ const navSections: NavSection[] = [
   {
     type: "group",
     id: "finance",
-    title: "Finance",
+    title: "Billing Hub",
     icon: CreditCard,
     items: [
       { title: "Finance", href: "/finance", icon: CreditCard },
@@ -480,12 +479,11 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                         <span className="truncate flex-1 tracking-tight" style={{ color: "#FFFFFF" }}>{sub.title}</span>
                         {taskBadge !== undefined && (
                           <span
-                            className={cn(
-                              "ml-auto flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[9px] font-bold",
-                              isSubActive
-                                ? "bg-white text-[#272769] font-extrabold"
-                                : "bg-[#3B44C4] text-white"
-                            )}
+                            className="sidebar-task-badge ml-auto flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-black leading-none shadow-xs"
+                            style={{
+                              color: "#0F172A",
+                              backgroundColor: "#FFFFFF",
+                            }}
                           >
                             {taskBadge}
                           </span>
@@ -542,24 +540,6 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
               </Link>
             );
           })}
-
-          <Link
-            to="/reports"
-            onClick={() => { if (isMobile) onClose?.(); }}
-            className="group flex items-center gap-3 rounded-full px-3.5 py-2 text-[13px] font-medium !text-white hover:bg-[#32327D] hover:text-white transition-all duration-150"
-            style={{ color: "#FFFFFF" }}
-            title={effectiveCollapsed ? "Help & Support" : undefined}
-          >
-            <HelpCircle
-              className="h-[17px] w-[17px] shrink-0 !text-white group-hover:!text-white"
-              style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
-            />
-            {!effectiveCollapsed && (
-              <span className="truncate flex-1 !text-white" style={{ color: "#FFFFFF" }}>
-                Help & Support
-              </span>
-            )}
-          </Link>
         </div>
       )}
 

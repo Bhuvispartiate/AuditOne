@@ -1,11 +1,51 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { DatePicker } from "@/components/ui/date-picker";
 
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {}
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, ...props }, ref) => {
+    // Automatically render custom Dark DatePicker whenever type="date" is requested
+    if (type === "date") {
+      const currentValue =
+        typeof props.value === "string"
+          ? props.value
+          : (props.defaultValue as string) || "";
+
+      const handleDateChange = (dateStr: string) => {
+        if (props.onChange) {
+          const syntheticEvent = {
+            target: { value: dateStr, name: props.name, id: props.id },
+            currentTarget: { value: dateStr, name: props.name, id: props.id },
+            preventDefault: () => {},
+            stopPropagation: () => {},
+          } as unknown as React.ChangeEvent<HTMLInputElement>;
+          props.onChange(syntheticEvent);
+        }
+      };
+
+      return (
+        <div className="relative w-full">
+          <input
+            type="hidden"
+            ref={ref}
+            value={currentValue}
+            name={props.name}
+            id={props.id}
+          />
+          <DatePicker
+            value={currentValue}
+            onChange={handleDateChange}
+            placeholder={props.placeholder || "Select date..."}
+            disabled={props.disabled}
+            className={className}
+          />
+        </div>
+      );
+    }
+
     return (
       <input
         type={type}
@@ -22,4 +62,3 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 Input.displayName = "Input";
 
 export { Input };
-

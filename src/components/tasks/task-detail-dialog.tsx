@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
-import { ProjectPriority, Task, TaskStatus } from "@/types";
+import { ProjectPriority, Task, TaskStatus, TaskBillingStatus } from "@/types";
 import { toast } from "sonner";
 import { ProjectTimeline } from "./project-timeline";
 import { SubtaskTree } from "./subtask-tree";
@@ -628,15 +628,45 @@ export function TaskDetailDialog({
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
                   Finance &amp; Billing Integration
                 </h4>
-                <Badge
-                  variant="outline"
-                  className={task.is_billable
-                    ? "border-amber-400 bg-amber-100/80 text-amber-950 font-extrabold text-[10px]"
-                    : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"
-                  }
-                >
-                  {task.is_billable ? (task.billing_status || "To Be Billed") : "Non-Billable"}
-                </Badge>
+                {task.is_billable && !isReadOnly ? (
+                  <select
+                    value={task.billing_status || "To Be Billed"}
+                    onChange={(e) => {
+                      const newStatus = e.target.value as TaskBillingStatus;
+                      if (newStatus === "To Be Billed") {
+                        handleTaskUpdate({
+                          billing_status: "To Be Billed",
+                          billed_amount: 0,
+                          remaining_amount: task.billing_amount || 0,
+                        }, "Status changed to To Be Billed (Unbilled)");
+                      } else if (newStatus === "Billed") {
+                        handleTaskUpdate({
+                          billing_status: "Billed",
+                          billed_amount: task.billing_amount || 0,
+                          remaining_amount: 0,
+                        }, "Status changed to Billed");
+                      } else {
+                        handleTaskUpdate({ billing_status: newStatus }, `Status changed to ${newStatus}`);
+                      }
+                    }}
+                    className="h-6 text-[10px] font-extrabold rounded-md border border-amber-300 bg-white px-2 text-slate-800 cursor-pointer shadow-2xs"
+                    title="Change Billing Status (To Be Billed / Unbilled, Partially Billed, Billed)"
+                  >
+                    <option value="To Be Billed">To Be Billed (Unbilled)</option>
+                    <option value="Partially Billed">Partially Billed</option>
+                    <option value="Billed">Billed</option>
+                  </select>
+                ) : (
+                  <Badge
+                    variant="outline"
+                    className={task.is_billable
+                      ? "border-amber-400 bg-amber-100/80 text-amber-950 font-extrabold text-[10px]"
+                      : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"
+                    }
+                  >
+                    {task.is_billable ? (task.billing_status || "To Be Billed") : "Non-Billable"}
+                  </Badge>
+                )}
               </div>
 
               {!isReadOnly && (

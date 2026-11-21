@@ -92,6 +92,7 @@ export default function FinanceCentralPage() {
 
   // Central Store Data
   const clients = pmsStore.getClients();
+  const projects = pmsStore.getProjects();
   const tasks = pmsStore.getTasks();
   const invoices = pmsStore.getInvoices();
   const payments = pmsStore.getPayments();
@@ -193,7 +194,13 @@ export default function FinanceCentralPage() {
   const filteredSingleTasks = useMemo(() => {
     return eligibleSingleTasks.filter((t) => {
       // Must be billable and have an available unbilled balance
-      if (t.is_billable === false) return false;
+      const isBillable = Boolean(
+        t.is_billable ||
+        (Number(t.billing_amount) > 0) ||
+        t.billing_status === "To Be Billed" ||
+        t.billing_status === "Partially Billed"
+      );
+      if (!isBillable) return false;
       if (t.billing_status === "Billed") return false;
 
       // Selected tasks are always kept visible so the user can see their selections
@@ -270,17 +277,45 @@ export default function FinanceCentralPage() {
   }, [tasks]);
 
   const filteredBulkTasks = useMemo(() => {
+    const targetClient = bulkFilterClientId !== "ALL"
+      ? clients.find((c) => c.id === bulkFilterClientId || c.client_code === bulkFilterClientId)
+      : undefined;
+    const targetKeys = targetClient ? [
+      targetClient.id.toLowerCase(),
+      targetClient.client_code?.toLowerCase(),
+      targetClient.client_name?.trim().toLowerCase(),
+      targetClient.legal_name?.trim().toLowerCase(),
+    ].filter(Boolean) as string[] : (bulkFilterClientId !== "ALL" ? [bulkFilterClientId.toLowerCase()] : []);
+
     return allEligibleBulkTasks.filter((t) => {
       // Must be billable and have an available unbilled balance
-      if (t.is_billable === false) return false;
+      const isBillable = Boolean(
+        t.is_billable ||
+        (Number(t.billing_amount) > 0) ||
+        t.billing_status === "To Be Billed" ||
+        t.billing_status === "Partially Billed"
+      );
+      if (!isBillable) return false;
       if (t.billing_status === "Billed") return false;
 
-      const matchesClient = bulkFilterClientId === "ALL" || t.client_id === bulkFilterClientId;
+      const parentProj = t.project_id ? projects.find((p) => p.id === t.project_id) : undefined;
+      const tClientId = t.client_id?.toLowerCase();
+      const tClientName = t.client_name?.trim().toLowerCase();
+      const pClientId = parentProj?.client_id?.toLowerCase();
+      const pClientName = parentProj?.client_name?.trim().toLowerCase();
+
+      const matchesClient = bulkFilterClientId === "ALL" ||
+        (tClientId && (tClientId === bulkFilterClientId.toLowerCase() || targetKeys.includes(tClientId))) ||
+        (tClientName && targetKeys.includes(tClientName)) ||
+        (pClientId && (pClientId === bulkFilterClientId.toLowerCase() || targetKeys.includes(pClientId))) ||
+        (pClientName && targetKeys.includes(pClientName));
+
       const matchesSearch =
         bulkSearch === "" ||
         t.title.toLowerCase().includes(bulkSearch.toLowerCase()) ||
         t.task_code.toLowerCase().includes(bulkSearch.toLowerCase()) ||
-        (t.client_name && t.client_name.toLowerCase().includes(bulkSearch.toLowerCase()));
+        (t.client_name && t.client_name.toLowerCase().includes(bulkSearch.toLowerCase())) ||
+        (t.project_name && t.project_name.toLowerCase().includes(bulkSearch.toLowerCase()));
 
       const isSelected = selectedBulkTaskIds.includes(t.id);
       if (isSelected) return matchesClient && matchesSearch;
@@ -294,7 +329,7 @@ export default function FinanceCentralPage() {
           : t.status === bulkStatusFilter);
       return matchesClient && matchesSearch && matchesStatus;
     });
-  }, [allEligibleBulkTasks, bulkFilterClientId, bulkSearch, bulkStatusFilter, selectedBulkTaskIds]);
+  }, [allEligibleBulkTasks, bulkFilterClientId, bulkSearch, bulkStatusFilter, selectedBulkTaskIds, clients, projects]);
 
   const handleToggleBulkTask = (taskId: string, maxAvailable: number) => {
     setSelectedBulkTaskIds((prev) => {
@@ -477,7 +512,7 @@ export default function FinanceCentralPage() {
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
-                Finance &amp; Invoice Management
+                Billing Hub
               </h1>
               <p className="text-xs text-slate-500 font-medium">
                 Integrated Task Billing • Bulk Batching • Scheduled Retainers • Admin Approval Engine

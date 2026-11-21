@@ -117,9 +117,9 @@
   color: #FFFFFF !important;
 }
 
-.bg-navy *,
-[class*="bg-[#272769]"] *,
-[class*="bg-[#1E1E4F]"] * {
+.bg-navy *:not(.sidebar-task-badge),
+[class*="bg-[#272769]"] *:not(.sidebar-task-badge),
+[class*="bg-[#1E1E4F]"] *:not(.sidebar-task-badge) {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
@@ -391,22 +391,35 @@ header button[class*="bg-[#272769]"] {
   color: #FFFFFF !important;
 }
 
-[class*="bg-[#272769]"] *,
-[class*="bg-[#1E1E4F]"] *,
-[class*="bg-[#32327D]"] *,
-[class*="bg-[#3B3B88]"] *,
-[class*="bg-[#444498]"] *,
-[class*="bg-navy"] *,
-.bg-navy *,
-aside *,
-aside nav *,
-aside a,
-aside a *,
-aside button,
-aside button *,
+[class*="bg-[#272769]"] *:not(.sidebar-task-badge),
+[class*="bg-[#1E1E4F]"] *:not(.sidebar-task-badge),
+[class*="bg-[#32327D]"] *:not(.sidebar-task-badge),
+[class*="bg-[#3B3B88]"] *:not(.sidebar-task-badge),
+[class*="bg-[#444498]"] *:not(.sidebar-task-badge),
+[class*="bg-navy"] *:not(.sidebar-task-badge),
+.bg-navy *:not(.sidebar-task-badge),
+aside *:not(.sidebar-task-badge),
+aside nav *:not(.sidebar-task-badge),
+aside a:not(.sidebar-task-badge),
+aside a *:not(.sidebar-task-badge),
+aside button:not(.sidebar-task-badge),
+aside button *:not(.sidebar-task-badge),
 header button[class*="bg-[#272769]"] * {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
+}
+
+/* Sidebar task counter badge: prominent dark text on crisp white circle */
+.sidebar-task-badge,
+aside .sidebar-task-badge,
+aside a .sidebar-task-badge,
+aside a *.sidebar-task-badge {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  stroke: none !important;
+  font-weight: 900 !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
 }
 
 /* Avatar circle in user card */

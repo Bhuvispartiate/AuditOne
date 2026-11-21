@@ -1839,7 +1839,7 @@ export default function Client360ProfilePage() {
                         <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200">
                           <span className="text-slate-500">Due {formatDate(inv.due_date)}</span>
                           <Link to={`/invoices/${inv.id}`}>
-                            <Button variant="outline" size="sm" className="h-7 text-xs border-slate-300">View / PDF</Button>
+                            <Button variant="navy" size="sm" className="h-7 text-xs bg-[#191971] hover:bg-[#272769] text-white font-bold">View / PDF</Button>
                           </Link>
                         </div>
                       </div>
