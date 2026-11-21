@@ -22,10 +22,16 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { pmsStore } from "@/lib/data/store";
+import { isEmployeeRestricted } from "@/lib/access";
 import { toast } from "sonner";
 
 export default function AdminClientDirectoryPage() {
   const navigate = useNavigate();
+  const currentUser = pmsStore.getCurrentUser();
+  if (isEmployeeRestricted(currentUser)) {
+    navigate("/dashboard", { replace: true });
+    return null;
+  }
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [portalFilter, setPortalFilter] = useState<"ALL" | "ENABLED" | "DISABLED">("ALL");

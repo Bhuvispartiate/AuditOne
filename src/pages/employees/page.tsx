@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   UserCheck,
@@ -25,14 +25,26 @@ import { formatDate } from "@/lib/utils";
 export default function EmployeesListPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    return pmsStore.subscribe(() => setTick((t) => t + 1));
+  }, []);
+
   const employees = pmsStore.getEmployees();
 
   const filteredEmployees = employees.filter((emp) => {
+    const fullName = (emp.full_name || `${emp.first_name || ""} ${emp.last_name || ""}`).toLowerCase();
+    const code = (emp.employee_code || "").toLowerCase();
+    const email = (emp.email || "").toLowerCase();
+    const designation = (emp.designation_name || "").toLowerCase();
+    const q = search.toLowerCase();
+
     const matchesSearch =
-      emp.full_name.toLowerCase().includes(search.toLowerCase()) ||
-      emp.employee_code.toLowerCase().includes(search.toLowerCase()) ||
-      emp.email.toLowerCase().includes(search.toLowerCase()) ||
-      (emp.designation_name && emp.designation_name.toLowerCase().includes(search.toLowerCase()));
+      fullName.includes(q) ||
+      code.includes(q) ||
+      email.includes(q) ||
+      designation.includes(q);
 
     const matchesStatus = statusFilter === "ALL" || emp.employment_status === statusFilter;
 

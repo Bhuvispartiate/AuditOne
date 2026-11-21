@@ -70,8 +70,6 @@ const EMPLOYEE_ALLOWED_HREFS = new Set([
   "/projects",
   "/tasks",
   "/clients",
-  "/clients/directory",
-  "/admin/client-directory",
   "/workflows",
   "/attendance",
   "/documents",

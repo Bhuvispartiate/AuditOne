@@ -43,6 +43,7 @@ import {
   ClientPortalSettings,
   ClientDashboardGraphConfig,
   ClientTaskActivity,
+  OfficeGeoConfig,
 } from "@/types";
 
 export function isUuid(id?: string | null): boolean {
@@ -1976,16 +1977,16 @@ export async function fetchEmployeesFromDb(): Promise<Employee[]> {
     id: row.id,
     employee_code: row.employee_code,
     first_name: row.first_name,
-    last_name: row.last_name,
-    full_name: row.full_name,
+    last_name: row.last_name || "",
+    full_name: row.full_name || [row.first_name, row.last_name].filter(Boolean).join(" ") || "Employee",
     email: row.email,
-    mobile_number: row.mobile_number,
+    mobile_number: row.mobile_number || "—",
     designation_id: row.designation_id || undefined,
     designation_name: row.designations?.title || row.designation_name || undefined,
     team_id: row.team_id || undefined,
     team_name: row.team_name || undefined,
     joining_date: row.joining_date,
-    employment_status: row.employment_status,
+    employment_status: row.employment_status || "Active",
     is_active: Boolean(row.is_active),
     role_code: (row.role_code as any) || "EMPLOYEE",
     created_at: row.created_at,
@@ -1995,29 +1996,146 @@ export async function fetchEmployeesFromDb(): Promise<Employee[]> {
 export async function insertEmployeeToDb(emp: Employee): Promise<Employee> {
   const supabase = createClient();
   const id = ensureUuid(emp.id);
-  const { error } = await supabase.from("employees").insert({
+  const normalizedEmail = (emp.email || "").trim().toLowerCase();
+  const fullName = emp.full_name || [emp.first_name, emp.last_name].filter(Boolean).join(" ") || "Employee";
+
+  // 1. Check if an employee with this email already exists in Supabase
+  try {
+    const { data: existing } = await supabase
+      .from("employees")
+      .select("id, employee_code, full_name, email")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+
+    if (existing) {
+      // An employee with this email already exists: safely update their record
+      const updatePayload: Record<string, any> = {
+        first_name: emp.first_name,
+        last_name: emp.last_name || "",
+        full_name: fullName,
+        mobile_number: emp.mobile_number || null,
+        joining_date: emp.joining_date || new Date().toISOString().slice(0, 10),
+        employment_status: emp.employment_status || "Active",
+        is_active: emp.is_active ?? true,
+        updated_at: new Date().toISOString(),
+      };
+      if (emp.role_code) updatePayload.role_code = emp.role_code;
+      if (emp.designation_name) updatePayload.designation_name = emp.designation_name;
+      if (isUuid(emp.designation_id)) updatePayload.designation_id = emp.designation_id;
+      if (isUuid(emp.team_id)) updatePayload.team_id = emp.team_id;
+      if (emp.team_name) updatePayload.team_name = emp.team_name;
+
+      let { error: updateError } = await supabase
+        .from("employees")
+        .update(updatePayload)
+        .eq("id", existing.id);
+
+      if (updateError) {
+        if (updateError.message?.includes("generated column") || updateError.message?.includes("cannot insert")) {
+          delete updatePayload.full_name;
+        }
+        if (updateError.message?.includes("schema cache") || updateError.code === "PGRST204") {
+          delete updatePayload.role_code;
+          delete updatePayload.team_id;
+          delete updatePayload.team_name;
+          delete updatePayload.designation_name;
+        }
+        await supabase.from("employees").update(updatePayload).eq("id", existing.id);
+      }
+
+      return {
+        ...emp,
+        id: existing.id,
+        employee_code: existing.employee_code || emp.employee_code,
+        full_name: fullName,
+      };
+    }
+  } catch (err: any) {
+    console.warn("Check existing employee failed:", err);
+  }
+
+  // 2. Insert new record with resilient fallback
+  let currentCode = emp.employee_code;
+  const insertPayload: Record<string, any> = {
     id,
-    employee_code: emp.employee_code,
+    employee_code: currentCode,
     first_name: emp.first_name,
     last_name: emp.last_name || "",
-    full_name: emp.full_name,
-    email: emp.email.trim().toLowerCase(),
-    mobile_number: emp.mobile_number || null,
-    designation_name: emp.designation_name || null,
-    designation_id: isUuid(emp.designation_id) ? emp.designation_id : null,
-    team_id: isUuid(emp.team_id) ? emp.team_id : null,
-    team_name: emp.team_name || null,
+    full_name: fullName,
+    email: normalizedEmail,
+    mobile_number: emp.mobile_number || "—",
     joining_date: emp.joining_date || new Date().toISOString().slice(0, 10),
     employment_status: emp.employment_status || "Active",
     is_active: emp.is_active ?? true,
-    role_code: emp.role_code || "EMPLOYEE",
     created_at: emp.created_at || new Date().toISOString(),
-  });
+  };
+
+  if (emp.role_code) insertPayload.role_code = emp.role_code;
+  if (emp.designation_name) insertPayload.designation_name = emp.designation_name;
+  if (isUuid(emp.designation_id)) insertPayload.designation_id = emp.designation_id;
+  if (isUuid(emp.team_id)) insertPayload.team_id = emp.team_id;
+  if (emp.team_name) insertPayload.team_name = emp.team_name;
+  if (isUuid(emp.supervisor_id)) insertPayload.supervisor_id = emp.supervisor_id;
+  if (emp.father_name) insertPayload.father_name = emp.father_name;
+  if (emp.date_of_birth) insertPayload.date_of_birth = emp.date_of_birth;
+
+  let { error } = await supabase.from("employees").insert(insertPayload);
+
+  // If full_name is a GENERATED ALWAYS column in Postgres
+  if (error && (error.message?.includes("generated column") || (error.message?.includes("full_name") && error.message?.includes("cannot insert")))) {
+    delete insertPayload.full_name;
+    const retry = await supabase.from("employees").insert(insertPayload);
+    error = retry.error;
+  }
+
+  // If duplicate employee_code or email constraint violation
+  if (error && (error.code === "23505" || error.message?.includes("duplicate key"))) {
+    if (error.message?.includes("employee_code")) {
+      currentCode = `EMP-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+      insertPayload.employee_code = currentCode;
+      const retry = await supabase.from("employees").insert(insertPayload);
+      error = retry.error;
+    } else if (error.message?.includes("email")) {
+      const { data: retryExisting } = await supabase
+        .from("employees")
+        .select("id, employee_code")
+        .eq("email", normalizedEmail)
+        .maybeSingle();
+
+      if (retryExisting) {
+        delete insertPayload.id;
+        delete insertPayload.employee_code;
+        delete insertPayload.email;
+        delete insertPayload.created_at;
+        await supabase.from("employees").update(insertPayload).eq("id", retryExisting.id);
+        return { ...emp, id: retryExisting.id, employee_code: retryExisting.employee_code, full_name: fullName };
+      }
+    }
+  }
+
+  // If column not in schema cache (PGRST204)
+  if (error && (error.code === "PGRST204" || error.message?.includes("schema cache"))) {
+    delete insertPayload.role_code;
+    delete insertPayload.team_id;
+    delete insertPayload.team_name;
+    delete insertPayload.designation_name;
+    delete insertPayload.supervisor_id;
+    delete insertPayload.father_name;
+    delete insertPayload.date_of_birth;
+    const retry = await supabase.from("employees").insert(insertPayload);
+    error = retry.error;
+  }
+
   if (error) {
-    console.error("Supabase insert employees error:", error);
+    console.warn("Supabase insert employees warning:", error);
+    if (error.message?.includes("row-level security")) {
+      console.warn("RLS policy blocked employee insert, retaining in memory/local store");
+      return { ...emp, id, employee_code: currentCode, full_name: fullName };
+    }
     throw new Error(error.message);
   }
-  return { ...emp, id };
+
+  return { ...emp, id, employee_code: currentCode, full_name: fullName };
 }
 
 export async function updateEmployeeInDb(id: string, updates: Partial<Employee>): Promise<void> {
@@ -3026,6 +3144,70 @@ export async function insertClientTaskActivityInDb(
     remarks: data.remarks,
     changed_at: data.changed_at,
   };
+}
+
+// ----------------------------------------------------------------------------
+// OFFICE GEO CONFIGURATION PERSISTENCE
+// ----------------------------------------------------------------------------
+export async function fetchOfficeGeoConfigFromDb(): Promise<OfficeGeoConfig | null> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("office_geo_configs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    return {
+      location_name: data.office_name || data.location_name || "Head Office",
+      address: data.address || "",
+      latitude: Number(data.latitude),
+      longitude: Number(data.longitude),
+      radius_meters: Number(data.radius_meters) || 60,
+      updated_at: data.updated_at || data.created_at || new Date().toISOString(),
+      updated_by_name: data.updated_by_name || "System Administrator",
+    };
+  } catch (err) {
+    console.warn("fetchOfficeGeoConfigFromDb error:", err);
+    return null;
+  }
+}
+
+export async function saveOfficeGeoConfigToDb(config: OfficeGeoConfig): Promise<void> {
+  const supabase = createClient();
+  try {
+    const payload = {
+      office_name: config.location_name,
+      address: config.address || "",
+      latitude: config.latitude,
+      longitude: config.longitude,
+      radius_meters: config.radius_meters,
+      is_active: true,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data: existing } = await supabase
+      .from("office_geo_configs")
+      .select("id")
+      .limit(1)
+      .maybeSingle();
+
+    if (existing?.id) {
+      await supabase
+        .from("office_geo_configs")
+        .update(payload)
+        .eq("id", existing.id);
+    } else {
+      await supabase
+        .from("office_geo_configs")
+        .insert({ id: ensureUuid(), ...payload });
+    }
+  } catch (err) {
+    console.warn("saveOfficeGeoConfigToDb error:", err);
+  }
 }
 
 

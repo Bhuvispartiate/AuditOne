@@ -57,9 +57,7 @@ function isAllowedForEmployee(pathname: string): boolean {
     pathname === "/attendance" ||
     pathname === "/documents" ||
     pathname === "/recycle-bin" ||
-    pathname === "/vault" ||
-    pathname === "/admin/client-directory" ||
-    pathname.startsWith("/admin/client-directory/")
+    pathname === "/vault"
   ) {
     return true;
   }
@@ -134,7 +132,7 @@ function EmployeeRouteGuard({
 
   // Non-client trying to access client portal routes
   if (isAuthenticated && !isClientUser(currentUser) && (pathname === "/client" || pathname.startsWith("/client/"))) {
-    return <Navigate to="/admin/client-directory" replace />;
+    return <Navigate to={isEmployeeRestricted(currentUser) ? "/dashboard" : "/admin/client-directory"} replace />;
   }
 
   if (isAuthenticated && isEmployeeRestricted(currentUser) && !isAllowedForEmployee(pathname)) {
@@ -150,19 +148,19 @@ function EmployeeRouteGuard({
 
 function SupabaseAuthListener() {
   useEffect(() => {
-    // Single direct database load from Supabase on mount / refresh
-    void pmsStore.loadAllFromSupabase();
-
     const supabase = createClient();
 
-    supabase.auth.getSession().then(({ data }) => {
-      const email = data.session?.user?.email;
-      if (email) {
-        const fullName =
-          (data.session?.user?.user_metadata?.full_name as string | undefined) ||
-          (data.session?.user?.user_metadata?.name as string | undefined);
-        pmsStore.signInWithEmail(email, fullName);
-      }
+    // Load cloud database state first, then re-bind session user
+    void pmsStore.loadAllFromSupabase().then(() => {
+      supabase.auth.getSession().then(({ data }) => {
+        const email = data.session?.user?.email;
+        if (email) {
+          const fullName =
+            (data.session?.user?.user_metadata?.full_name as string | undefined) ||
+            (data.session?.user?.user_metadata?.name as string | undefined);
+          pmsStore.signInWithEmail(email, fullName);
+        }
+      });
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -170,8 +168,8 @@ function SupabaseAuthListener() {
         const fullName =
           (session.user.user_metadata?.full_name as string | undefined) ||
           (session.user.user_metadata?.name as string | undefined);
-        pmsStore.signInWithEmail(session.user.email, fullName);
         await pmsStore.loadAllFromSupabase();
+        pmsStore.signInWithEmail(session.user.email, fullName);
       } else if (event === "SIGNED_OUT") {
         pmsStore.signOut();
       }

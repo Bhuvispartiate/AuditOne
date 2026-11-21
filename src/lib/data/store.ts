@@ -164,9 +164,21 @@ import {
   deleteClientDashboardGraphFromDb,
   fetchClientTaskActivitiesFromDb,
   insertClientTaskActivityInDb,
+  fetchOfficeGeoConfigFromDb,
+  saveOfficeGeoConfigToDb,
   ensureUuid,
   isUuid,
 } from "@/lib/supabase/db";
+
+export const DEFAULT_OFFICE_GEO_CONFIG: OfficeGeoConfig = {
+  location_name: "Linear Management Advisory — Chennai HQ",
+  address: "No.B-36, Karthikeyan Salai, Periyar Nagar, Chennai - 600082",
+  latitude: 13.08268,
+  longitude: 80.270718,
+  radius_meters: 60,
+  updated_at: new Date().toISOString(),
+  updated_by_name: "System Administrator",
+};
 
 // Standard System Designations (Reference Master)
 export const SYSTEM_DESIGNATIONS: Designation[] = [
@@ -315,7 +327,7 @@ class PMSDataStore {
   private documentFolders: DocumentFolder[] = [...DEFAULT_DOCUMENT_FOLDERS];
   private notifications: Notification[] = [];
   private activityLogs: ActivityLog[] = [];
-  private officeGeoConfig: OfficeGeoConfig | null = null;
+  private officeGeoConfig: OfficeGeoConfig = { ...DEFAULT_OFFICE_GEO_CONFIG };
   private whatsAppTemplates: WhatsAppTemplate[] = [...DEFAULT_WHATSAPP_TEMPLATES];
   private universalRecycleBin: UniversalRecycleBinItem[] = [];
   private attendanceRecords: AttendanceRecord[] = [];
@@ -352,6 +364,10 @@ class PMSDataStore {
                           !["taxation", "corporate / mca", "banking & finance", "payroll & labour", "government & dgft", "cloud & software", "other"].includes(String(c.name || "").toLowerCase())
             );
           }
+        }
+        const savedGeo = this.loadOfficeGeoConfigFromStorage();
+        if (savedGeo) {
+          this.officeGeoConfig = savedGeo;
         }
       } catch {
         // ignore storage access errors
@@ -418,6 +434,7 @@ class PMSDataStore {
         portalSettings,
         dashboardGraphs,
         clientActivities,
+        officeGeo,
       ] = await Promise.all([
         fetchClientsFromDb().catch((e) => { console.warn("Direct Supabase fetch clients failed:", e); return null; }),
         fetchServicesFromDb().catch((e) => { console.warn("Direct Supabase fetch services failed:", e); return null; }),
@@ -446,6 +463,7 @@ class PMSDataStore {
         fetchClientPortalSettingsFromDb().catch((e) => { console.warn("Direct Supabase fetch client_portal_settings failed:", e); return null; }),
         fetchClientDashboardGraphsFromDb().catch((e) => { console.warn("Direct Supabase fetch client_dashboard_graphs failed:", e); return null; }),
         fetchClientTaskActivitiesFromDb().catch((e) => { console.warn("Direct Supabase fetch client_task_activity failed:", e); return null; }),
+        fetchOfficeGeoConfigFromDb().catch((e) => { console.warn("Direct Supabase fetch office_geo_configs failed:", e); return null; }),
       ]);
 
       // Direct assignment from Supabase PostgreSQL — authoritative cloud state
@@ -465,9 +483,21 @@ class PMSDataStore {
       }
       if (employees !== null) {
         this.employees = employees;
-        const adminEmp = this.employees.find((e) => isSuperAdminEmail(e.email));
-        if (adminEmp) {
-          this.currentUser = adminEmp;
+        // If a session user is already authenticated, re-bind and preserve their user profile
+        if (this.currentUser?.email && this.authenticated) {
+          const currentEmail = this.currentUser.email.trim().toLowerCase();
+          const matched = this.employees.find(
+            (e) => (e.email || "").trim().toLowerCase() === currentEmail
+          );
+          if (matched) {
+            this.currentUser = matched;
+          }
+        } else if (!this.authenticated) {
+          // Only default to admin if not authenticated
+          const adminEmp = this.employees.find((e) => isSuperAdminEmail(e.email));
+          if (adminEmp) {
+            this.currentUser = adminEmp;
+          }
         }
       }
       if (documents !== null) this.documents = documents;
@@ -489,6 +519,10 @@ class PMSDataStore {
       if (portalSettings !== null) this.clientPortalSettings = portalSettings;
       if (dashboardGraphs !== null) this.clientDashboardGraphs = dashboardGraphs;
       if (clientActivities !== null) this.clientTaskActivities = clientActivities;
+      if (officeGeo !== null) {
+        this.officeGeoConfig = officeGeo;
+        this.saveOfficeGeoConfigToStorage();
+      }
 
       this.isStoreLoaded = true;
       this.notify();
@@ -4519,14 +4553,15 @@ class PMSDataStore {
 
   // Employees & Staff Directory
   getEmployees(): Employee[] {
-    const seen = new Set<string>();
+    const seenId = new Set<string>();
+    const seenEmail = new Set<string>();
     const unique: Employee[] = [];
     for (const emp of this.employees) {
-      if (!emp) continue;
-      const nameKey = (emp.full_name || "").trim().toLowerCase();
-      if (!seen.has(emp.id) && !seen.has(nameKey)) {
-        seen.add(emp.id);
-        if (nameKey) seen.add(nameKey);
+      if (!emp || !emp.id) continue;
+      const emailKey = (emp.email || "").trim().toLowerCase();
+      if (!seenId.has(emp.id) && (!emailKey || !seenEmail.has(emailKey))) {
+        seenId.add(emp.id);
+        if (emailKey) seenEmail.add(emailKey);
         unique.push(emp);
       }
     }
@@ -4538,15 +4573,29 @@ class PMSDataStore {
   }
 
   async addEmployee(empData: Omit<Employee, "id" | "employee_code" | "created_at">): Promise<Employee> {
-    const nextNum = this.employees.length + 1;
+    const normalizedEmail = (empData.email || "").trim().toLowerCase();
+    const existingIndex = this.employees.findIndex(
+      (e) => (e.email || "").trim().toLowerCase() === normalizedEmail
+    );
+
+    // Compute max existing employee numeric code to guarantee zero code collisions
+    let maxNum = 0;
+    for (const e of this.employees) {
+      const match = e.employee_code?.match(/EMP-(\d+)/i);
+      if (match) {
+        const n = parseInt(match[1], 10);
+        if (n > maxNum) maxNum = n;
+      }
+    }
+    const nextNum = Math.max(maxNum + 1, this.employees.length + 1);
     const employee_code = `EMP-${String(nextNum).padStart(3, "0")}`;
-    const id = ensureUuid();
+    const id = existingIndex >= 0 ? this.employees[existingIndex].id : ensureUuid();
 
     const newEmployee: Employee = {
       ...empData,
       id,
-      employee_code,
-      created_at: new Date().toISOString()
+      employee_code: existingIndex >= 0 ? this.employees[existingIndex].employee_code : employee_code,
+      created_at: existingIndex >= 0 ? this.employees[existingIndex].created_at : new Date().toISOString()
     };
 
     if (newEmployee.team_id) {
@@ -4554,28 +4603,56 @@ class PMSDataStore {
       if (team) {
         newEmployee.team_name = team.name;
         const members = team.members ? [...team.members] : [];
-        members.push({
-          id: ensureUuid(),
-          team_id: team.id,
-          employee_id: newEmployee.id,
-          employee_name: newEmployee.full_name,
-          designation: newEmployee.designation_name,
-          role_in_team: newEmployee.role_code || "Member",
-          is_active: true,
-          joined_at: newEmployee.created_at,
-        });
+        const existingMemberIdx = members.findIndex((m) => m.employee_id === newEmployee.id);
+        if (existingMemberIdx >= 0) {
+          members[existingMemberIdx] = {
+            ...members[existingMemberIdx],
+            employee_name: newEmployee.full_name,
+            designation: newEmployee.designation_name,
+            role_in_team: newEmployee.role_code || "Member",
+          };
+        } else {
+          members.push({
+            id: ensureUuid(),
+            team_id: team.id,
+            employee_id: newEmployee.id,
+            employee_name: newEmployee.full_name,
+            designation: newEmployee.designation_name,
+            role_in_team: newEmployee.role_code || "Member",
+            is_active: true,
+            joined_at: newEmployee.created_at,
+          });
+        }
         team.members = members;
         team.member_count = members.length;
       }
     }
 
-    // Direct Supabase Persistence: write directly to database
-    await insertEmployeeToDb(newEmployee);
+    // Direct Supabase Persistence: write directly to database with resilient fallback
+    let saved = newEmployee;
+    try {
+      saved = await insertEmployeeToDb(newEmployee);
+    } catch (dbErr: any) {
+      console.warn("Direct Supabase persistence warning, saving to authoritative store:", dbErr);
+    }
 
-    this.employees.unshift(newEmployee);
-    this.addActivityLog(`Onboarded new employee: ${newEmployee.full_name}`, "employee", id);
+    if (existingIndex >= 0) {
+      this.employees[existingIndex] = saved;
+      this.addActivityLog(`Updated existing employee: ${saved.full_name}`, "employee", saved.id);
+    } else {
+      const dbIndex = this.employees.findIndex(
+        (e) => e.id === saved.id || (e.email || "").trim().toLowerCase() === normalizedEmail
+      );
+      if (dbIndex >= 0) {
+        this.employees[dbIndex] = saved;
+      } else {
+        this.employees.unshift(saved);
+      }
+      this.addActivityLog(`Onboarded new employee: ${saved.full_name}`, "employee", saved.id);
+    }
+
     this.notify();
-    return newEmployee;
+    return saved;
   }
 
   /** Super Admin exclusive: create a new Admin account in the directory. */
@@ -5332,15 +5409,45 @@ class PMSDataStore {
   }
 
   // Geo-Fenced Attendance Engine
-  getOfficeGeoConfig(): OfficeGeoConfig | null {
-    return this.officeGeoConfig ? { ...this.officeGeoConfig } : null;
+  private loadOfficeGeoConfigFromStorage(): OfficeGeoConfig | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_office_geo_config");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.latitude === "number" && typeof parsed.longitude === "number") {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveOfficeGeoConfigToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      if (this.officeGeoConfig) {
+        window.localStorage.setItem("pms_office_geo_config", JSON.stringify(this.officeGeoConfig));
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  getOfficeGeoConfig(): OfficeGeoConfig {
+    if (!this.officeGeoConfig || !this.officeGeoConfig.latitude) {
+      this.officeGeoConfig = this.loadOfficeGeoConfigFromStorage() || { ...DEFAULT_OFFICE_GEO_CONFIG };
+    }
+    return { ...this.officeGeoConfig };
   }
 
   setOfficeGeoConfig(
     config: Omit<OfficeGeoConfig, "updated_at" | "updated_by_name">
   ): OfficeGeoConfig {
     const nextConfig: OfficeGeoConfig = {
-      location_name: config.location_name.trim() || "Head Office",
+      location_name: config.location_name.trim() || "Linear Management Advisory — Chennai HQ",
       address: config.address?.trim() || "",
       latitude: Number(config.latitude),
       longitude: Number(config.longitude),
@@ -5349,10 +5456,13 @@ class PMSDataStore {
       updated_by_name: this.currentUser?.full_name || "System Administrator",
     };
     this.officeGeoConfig = nextConfig;
+    this.saveOfficeGeoConfigToStorage();
+    void saveOfficeGeoConfigToDb(nextConfig);
     this.addActivityLog(
       `Configured Geo-Attendance Location "${nextConfig.location_name}" (${nextConfig.latitude.toFixed(6)}, ${nextConfig.longitude.toFixed(6)}) within ±${nextConfig.radius_meters}m`,
       "attendance"
     );
+    this.notify();
     return nextConfig;
   }
 

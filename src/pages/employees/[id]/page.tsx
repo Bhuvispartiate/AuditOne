@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import {
@@ -23,11 +23,32 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { pmsStore } from "@/lib/data/store";
 import { formatDate } from "@/lib/utils";
+import { isSuperAdmin } from "@/lib/access";
+import { toast } from "sonner";
+import { RoleCode } from "@/types";
 
 export default function EmployeeProfilePage() {
   const params = useParams();
   const employeeId = params.id as string;
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    return pmsStore.subscribe(() => setTick((t) => t + 1));
+  }, []);
+
   const employee = pmsStore.getEmployeeById(employeeId);
+  const currentUser = pmsStore.getCurrentUser();
+  const canManageRole = isSuperAdmin(currentUser) && employee?.role_code !== "SUPER_ADMIN";
+
+  const handleRoleChange = async (newRole: RoleCode) => {
+    if (!employee) return;
+    const res = await pmsStore.updateEmployeeRole(employee.id, newRole);
+    if (res.ok) {
+      toast.success(`Role updated to ${newRole}`);
+    } else {
+      toast.error(res.error || "Failed to update role");
+    }
+  };
   const allProjects = pmsStore.getProjects();
   const allTasks = pmsStore.getTasks();
 
@@ -74,10 +95,23 @@ export default function EmployeeProfilePage() {
                 </Badge>
                 <Badge variant="success" className="text-xs">{employee.employment_status}</Badge>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {employee.designation_name || "Staff Member"} &bull; Role:{" "}
-                <span className="font-semibold text-slate-700">{employee.role_code}</span>
-              </p>
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
+                <span>{employee.designation_name || "Staff Member"} &bull; Role:</span>
+                {canManageRole ? (
+                  <select
+                    value={employee.role_code || "EMPLOYEE"}
+                    onChange={(e) => handleRoleChange(e.target.value as RoleCode)}
+                    className="h-6 text-[11px] font-bold rounded-md border border-slate-300 bg-white px-2 py-0 focus:outline-none cursor-pointer text-[#1E1E4F]"
+                  >
+                    <option value="EMPLOYEE">EMPLOYEE (Restricted View)</option>
+                    <option value="MANAGER">MANAGER</option>
+                    <option value="PARTNER">PARTNER</option>
+                    <option value="ADMIN">ADMIN (Full Practice Access)</option>
+                  </select>
+                ) : (
+                  <span className="font-semibold text-slate-700">{employee.role_code}</span>
+                )}
+              </div>
             </div>
           </div>
         </div>

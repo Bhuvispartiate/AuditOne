@@ -56,6 +56,11 @@ export default function NewEmployeePage() {
   const [ifscCode, setIfscCode] = useState("");
   const [accountHolderName, setAccountHolderName] = useState("");
   const [bankRemarks, setBankRemarks] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const existingWithEmail = currentEmployees.find(
+    (e) => (e.email || "").trim().toLowerCase() === email.trim().toLowerCase() && email.trim() !== ""
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +69,9 @@ export default function NewEmployeePage() {
       toast.error("Please fill in first name, last name, official email and mobile number.");
       return;
     }
+
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
     const desig = designations.find((d) => d.id === designationId);
     const sup = currentEmployees.find((e) => e.id === supervisorId);
@@ -93,10 +101,16 @@ export default function NewEmployeePage() {
         completed_tasks_count: 0,
       });
 
-      toast.success(`Employee ${newEmp.full_name} onboarded with ID ${newEmp.employee_code}`);
-      navigate(`/employees/${newEmp.id}`);
+      toast.success(
+        existingWithEmail
+          ? `Employee ${newEmp.full_name} updated successfully`
+          : `Employee ${newEmp.full_name} onboarded with ID ${newEmp.employee_code}`
+      );
+      navigate("/employees");
     } catch (err: any) {
       toast.error(err?.message || "Failed to onboard employee to database.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -167,6 +181,11 @@ export default function NewEmployeePage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
+                {existingWithEmail && (
+                  <p className="text-[11px] font-medium text-amber-600">
+                    An employee with this email already exists ({existingWithEmail.full_name}). Saving will update their profile.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -344,9 +363,13 @@ export default function NewEmployeePage() {
               Cancel
             </Button>
           </Link>
-          <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white gap-2 px-6">
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="bg-blue-600 hover:bg-blue-700 text-white gap-2 px-6"
+          >
             <Save className="h-4 w-4" />
-            <span>Complete Onboarding</span>
+            <span>{isSubmitting ? "Saving..." : "Complete Onboarding"}</span>
           </Button>
         </div>
       </form>

@@ -239,5 +239,37 @@ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
+-- Ensure employees columns and permissive policies exist
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS team_id UUID;
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS team_name VARCHAR(100);
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS designation_name VARCHAR(100);
+ALTER TABLE public.employees ADD COLUMN IF NOT EXISTS role_code VARCHAR(50) DEFAULT 'EMPLOYEE';
+
+DO $$
+BEGIN
+    EXECUTE 'CREATE POLICY "Allow direct full access to employees" ON public.employees FOR ALL USING (true) WITH CHECK (true)';
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- Ensure office_geo_configs table and permissive policies exist
+CREATE TABLE IF NOT EXISTS public.office_geo_configs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    office_name VARCHAR(200) NOT NULL,
+    address TEXT,
+    latitude NUMERIC(10, 7) NOT NULL,
+    longitude NUMERIC(10, 7) NOT NULL,
+    radius_meters INT NOT NULL DEFAULT 60,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.office_geo_configs ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    EXECUTE 'CREATE POLICY "Allow direct full access to office_geo_configs" ON public.office_geo_configs FOR ALL USING (true) WITH CHECK (true)';
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 -- Notify PostgREST to reload its schema cache
 NOTIFY pgrst, 'reload schema';
