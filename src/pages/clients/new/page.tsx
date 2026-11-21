@@ -839,26 +839,25 @@ export default function NewClientOnboardingPage() {
                   />
                 </div>
 
-                <div className="lg:col-span-1 space-y-1">
+                <div className="lg:col-span-2 space-y-1">
                   <Label className="text-[11px] font-semibold text-slate-600">PIN Code</Label>
-                  <Input
-                    placeholder="110001"
-                    value={pinCode}
-                    onChange={(e) => setPinCode(e.target.value)}
-                    className="h-9 text-xs bg-white min-w-0"
-                  />
-                </div>
-
-                <div className="lg:col-span-1 flex items-end">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleAddAddress}
-                    title="Add Address"
-                    className="h-9 w-full rounded-md border-blue-300 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800 shadow-xs flex items-center justify-center p-0"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      placeholder="110001"
+                      value={pinCode}
+                      onChange={(e) => setPinCode(e.target.value)}
+                      className="h-9 text-xs bg-white flex-1 min-w-0"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAddAddress}
+                      title="Add Address"
+                      className="h-9 w-9 shrink-0 rounded-md border-blue-300 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800 shadow-xs flex items-center justify-center p-0"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
 
@@ -1372,8 +1371,8 @@ export default function NewClientOnboardingPage() {
 
                 <div className="md:col-span-2">
                   <Input
-                    type="number"
-                    min={0}
+                    type="text"
+                    inputMode="decimal"
                     value={retainerFee}
                     onFocus={() => {
                       if (retainerFee === 0 || retainerFee === "0") {
@@ -1381,13 +1380,13 @@ export default function NewClientOnboardingPage() {
                       }
                     }}
                     onChange={(e) => {
-                      let val = e.target.value;
+                      let val = e.target.value.replace(/[^0-9.]/g, "");
                       if (val.length > 1 && val.startsWith("0") && !val.startsWith("0.")) {
                         val = val.replace(/^0+/, "");
                       }
                       setRetainerFee(val);
                     }}
-                    placeholder="Agreed Fee"
+                    placeholder="Agreed Fee (₹)"
                     className="h-10 text-sm font-semibold"
                   />
                 </div>

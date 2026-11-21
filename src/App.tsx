@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AppShell } from "@/components/layout/app-shell";
 import { pmsStore } from "@/lib/data/store";
-import { isEmployeeRestricted, isSuperAdmin } from "@/lib/access";
+import { isEmployeeRestricted, isSuperAdmin, isClientUser } from "@/lib/access";
 import { createClient } from "@/lib/supabase/client";
 
 import LoginPage from "@/pages/login/page";
@@ -10,6 +10,7 @@ import AuthCallbackPage from "@/pages/auth/callback/page";
 import DashboardPage from "@/pages/dashboard/page";
 import ClientsPage from "@/pages/clients/page";
 import NewClientPage from "@/pages/clients/new/page";
+import ClientDirectoryPage from "@/pages/clients/directory/page";
 import Client360ProfilePage from "@/pages/clients/[id]/page";
 import ServicesPage from "@/pages/services/page";
 import ProjectsPage from "@/pages/projects/page";
@@ -34,6 +35,17 @@ import ReportsPage from "@/pages/reports/page";
 import SettingsPage from "@/pages/settings/page";
 import AdminsPage from "@/pages/admins/page";
 
+// Admin Client Portal Module Pages
+import AdminClientDirectoryPage from "@/pages/admin/client-directory/page";
+import AdminClientConfigPage from "@/pages/admin/client-directory/[clientId]/page";
+
+// Client Portal Pages
+import { ClientDashboardPage } from "@/pages/client/dashboard/page";
+import { ClientDetailsPage } from "@/pages/client/details/page";
+import { ClientTasksPage } from "@/pages/client/tasks/page";
+import { ClientInvoicesPage } from "@/pages/client/invoices/page";
+import { ClientInvoiceDetailPage } from "@/pages/client/invoices/[id]/page";
+
 function isAllowedForEmployee(pathname: string): boolean {
   if (
     pathname === "/" ||
@@ -44,7 +56,9 @@ function isAllowedForEmployee(pathname: string): boolean {
     pathname === "/attendance" ||
     pathname === "/documents" ||
     pathname === "/recycle-bin" ||
-    pathname === "/vault"
+    pathname === "/vault" ||
+    pathname === "/admin/client-directory" ||
+    pathname.startsWith("/admin/client-directory/")
   ) {
     return true;
   }
@@ -87,11 +101,31 @@ function EmployeeRouteGuard({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />;
   }
 
+  const currentUser = pmsStore.getCurrentUser();
+
   if (isAuthenticated && pathname === "/login") {
+    if (isClientUser(currentUser)) {
+      return <Navigate to="/client/dashboard" replace />;
+    }
     return <Navigate to="/dashboard" replace />;
   }
 
-  const currentUser = pmsStore.getCurrentUser();
+  // Client role enforcement
+  if (isAuthenticated && isClientUser(currentUser)) {
+    if (currentUser?.client_id && !pmsStore.isClientPortalAccessEnabled(currentUser.client_id)) {
+      pmsStore.signOut();
+      return <Navigate to="/login" replace />;
+    }
+    if (pathname !== "/client" && !pathname.startsWith("/client/")) {
+      return <Navigate to="/client/dashboard" replace />;
+    }
+  }
+
+  // Non-client trying to access client portal routes
+  if (isAuthenticated && !isClientUser(currentUser) && (pathname === "/client" || pathname.startsWith("/client/"))) {
+    return <Navigate to="/admin/client-directory" replace />;
+  }
+
   if (isAuthenticated && isEmployeeRestricted(currentUser) && !isAllowedForEmployee(pathname)) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -146,7 +180,14 @@ function RootRedirect() {
   if (hasOAuthCallbackParams(search, hash)) {
     return <AuthCallbackPage />;
   }
-  return <Navigate to={pmsStore.isAuthenticated() ? "/dashboard" : "/login"} replace />;
+  if (pmsStore.isAuthenticated()) {
+    const user = pmsStore.getCurrentUser();
+    if (isClientUser(user)) {
+      return <Navigate to="/client/dashboard" replace />;
+    }
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <Navigate to="/login" replace />;
 }
 
 export default function App() {
@@ -161,9 +202,22 @@ export default function App() {
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
 
+          {/* Admin Client Management & Directory */}
           <Route path="/clients" element={<ClientsPage />} />
           <Route path="/clients/new" element={<NewClientPage />} />
+          <Route path="/clients/directory" element={<AdminClientDirectoryPage />} />
           <Route path="/clients/:id" element={<Client360ProfilePage />} />
+
+          {/* Admin Client Portal Configuration Routes */}
+          <Route path="/admin/client-directory" element={<AdminClientDirectoryPage />} />
+          <Route path="/admin/client-directory/:clientId" element={<AdminClientConfigPage />} />
+
+          {/* Client Portal Dedicated Routes */}
+          <Route path="/client/dashboard" element={<ClientDashboardPage />} />
+          <Route path="/client/details" element={<ClientDetailsPage />} />
+          <Route path="/client/tasks" element={<ClientTasksPage />} />
+          <Route path="/client/invoices" element={<ClientInvoicesPage />} />
+          <Route path="/client/invoices/:id" element={<ClientInvoiceDetailPage />} />
 
           <Route path="/services" element={<ServicesPage />} />
 

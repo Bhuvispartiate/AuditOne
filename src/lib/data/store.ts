@@ -57,8 +57,13 @@ import {
   InvoiceRequest,
   InvoiceRequestItem,
   RecurringInvoice,
-  InvoiceApprovalLog
+  InvoiceApprovalLog,
+  ClientPortalSettings,
+  ClientDashboardGraphConfig,
+  ClientTaskActivity,
+  ClientGraphDataResult,
 } from "@/types";
+import { computeGraphData, getDefaultGraphSlots } from "@/lib/client-portal/graph-engine";
 import { createClient, SUPERADMIN_EMAIL, isSuperAdminEmail, isSupabaseConfigured } from "@/lib/supabase/client";
 import { calculateDistanceMeters } from "@/lib/geo";
 import {
@@ -152,6 +157,13 @@ import {
   fetchVaultCategoriesFromDb,
   saveVaultCategoriesToDb,
   resetFullDatabaseInSupabase,
+  fetchClientPortalSettingsFromDb,
+  upsertClientPortalSettingsInDb,
+  fetchClientDashboardGraphsFromDb,
+  upsertClientDashboardGraphInDb,
+  deleteClientDashboardGraphFromDb,
+  fetchClientTaskActivitiesFromDb,
+  insertClientTaskActivityInDb,
   ensureUuid,
   isUuid,
 } from "@/lib/supabase/db";
@@ -316,6 +328,9 @@ class PMSDataStore {
   private recurringInvoices: RecurringInvoice[] = [];
   private bulkBatches: BulkInvoiceBatch[] = [];
   private approvalLogs: InvoiceApprovalLog[] = [];
+  private clientPortalSettings: ClientPortalSettings[] = [];
+  private clientDashboardGraphs: ClientDashboardGraphConfig[] = [];
+  private clientTaskActivities: ClientTaskActivity[] = [];
   private currentUser: Employee = DEFAULT_SYSTEM_ADMIN;
   private authenticated: boolean = false;
   private listeners: Set<() => void> = new Set();
@@ -400,6 +415,9 @@ class PMSDataStore {
         teams,
         documentFolders,
         vaultCategories,
+        portalSettings,
+        dashboardGraphs,
+        clientActivities,
       ] = await Promise.all([
         fetchClientsFromDb().catch((e) => { console.warn("Direct Supabase fetch clients failed:", e); return null; }),
         fetchServicesFromDb().catch((e) => { console.warn("Direct Supabase fetch services failed:", e); return null; }),
@@ -425,6 +443,9 @@ class PMSDataStore {
         fetchTeamsFromDb().catch((e) => { console.warn("Direct Supabase fetch teams failed:", e); return null; }),
         fetchDocumentFoldersFromDb().catch((e) => { console.warn("Direct Supabase fetch document_folders failed:", e); return null; }),
         fetchVaultCategoriesFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_categories failed:", e); return null; }),
+        fetchClientPortalSettingsFromDb().catch((e) => { console.warn("Direct Supabase fetch client_portal_settings failed:", e); return null; }),
+        fetchClientDashboardGraphsFromDb().catch((e) => { console.warn("Direct Supabase fetch client_dashboard_graphs failed:", e); return null; }),
+        fetchClientTaskActivitiesFromDb().catch((e) => { console.warn("Direct Supabase fetch client_task_activity failed:", e); return null; }),
       ]);
 
       // Direct assignment from Supabase PostgreSQL — authoritative cloud state
@@ -465,6 +486,9 @@ class PMSDataStore {
         this.vaultCategories = vaultCategories;
         this.saveVaultCategoriesToStorage();
       }
+      if (portalSettings !== null) this.clientPortalSettings = portalSettings;
+      if (dashboardGraphs !== null) this.clientDashboardGraphs = dashboardGraphs;
+      if (clientActivities !== null) this.clientTaskActivities = clientActivities;
 
       this.isStoreLoaded = true;
       this.notify();
@@ -580,9 +604,58 @@ class PMSDataStore {
       (e) => (e.email || "").trim().toLowerCase() === normalized
     );
     if (!found) {
+      // Check if this email belongs to a Client Contact
+      const matchedClient = this.clients.find((c) => {
+        const contactEmail = ((c.contacts?.[0] || c.contact)?.email || "").trim().toLowerCase();
+        const anyContact = (c.contacts || []).some(
+          (ct) => (ct.email || "").trim().toLowerCase() === normalized
+        );
+        return contactEmail === normalized || anyContact;
+      });
+
+      if (matchedClient) {
+        const isAccessEnabled = this.isClientPortalAccessEnabled(matchedClient.id);
+
+        if (!isAccessEnabled) {
+          return {
+            ok: false,
+            reason: `Access Denied: Client Portal access is currently disabled for ${matchedClient.client_name}. Please contact your administrator.`,
+          };
+        }
+
+        const primaryContact =
+          (matchedClient.contacts || []).find(
+            (ct) => (ct.email || "").trim().toLowerCase() === normalized
+          ) ||
+          matchedClient.contacts?.[0] ||
+          matchedClient.contact;
+
+        const clientUser: Employee = {
+          id: `client-user-${matchedClient.id}`,
+          employee_code: matchedClient.client_code,
+          first_name: primaryContact?.contact_person?.split(" ")[0] || matchedClient.client_name,
+          last_name: primaryContact?.contact_person?.split(" ").slice(1).join(" ") || "",
+          full_name: primaryContact?.contact_person || matchedClient.client_name,
+          email: normalized,
+          mobile_number: primaryContact?.mobile_number || "",
+          joining_date: matchedClient.created_at || new Date().toISOString().slice(0, 10),
+          employment_status: "Active",
+          is_active: true,
+          role_code: "CLIENT",
+          client_id: matchedClient.id,
+          created_at: new Date().toISOString(),
+        };
+
+        this.currentUser = clientUser;
+        this.authenticated = true;
+        this.persist();
+        this.notify();
+        return { ok: true, user: clientUser };
+      }
+
       return {
         ok: false,
-        reason: `Account (${email}) is not registered in the Employee Directory. Ask your Super Admin (${SUPERADMIN_EMAIL}) to add you first.`,
+        reason: `Account (${email}) is not registered in the Directory. Ask your Administrator (${SUPERADMIN_EMAIL}) to add you first.`,
       };
     }
     if (!found.is_active) {
@@ -3580,26 +3653,28 @@ class PMSDataStore {
 
   /**
    * Evaluates if a task is eligible for billing:
-   * 1. Must be billable (is_billable === true)
-   * 2. Available balance (remaining_amount - pending_approval_amount) > 0
-   * 3. Either status is Completed OR task already has an invoice generated / is partially billed
+   * 1. Must be billable (unbillable / non-billable tasks must NOT show in finance)
+   * 2. Must be associated with a client
+   * 3. Must not be already fully billed (billing_status !== "Billed")
+   * 4. Available unbilled amount must be > 0 (if a billing amount is set)
    */
   isTaskEligibleForBilling(task: Task): boolean {
-    if (!task || !task.is_billable) return false;
-    const remaining = task.remaining_amount !== undefined ? task.remaining_amount : (task.billing_amount || 0);
-    const pending = task.pending_approval_amount || 0;
-    const available = remaining - pending;
-    if (available <= 0) return false;
+    if (!task) return false;
+    // Must be associated with a client
+    if (!task.client_id) return false;
+    // Unbillable / Non-billable tasks must NOT show in finance
+    if (task.is_billable === false) return false;
+    // If explicitly marked as Billed in billing_status, it cannot be billed again
+    if (task.billing_status === "Billed") return false;
 
-    // Eligible if Completed
-    if (this.isCompletedStatus(task.status)) return true;
-    // Eligible if invoice already generated / partially billed
-    if ((Number(task.billed_amount) || 0) > 0) return true;
-    if (task.billing_status === "Partially Billed") return true;
-    if (this.invoices && this.invoices.some((inv) => inv.items?.some((it) => it.task_id === task.id))) return true;
-    if (this.invoiceRequests && this.invoiceRequests.some((req) => req.items?.some((it) => it.task_id === task.id))) return true;
+    // If the task has a defined billing amount and has already been fully billed or exhausted:
+    if (task.billing_amount !== undefined && task.billing_amount > 0) {
+      const remaining = task.remaining_amount !== undefined ? task.remaining_amount : task.billing_amount;
+      const pending = task.pending_approval_amount || 0;
+      if (remaining - pending <= 0) return false;
+    }
 
-    return false;
+    return true;
   }
 
   /**
@@ -3679,23 +3754,30 @@ class PMSDataStore {
     for (const item of input.items) {
       const task = this.tasks.find((t) => t.id === item.task_id);
       if (!task) throw new Error(`Task ${item.task_id} not found.`);
-      if (!task.is_billable) throw new Error(`Task ${task.task_code} is marked non-billable.`);
       if (!this.isTaskEligibleForBilling(task)) {
-        throw new Error(`Task ${task.task_code} is not completed or eligible for billing yet.`);
-      }
-
-      const remaining = task.remaining_amount !== undefined ? task.remaining_amount : (task.billing_amount || 0);
-      const pending = task.pending_approval_amount || 0;
-      const available = remaining - pending;
-
-      if (item.billed_amount <= 0) {
-        throw new Error(`Invalid billing amount for task ${task.task_code}.`);
-      }
-      if (item.billed_amount > available + 0.01) {
-        throw new Error(`Billing amount ₹${item.billed_amount} exceeds available unbilled amount ₹${available} for task ${task.task_code}.`);
+        throw new Error(`Task ${task.task_code} has already been fully billed.`);
       }
 
       const itemAmount = Number(item.billed_amount);
+      if (itemAmount <= 0 || isNaN(itemAmount)) {
+        throw new Error(`Invalid billing amount for task ${task.task_code}. Please enter a positive amount.`);
+      }
+
+      // If task was not previously configured with a billing amount, establish it now
+      if (!task.billing_amount || task.billing_amount === 0) {
+        task.is_billable = true;
+        task.billing_amount = itemAmount;
+        task.remaining_amount = itemAmount;
+      }
+
+      const remaining = task.remaining_amount !== undefined ? task.remaining_amount : (task.billing_amount || itemAmount);
+      const pending = task.pending_approval_amount || 0;
+      const available = Math.max(0, remaining - pending);
+
+      if (available > 0 && itemAmount > available + 0.01) {
+        throw new Error(`Billing amount ₹${itemAmount} exceeds available unbilled amount ₹${available} for task ${task.task_code}.`);
+      }
+
       subtotal += itemAmount;
 
       const taxAmount = (itemAmount * gst_rate) / 100;
@@ -3864,7 +3946,15 @@ class PMSDataStore {
         const remaining = task.remaining_amount !== undefined ? task.remaining_amount : (task.billing_amount || 0);
         const pending = task.pending_approval_amount || 0;
         const available = remaining - pending;
-        const amount = Math.min(Number(it.billed_amount), available);
+        let amount = Number(it.billed_amount);
+        if (available > 0) {
+          amount = Math.min(amount, available);
+        }
+        if (!task.billing_amount || task.billing_amount === 0) {
+          task.is_billable = true;
+          task.billing_amount = amount;
+          task.remaining_amount = amount;
+        }
 
         if (amount <= 0) continue;
         subtotal += amount;
@@ -5592,6 +5682,165 @@ class PMSDataStore {
       console.error("Super Admin database reset failed:", err);
       return { ok: false, error: err?.message || "Failed to reset database." };
     }
+  }
+
+  // =========================================================================
+  // CLIENT PORTAL & 10-SLOT GRAPH BUILDER REPOSITORY
+  // =========================================================================
+
+  getClientPortalSettings(clientId: string): ClientPortalSettings | undefined {
+    return this.clientPortalSettings.find((s) => s.client_id === clientId);
+  }
+
+  isClientPortalAccessEnabled(clientId: string): boolean {
+    const s = this.getClientPortalSettings(clientId);
+    return Boolean(s?.access_enabled);
+  }
+
+  async setClientPortalAccess(
+    clientId: string,
+    accessEnabled: boolean,
+    notes?: string
+  ): Promise<ClientPortalSettings> {
+    const saved = await upsertClientPortalSettingsInDb({
+      client_id: clientId,
+      access_enabled: accessEnabled,
+      enabled_by: this.currentUser?.id,
+      notes,
+    });
+
+    const idx = this.clientPortalSettings.findIndex((s) => s.client_id === clientId);
+    if (idx >= 0) {
+      this.clientPortalSettings[idx] = saved;
+    } else {
+      this.clientPortalSettings.push(saved);
+    }
+
+    const client = this.clients.find((c) => c.id === clientId);
+    this.addActivityLog(
+      `${accessEnabled ? "Enabled" : "Disabled"} Client Portal access for client "${client?.client_name || clientId}"`,
+      "client",
+      clientId
+    );
+
+    this.notify();
+    return saved;
+  }
+
+  getClientDashboardGraphs(clientId: string): ClientDashboardGraphConfig[] {
+    const clientGraphs = this.clientDashboardGraphs
+      .filter((g) => g.client_id === clientId)
+      .sort((a, b) => a.graph_number - b.graph_number);
+
+    // If client has fewer than 10 configured slots, fill remaining from standard defaults
+    const defaults = getDefaultGraphSlots(clientId);
+    const result: ClientDashboardGraphConfig[] = [];
+
+    for (let slot = 1; slot <= 10; slot++) {
+      const existing = clientGraphs.find((g) => g.graph_number === slot);
+      if (existing) {
+        result.push(existing);
+      } else {
+        const def = defaults.find((d) => d.graph_number === slot) || {
+          id: `slot-${slot}-${clientId}`,
+          client_id: clientId,
+          graph_number: slot,
+          graph_title: `Metric Slot ${slot}`,
+          chart_type: "Bar Chart",
+          data_source: "Tasks",
+          x_axis: "status",
+          y_axis: "count",
+          aggregation: "COUNT",
+          date_filter: "ALL",
+          is_enabled: slot <= 4,
+          display_order: slot,
+        };
+        result.push(def);
+      }
+    }
+
+    return result.sort((a, b) => (a.display_order ?? a.graph_number) - (b.display_order ?? b.graph_number));
+  }
+
+  getEnabledClientDashboardGraphs(clientId: string): ClientDashboardGraphConfig[] {
+    return this.getClientDashboardGraphs(clientId).filter((g) => g.is_enabled);
+  }
+
+  async saveClientDashboardGraph(
+    graphData: Omit<ClientDashboardGraphConfig, "id" | "created_at" | "updated_at"> & { id?: string }
+  ): Promise<ClientDashboardGraphConfig> {
+    const saved = await upsertClientDashboardGraphInDb(graphData);
+
+    const idx = this.clientDashboardGraphs.findIndex(
+      (g) => g.client_id === saved.client_id && g.graph_number === saved.graph_number
+    );
+    if (idx >= 0) {
+      this.clientDashboardGraphs[idx] = saved;
+    } else {
+      this.clientDashboardGraphs.push(saved);
+    }
+
+    const client = this.clients.find((c) => c.id === saved.client_id);
+    this.addActivityLog(
+      `Updated Slot ${saved.graph_number} (${saved.graph_title}) on Client Dashboard for "${client?.client_name || saved.client_id}"`,
+      "settings"
+    );
+
+    this.notify();
+    return saved;
+  }
+
+  async deleteClientDashboardGraph(id: string): Promise<boolean> {
+    await deleteClientDashboardGraphFromDb(id);
+    this.clientDashboardGraphs = this.clientDashboardGraphs.filter((g) => g.id !== id);
+    this.notify();
+    return true;
+  }
+
+  getClientTaskActivities(clientId: string, taskId?: string): ClientTaskActivity[] {
+    return this.clientTaskActivities
+      .filter((a) => a.client_id === clientId && (!taskId || a.task_id === taskId))
+      .sort((a, b) => new Date(b.changed_at).getTime() - new Date(a.changed_at).getTime());
+  }
+
+  async addClientTaskActivity(data: {
+    taskId: string;
+    clientId: string;
+    oldStatus?: string;
+    newStatus: string;
+    remarks?: string;
+  }): Promise<ClientTaskActivity> {
+    const activity = await insertClientTaskActivityInDb({
+      task_id: data.taskId,
+      client_id: data.clientId,
+      user_id: this.currentUser?.user_id || this.currentUser?.id,
+      user_email: this.currentUser?.email,
+      user_name: this.currentUser?.full_name,
+      old_status: data.oldStatus,
+      new_status: data.newStatus,
+      remarks: data.remarks,
+    });
+
+    this.clientTaskActivities.unshift(activity);
+
+    // Also link a task comment / audit log
+    await this.addTaskComment(
+      data.taskId,
+      `[Client Portal] Status updated from "${data.oldStatus || "—"}" to "${data.newStatus}" by ${this.currentUser?.full_name || "Client"}${data.remarks ? `: ${data.remarks}` : ""}`
+    );
+
+    this.notify();
+    return activity;
+  }
+
+  computeClientGraphData(clientId: string, graph: ClientDashboardGraphConfig): ClientGraphDataResult {
+    return computeGraphData(graph, {
+      clientId,
+      projects: this.projects,
+      tasks: this.tasks,
+      invoices: this.invoices,
+      payments: this.payments,
+    });
   }
 }
 

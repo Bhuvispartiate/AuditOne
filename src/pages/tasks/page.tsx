@@ -34,7 +34,17 @@ import {
   CheckSquare,
   Square,
   FolderInput,
+  SlidersHorizontal,
+  ChevronDown,
+  Filter,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1004,7 +1014,7 @@ function TasksContent() {
           </div>
 
           {/* Billing Status Badge & Quick Bill Action */}
-          {task.is_billable && (
+          {task.is_billable ? (
             <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
               <span className={`px-2 py-0.5 rounded-md font-extrabold flex items-center gap-1 border ${
                 task.billing_status === "Billed"
@@ -1028,6 +1038,20 @@ function TasksContent() {
                 </Link>
               )}
             </div>
+          ) : (
+            task.client_id && pmsStore.isTaskEligibleForBilling(task) && (
+              <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px]">
+                <Link
+                  to={`/finance?tab=single-invoice&clientId=${task.client_id}&taskId=${task.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-700 hover:bg-slate-900 text-white font-bold text-[10px] shadow-2xs"
+                  title="Create invoice for this deliverable task"
+                >
+                  <Plus className="h-2.5 w-2.5" />
+                  <span>Bill Task</span>
+                </Link>
+              </div>
+            )
           )}
         </div>
 
@@ -1177,48 +1201,68 @@ function TasksContent() {
           )}
         </div>
 
-        {/* 3 Visual Display Modes Segmented Switcher */}
+        {/* Overall View Mode Filter Dropdown (Hidden when inside a category) */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-300 shadow-xs">
-            <button
-              type="button"
-              onClick={() => updateViewMode("category")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                viewMode === "category"
-                  ? "bg-white text-violet-950 shadow-xs ring-1 ring-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <FolderTree className={`h-3.5 w-3.5 ${viewMode === "category" ? "text-violet-600" : "text-slate-400"}`} />
-              <span>1. Category Wise</span>
-            </button>
+          {!selectedCategoryId && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-3 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 gap-2 shadow-xs"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
+                  <span>
+                    Filter:{" "}
+                    {viewMode === "category"
+                      ? "1. Category Wise"
+                      : viewMode === "employee"
+                      ? "2. Employee Wise"
+                      : "3. Status Wise"}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 p-1.5 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
+                <DropdownMenuLabel className="text-[11px] font-semibold text-slate-400 px-2 py-1">
+                  Select Filter Mode
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  onClick={() => updateViewMode("category")}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    viewMode === "category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <FolderTree className="h-4 w-4 text-violet-600" />
+                  <span>1. Category Wise</span>
+                  {viewMode === "category" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
+                </DropdownMenuItem>
 
-            <button
-              type="button"
-              onClick={() => updateViewMode("employee")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                viewMode === "employee"
-                  ? "bg-white text-sky-950 shadow-xs ring-1 ring-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Users className={`h-3.5 w-3.5 ${viewMode === "employee" ? "text-sky-600" : "text-slate-400"}`} />
-              <span>2. Employee Wise</span>
-            </button>
+                <DropdownMenuItem
+                  onClick={() => updateViewMode("employee")}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    viewMode === "employee" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <Users className="h-4 w-4 text-sky-600" />
+                  <span>2. Employee Wise</span>
+                  {viewMode === "employee" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
+                </DropdownMenuItem>
 
-            <button
-              type="button"
-              onClick={() => updateViewMode("status")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                viewMode === "status"
-                  ? "bg-white text-emerald-950 shadow-xs ring-1 ring-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Columns3 className={`h-3.5 w-3.5 ${viewMode === "status" ? "text-emerald-600" : "text-slate-400"}`} />
-              <span>3. Status Wise</span>
-            </button>
-          </div>
+                <DropdownMenuItem
+                  onClick={() => updateViewMode("status")}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    viewMode === "status" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <Columns3 className="h-4 w-4 text-emerald-600" />
+                  <span>3. Status Wise</span>
+                  {viewMode === "status" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {viewMode === "category" && selectedCategoryId && (
             <Button
@@ -1226,7 +1270,7 @@ function TasksContent() {
               variant="outline"
               size="sm"
               onClick={() => updateSelectedCategory(null)}
-              className="h-8 rounded-xl border-slate-300 text-xs font-bold gap-1.5 text-slate-700 bg-white hover:bg-slate-50"
+              className="h-8 rounded-xl border-slate-300 text-xs font-bold gap-1.5 text-slate-700 bg-white hover:bg-slate-50 shadow-xs"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Categories</span>
@@ -1482,48 +1526,66 @@ function TasksContent() {
               </h1>
             </div>
 
-            {/* In-Category View Switcher & Action Buttons */}
+            {/* Inner Category Filter Dropdown & Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
-              <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-300 shadow-xs">
-                <button
-                  type="button"
-                  onClick={() => setCategoryViewMode("sub-category")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                    categoryViewMode === "sub-category"
-                      ? "bg-white text-violet-950 shadow-xs ring-1 ring-slate-200"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <FolderTree className={`h-3.5 w-3.5 ${categoryViewMode === "sub-category" ? "text-violet-600" : "text-slate-400"}`} />
-                  <span>1. Category Wise</span>
-                </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-3 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 gap-2 shadow-xs"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
+                    <span>
+                      Filter:{" "}
+                      {categoryViewMode === "sub-category"
+                        ? "1. Category Wise"
+                        : categoryViewMode === "employee"
+                        ? "2. Employee Wise"
+                        : "3. Status Wise"}
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 p-1.5 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <DropdownMenuLabel className="text-[11px] font-semibold text-slate-400 px-2 py-1">
+                    Category Filter Mode
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onClick={() => setCategoryViewMode("sub-category")}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                      categoryViewMode === "sub-category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <FolderTree className="h-4 w-4 text-violet-600" />
+                    <span>1. Category Wise</span>
+                    {categoryViewMode === "sub-category" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
+                  </DropdownMenuItem>
 
-                <button
-                  type="button"
-                  onClick={() => setCategoryViewMode("employee")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                    categoryViewMode === "employee"
-                      ? "bg-white text-sky-950 shadow-xs ring-1 ring-slate-200"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Users className={`h-3.5 w-3.5 ${categoryViewMode === "employee" ? "text-sky-600" : "text-slate-400"}`} />
-                  <span>2. Employee Wise</span>
-                </button>
+                  <DropdownMenuItem
+                    onClick={() => setCategoryViewMode("employee")}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                      categoryViewMode === "employee" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Users className="h-4 w-4 text-sky-600" />
+                    <span>2. Employee Wise</span>
+                    {categoryViewMode === "employee" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
+                  </DropdownMenuItem>
 
-                <button
-                  type="button"
-                  onClick={() => setCategoryViewMode("status")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                    categoryViewMode === "status"
-                      ? "bg-white text-emerald-950 shadow-xs ring-1 ring-slate-200"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Columns3 className={`h-3.5 w-3.5 ${categoryViewMode === "status" ? "text-emerald-600" : "text-slate-400"}`} />
-                  <span>3. Status Wise</span>
-                </button>
-              </div>
+                  <DropdownMenuItem
+                    onClick={() => setCategoryViewMode("status")}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                      categoryViewMode === "status" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Columns3 className="h-4 w-4 text-emerald-600" />
+                    <span>3. Status Wise</span>
+                    {categoryViewMode === "status" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               {!isEmployee && (
                 <div className="flex items-center gap-2">

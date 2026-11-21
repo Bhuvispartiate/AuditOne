@@ -31,8 +31,13 @@ export function isAdminUser(user?: Employee | null): boolean {
   );
 }
 
+export function isClientUser(user?: Employee | null): boolean {
+  if (!user) return false;
+  return user.role_code === "CLIENT";
+}
+
 export function isEmployeeRestricted(user?: Employee | null): boolean {
-  return !isAdminUser(user);
+  return !isAdminUser(user) && !isClientUser(user);
 }
 
 export function isTaskAssignedToEmployee(task: Task, employeeId: string): boolean {

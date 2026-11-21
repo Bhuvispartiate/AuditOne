@@ -5,6 +5,7 @@ import { TopNav } from "./top-nav";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { pmsStore } from "@/lib/data/store";
+import { ClientLayout } from "@/components/client-portal/client-layout";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,6 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isAuthPage = pathname ? (pathname.startsWith("/login") || pathname.startsWith("/auth")) : false;
+  const isClientPortal = pathname ? (pathname === "/client" || pathname.startsWith("/client/")) : false;
 
   if (isAuthPage) {
     return (
@@ -58,6 +60,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="min-h-screen bg-[#F6F5FB] text-[#1E1E4F] flex flex-col justify-center">
           {children}
         </div>
+        <Toaster position="top-right" richColors />
+      </QueryClientProvider>
+    );
+  }
+
+  if (isClientPortal) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ClientLayout>{children}</ClientLayout>
         <Toaster position="top-right" richColors />
       </QueryClientProvider>
     );

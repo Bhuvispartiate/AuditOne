@@ -83,7 +83,7 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
               <span className="font-extrabold text-[#1E1E4F] tracking-tight text-xs sm:text-sm leading-tight">
                 Linear Audit
               </span>
-              <span className="text-[9px] font-bold text-[#E0A95C] tracking-wider uppercase">
+              <span className="text-[9px] font-bold text-[#3B44C4] tracking-wider uppercase">
                 PMS
               </span>
             </div>
@@ -104,15 +104,6 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
 
         {/* Right Nav Utilities */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 ml-auto">
-          {/* Mobile Search Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setMobileSearchOpen((prev) => !prev)}
-            className="md:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#E6E4F0] bg-white text-[#1E1E4F] hover:bg-[#F6F5FB] transition-all shadow-2xs"
-            title="Search"
-          >
-            {mobileSearchOpen ? <X className="h-4 w-4 text-[#1E1E4F]" /> : <Search className="h-4 w-4 text-[#1E1E4F]" />}
-          </button>
           {isEmployee && (
             <div className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[#E6E4F0] bg-[#F6F5FB] text-[#55557A] text-[11px] font-bold">
               <Eye className="h-3.5 w-3.5" />
@@ -143,7 +134,7 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-2 right-2 flex h-2 w-2 rounded-full bg-[#E0A95C] ring-2 ring-white" />
+                  <span className="absolute top-2 right-2 flex h-2 w-2 rounded-full bg-[#3B44C4] ring-2 ring-white" />
                 )}
               </button>
             </DropdownMenuTrigger>
@@ -202,9 +193,9 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
           </DropdownMenu>
           )}
 
-          {/* Settings Icon Button (Admin Only) */}
+          {/* Settings Icon Button (Admin Only, Desktop/Tablet only) */}
           {!isEmployee && (
-            <Link to="/settings">
+            <Link to="/settings" className="hidden sm:inline-flex">
               <button
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E6E4F0] bg-white text-[#1E1E4F] hover:bg-[#F6F5FB] transition-all shadow-2xs"
                 title="Settings"
@@ -286,11 +277,11 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Quick Create Action Button (Admin Only) */}
+          {/* Quick Create Action Button (Admin Only, Desktop/Tablet only) */}
           {!isEmployee && (
             <button
               onClick={() => setQuickCreateOpen(true)}
-              className="flex items-center justify-center gap-1.5 h-9 w-9 sm:h-10 sm:w-auto sm:px-4 rounded-full bg-[#272769] hover:bg-[#1E1E4F] !text-white text-xs font-bold transition-all shadow-[0_4px_14px_rgba(39,39,105,0.25)] shrink-0 cursor-pointer"
+              className="hidden sm:flex items-center justify-center gap-1.5 h-9 w-9 sm:h-10 sm:w-auto sm:px-4 rounded-full bg-[#272769] hover:bg-[#1E1E4F] !text-white text-xs font-bold transition-all shadow-[0_4px_14px_rgba(39,39,105,0.25)] shrink-0 cursor-pointer"
               style={{ backgroundColor: "#272769", color: "#FFFFFF" }}
               title="Quick Action"
             >

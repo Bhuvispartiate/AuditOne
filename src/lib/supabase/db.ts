@@ -40,6 +40,9 @@ import {
   TeamMember,
   DocumentFolder,
   VaultCategoryItem,
+  ClientPortalSettings,
+  ClientDashboardGraphConfig,
+  ClientTaskActivity,
 } from "@/types";
 
 export function isUuid(id?: string | null): boolean {
@@ -2708,4 +2711,286 @@ export async function resetFullDatabaseInSupabase(initiator: Employee): Promise<
 
   return { ok: true, clearedTablesCount: clearedCount };
 }
+
+// ============================================================================
+// CLIENT PORTAL MODULE: SETTINGS, 10-SLOT GRAPHS & TASK ACTIVITIES
+// ============================================================================
+
+export async function fetchClientPortalSettingsFromDb(): Promise<ClientPortalSettings[]> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("client_portal_settings")
+      .select("*");
+    if (error) {
+      console.warn("fetchClientPortalSettingsFromDb error:", error.message);
+      return [];
+    }
+    return (data || []).map((s: any) => ({
+      id: s.id,
+      client_id: s.client_id,
+      access_enabled: Boolean(s.access_enabled),
+      enabled_by: s.enabled_by,
+      notes: s.notes,
+      created_at: s.created_at,
+      updated_at: s.updated_at,
+    }));
+  } catch (err) {
+    console.warn("fetchClientPortalSettingsFromDb exception:", err);
+    return [];
+  }
+}
+
+export async function upsertClientPortalSettingsInDb(
+  settings: {
+    client_id: string;
+    access_enabled: boolean;
+    enabled_by?: string;
+    notes?: string;
+  }
+): Promise<ClientPortalSettings> {
+  const supabase = createClient();
+  const now = new Date().toISOString();
+  const payload = {
+    client_id: settings.client_id,
+    access_enabled: settings.access_enabled,
+    enabled_by: settings.enabled_by || null,
+    notes: settings.notes || null,
+    updated_at: now,
+  };
+
+  const { data, error } = await supabase
+    .from("client_portal_settings")
+    .upsert(payload, { onConflict: "client_id" })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("upsertClientPortalSettingsInDb error:", error);
+    // Return optimistic object if offline / table unmigrated
+    return {
+      id: ensureUuid(),
+      client_id: settings.client_id,
+      access_enabled: settings.access_enabled,
+      enabled_by: settings.enabled_by,
+      notes: settings.notes,
+      created_at: now,
+      updated_at: now,
+    };
+  }
+
+  return {
+    id: data.id,
+    client_id: data.client_id,
+    access_enabled: Boolean(data.access_enabled),
+    enabled_by: data.enabled_by,
+    notes: data.notes,
+    created_at: data.created_at,
+    updated_at: data.updated_at,
+  };
+}
+
+export async function fetchClientDashboardGraphsFromDb(
+  clientId?: string
+): Promise<ClientDashboardGraphConfig[]> {
+  const supabase = createClient();
+  try {
+    let q = supabase
+      .from("client_dashboard_graphs")
+      .select("*")
+      .order("graph_number", { ascending: true });
+
+    if (clientId) {
+      q = q.eq("client_id", clientId);
+    }
+
+    const { data, error } = await q;
+    if (error) {
+      console.warn("fetchClientDashboardGraphsFromDb error:", error.message);
+      return [];
+    }
+
+    return (data || []).map((g: any) => ({
+      id: g.id,
+      client_id: g.client_id,
+      graph_number: g.graph_number,
+      graph_title: g.graph_title,
+      chart_type: g.chart_type,
+      data_source: g.data_source,
+      x_axis: g.x_axis,
+      y_axis: g.y_axis,
+      aggregation: g.aggregation || "COUNT",
+      date_filter: g.date_filter || "ALL",
+      group_by: g.group_by,
+      is_enabled: Boolean(g.is_enabled),
+      display_order: g.display_order ?? g.graph_number,
+      created_at: g.created_at,
+      updated_at: g.updated_at,
+    }));
+  } catch (err) {
+    console.warn("fetchClientDashboardGraphsFromDb exception:", err);
+    return [];
+  }
+}
+
+export async function upsertClientDashboardGraphInDb(
+  graph: Omit<ClientDashboardGraphConfig, "id" | "created_at" | "updated_at"> & { id?: string }
+): Promise<ClientDashboardGraphConfig> {
+  const supabase = createClient();
+  const now = new Date().toISOString();
+  const id = graph.id && isUuid(graph.id) ? graph.id : ensureUuid();
+
+  const payload: any = {
+    id,
+    client_id: graph.client_id,
+    graph_number: graph.graph_number,
+    graph_title: graph.graph_title,
+    chart_type: graph.chart_type,
+    data_source: graph.data_source,
+    x_axis: graph.x_axis,
+    y_axis: graph.y_axis,
+    aggregation: graph.aggregation,
+    date_filter: graph.date_filter,
+    group_by: graph.group_by || null,
+    is_enabled: graph.is_enabled,
+    display_order: graph.display_order,
+    updated_at: now,
+  };
+
+  const { data, error } = await supabase
+    .from("client_dashboard_graphs")
+    .upsert(payload, { onConflict: "client_id,graph_number" })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("upsertClientDashboardGraphInDb error:", error);
+    // Return optimistic object
+    return {
+      ...graph,
+      id,
+      created_at: now,
+      updated_at: now,
+    };
+  }
+
+  return {
+    id: data.id,
+    client_id: data.client_id,
+    graph_number: data.graph_number,
+    graph_title: data.graph_title,
+    chart_type: data.chart_type,
+    data_source: data.data_source,
+    x_axis: data.x_axis,
+    y_axis: data.y_axis,
+    aggregation: data.aggregation,
+    date_filter: data.date_filter,
+    group_by: data.group_by,
+    is_enabled: Boolean(data.is_enabled),
+    display_order: data.display_order,
+    created_at: data.created_at,
+    updated_at: data.updated_at,
+  };
+}
+
+export async function deleteClientDashboardGraphFromDb(id: string): Promise<boolean> {
+  const supabase = createClient();
+  try {
+    const { error } = await supabase
+      .from("client_dashboard_graphs")
+      .delete()
+      .eq("id", id);
+    if (error) {
+      console.warn("deleteClientDashboardGraphFromDb error:", error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("deleteClientDashboardGraphFromDb exception:", err);
+    return false;
+  }
+}
+
+export async function fetchClientTaskActivitiesFromDb(
+  clientId?: string,
+  taskId?: string
+): Promise<ClientTaskActivity[]> {
+  const supabase = createClient();
+  try {
+    let q = supabase
+      .from("client_task_activity")
+      .select("*")
+      .order("changed_at", { ascending: false });
+
+    if (clientId) q = q.eq("client_id", clientId);
+    if (taskId) q = q.eq("task_id", taskId);
+
+    const { data, error } = await q;
+    if (error) {
+      console.warn("fetchClientTaskActivitiesFromDb error:", error.message);
+      return [];
+    }
+
+    return (data || []).map((a: any) => ({
+      id: a.id,
+      task_id: a.task_id,
+      client_id: a.client_id,
+      user_id: a.user_id,
+      user_email: a.user_email,
+      user_name: a.user_name,
+      old_status: a.old_status,
+      new_status: a.new_status,
+      remarks: a.remarks,
+      changed_at: a.changed_at,
+    }));
+  } catch (err) {
+    console.warn("fetchClientTaskActivitiesFromDb exception:", err);
+    return [];
+  }
+}
+
+export async function insertClientTaskActivityInDb(
+  activity: Omit<ClientTaskActivity, "id" | "changed_at">
+): Promise<ClientTaskActivity> {
+  const supabase = createClient();
+  const id = ensureUuid();
+  const now = new Date().toISOString();
+  const payload = {
+    id,
+    task_id: activity.task_id,
+    client_id: activity.client_id,
+    user_id: activity.user_id || null,
+    user_email: activity.user_email || null,
+    user_name: activity.user_name || null,
+    old_status: activity.old_status || null,
+    new_status: activity.new_status,
+    remarks: activity.remarks || null,
+    changed_at: now,
+  };
+
+  const { data, error } = await supabase
+    .from("client_task_activity")
+    .insert(payload)
+    .select()
+    .single();
+
+  if (error) {
+    console.warn("insertClientTaskActivityInDb error:", error.message);
+    return { ...activity, id, changed_at: now };
+  }
+
+  return {
+    id: data.id,
+    task_id: data.task_id,
+    client_id: data.client_id,
+    user_id: data.user_id,
+    user_email: data.user_email,
+    user_name: data.user_name,
+    old_status: data.old_status,
+    new_status: data.new_status,
+    remarks: data.remarks,
+    changed_at: data.changed_at,
+  };
+}
+
 

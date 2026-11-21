@@ -9,7 +9,8 @@ export type RoleCode =
   | 'HEAD' 
   | 'SUPERVISOR' 
   | 'EMPLOYEE' 
-  | 'TRAINEE';
+  | 'TRAINEE'
+  | 'CLIENT';
 
 export interface Role {
   id: string;
@@ -57,6 +58,7 @@ export interface Employee {
   employment_status: 'Active' | 'Inactive' | 'Probation' | 'Notice Period' | 'Terminated';
   is_active: boolean;
   role_code?: RoleCode;
+  client_id?: string;
   assigned_projects_count?: number;
   assigned_tasks_count?: number;
   completed_tasks_count?: number;
@@ -1010,5 +1012,97 @@ export interface WhatsAppTemplate {
   created_at: string;
   updated_at?: string;
 }
+
+// ============================================================================
+// CLIENT PORTAL & DASHBOARD GRAPH BUILDER TYPES
+// ============================================================================
+
+export interface ClientPortalSettings {
+  id: string;
+  client_id: string;
+  access_enabled: boolean;
+  enabled_by?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ClientChartType =
+  | 'Bar Chart'
+  | 'Horizontal Bar Chart'
+  | 'Line Chart'
+  | 'Area Chart'
+  | 'Pie Chart'
+  | 'Doughnut Chart'
+  | 'Stacked Bar Chart'
+  | 'Stacked Area Chart'
+  | 'Scatter Chart'
+  | 'Radar Chart';
+
+export type ClientGraphDataSource =
+  | 'Projects'
+  | 'Tasks'
+  | 'Invoices'
+  | 'Payments';
+
+export type ClientGraphAggregation =
+  | 'COUNT'
+  | 'SUM'
+  | 'AVG'
+  | 'MIN'
+  | 'MAX';
+
+export type ClientGraphDateFilter =
+  | 'ALL'
+  | 'THIS_MONTH'
+  | 'LAST_MONTH'
+  | 'THIS_QUARTER'
+  | 'THIS_YEAR'
+  | 'LAST_30_DAYS'
+  | 'LAST_90_DAYS'
+  | 'LAST_365_DAYS';
+
+export interface ClientDashboardGraphConfig {
+  id: string;
+  client_id: string;
+  graph_number: number; // 1 to 10
+  graph_title: string;
+  chart_type: ClientChartType;
+  data_source: ClientGraphDataSource;
+  x_axis: string;
+  y_axis: string;
+  aggregation: ClientGraphAggregation;
+  date_filter: ClientGraphDateFilter;
+  group_by?: string;
+  is_enabled: boolean;
+  display_order: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ClientTaskActivity {
+  id: string;
+  task_id: string;
+  client_id: string;
+  user_id?: string;
+  user_email?: string;
+  user_name?: string;
+  old_status?: string;
+  new_status: string;
+  remarks?: string;
+  changed_at: string;
+}
+
+export interface ClientGraphDataResult {
+  title: string;
+  chart_type: ClientChartType;
+  data: Record<string, any>[];
+  xKey: string;
+  yKeys: string[];
+  aggregation: ClientGraphAggregation;
+  totalRecords: number;
+  summaryValue?: number | string;
+}
+
 
 

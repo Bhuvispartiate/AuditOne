@@ -203,25 +203,30 @@ aside svg {
   stroke: #FFFFFF !important;
 }
 
-/* Active menu item in sidebar retains Gold background and Navy text */
+/* Active menu item in sidebar: Matching Royal Navy-Blue background and crisp White text */
 aside a.active,
 aside a.active *,
-aside .bg-gold,
-aside .bg-gold *,
-aside [class*="bg-[#E0A95C]"],
-aside [class*="bg-[#E0A95C]"] *,
-aside [class*="bg-[#E0A95C]"] span,
-aside [class*="bg-[#E0A95C]"] svg {
-  background-color: #E0A95C !important;
-  color: #1E1E4F !important;
-  stroke: #1E1E4F !important;
+aside .bg-blue-600,
+aside .bg-blue-600 *,
+aside [class*="bg-blue-600"],
+aside [class*="bg-blue-600"] *,
+aside [class*="bg-[#3B44C4]"],
+aside [class*="bg-[#3B44C4]"] *,
+aside [class*="bg-[#2563EB]"],
+aside [class*="bg-[#2563EB]"] *,
+aside [class*="bg-[#3B44C4]"] span,
+aside [class*="bg-[#3B44C4]"] svg {
+  background-color: #3B44C4 !important;
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
 }
 
-/* User avatar initials pill in sidebar: Gold background with dark text */
-aside .bg-gold span,
-aside [class*="bg-[#E0A95C]"] span,
+/* User avatar initials pill in sidebar */
+aside .bg-blue-600 span,
+aside [class*="bg-blue-600"] span,
+aside [class*="bg-[#3B44C4]"] span,
 aside .relative.flex.h-9.w-9.rounded-full span {
-  color: #1E1E4F !important;
+  color: #FFFFFF !important;
 }
 
 /* Hover states for Navy buttons */
@@ -395,28 +400,16 @@ header button[class*="bg-[#272769]"] {
 .bg-navy *,
 aside *,
 aside nav *,
-aside a:not([class*="bg-[#E0A95C]"]),
-aside a:not([class*="bg-[#E0A95C]"]) *,
-aside button:not([class*="bg-[#E0A95C]"]),
-aside button:not([class*="bg-[#E0A95C]"]) *,
+aside a,
+aside a *,
+aside button,
+aside button *,
 header button[class*="bg-[#272769]"] * {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
 
-/* Specific exclusion: Elements with Gold backgrounds keep dark text */
-[class*="bg-[#E0A95C]"],
-[class*="bg-[#E0A95C]"] *,
-aside [class*="bg-[#E0A95C]"],
-aside [class*="bg-[#E0A95C]"] *,
-aside .bg-gold,
-aside .bg-gold * {
-  background-color: #E0A95C !important;
-  color: #1E1E4F !important;
-  stroke: #1E1E4F !important;
-}
-
 /* Avatar circle in user card */
 aside .relative.flex.h-9.w-9 span {
-  color: #1E1E4F !important;
+  color: #FFFFFF !important;
 }

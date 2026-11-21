@@ -142,6 +142,7 @@ export default function FinanceCentralPage() {
 
   // Single Invoice Builder State
   const [singleClientId, setSingleClientId] = useState(prefillClientId || clients[0]?.id || "");
+  const [singleStatusFilter, setSingleStatusFilter] = useState("Completed");
   const [selectedSingleTaskIds, setSelectedSingleTaskIds] = useState<string[]>(
     prefillTaskId ? [prefillTaskId] : []
   );
@@ -154,6 +155,7 @@ export default function FinanceCentralPage() {
 
   // Bulk Invoice Builder State
   const [bulkFilterClientId, setBulkFilterClientId] = useState("ALL");
+  const [bulkStatusFilter, setBulkStatusFilter] = useState("Completed");
   const [bulkSearch, setBulkSearch] = useState("");
   const [selectedBulkTaskIds, setSelectedBulkTaskIds] = useState<string[]>([]);
   const [bulkTaskAmounts, setBulkTaskAmounts] = useState<Record<string, number>>({});
@@ -171,19 +173,37 @@ export default function FinanceCentralPage() {
 
   // Sync prefill values
   useEffect(() => {
-    if (prefillClientId) {
+    if (prefillTaskId) {
+      const task = tasks.find((t) => t.id === prefillTaskId);
+      if (task && task.client_id) {
+        setSingleClientId(task.client_id);
+      }
+      setSelectedSingleTaskIds([prefillTaskId]);
+    } else if (prefillClientId) {
       setSingleClientId(prefillClientId);
     }
-    if (prefillTaskId) {
-      setSelectedSingleTaskIds([prefillTaskId]);
-    }
-  }, [prefillClientId, prefillTaskId]);
+  }, [prefillClientId, prefillTaskId, tasks]);
 
   // Tasks eligible for single invoice
   const eligibleSingleTasks = useMemo(() => {
     if (!singleClientId) return [];
     return pmsStore.getCompletedBillableTasks(singleClientId);
   }, [singleClientId, tasks]);
+
+  const filteredSingleTasks = useMemo(() => {
+    return eligibleSingleTasks.filter((t) => {
+      // Must be billable and have an available unbilled balance
+      if (t.is_billable === false) return false;
+      if (t.billing_status === "Billed") return false;
+
+      // Selected tasks are always kept visible so the user can see their selections
+      if (selectedSingleTaskIds.includes(t.id)) return true;
+      if (singleStatusFilter === "ALL") return true;
+      if (singleStatusFilter === "Completed") return pmsStore.isCompletedStatus(t.status);
+      if (singleStatusFilter === "Pending") return !pmsStore.isCompletedStatus(t.status);
+      return t.status === singleStatusFilter;
+    });
+  }, [eligibleSingleTasks, singleStatusFilter, selectedSingleTaskIds]);
 
   // Initialize task amounts when selected
   const handleToggleSingleTask = (taskId: string, maxAvailable: number) => {
@@ -204,7 +224,7 @@ export default function FinanceCentralPage() {
       return;
     }
     if (selectedSingleTaskIds.length === 0) {
-      toast.error("Please select at least one completed billable task.");
+      toast.error("Please select at least one billable task.");
       return;
     }
 
@@ -251,15 +271,30 @@ export default function FinanceCentralPage() {
 
   const filteredBulkTasks = useMemo(() => {
     return allEligibleBulkTasks.filter((t) => {
+      // Must be billable and have an available unbilled balance
+      if (t.is_billable === false) return false;
+      if (t.billing_status === "Billed") return false;
+
       const matchesClient = bulkFilterClientId === "ALL" || t.client_id === bulkFilterClientId;
       const matchesSearch =
         bulkSearch === "" ||
         t.title.toLowerCase().includes(bulkSearch.toLowerCase()) ||
         t.task_code.toLowerCase().includes(bulkSearch.toLowerCase()) ||
         (t.client_name && t.client_name.toLowerCase().includes(bulkSearch.toLowerCase()));
-      return matchesClient && matchesSearch;
+
+      const isSelected = selectedBulkTaskIds.includes(t.id);
+      if (isSelected) return matchesClient && matchesSearch;
+
+      const matchesStatus =
+        bulkStatusFilter === "ALL" ||
+        (bulkStatusFilter === "Completed"
+          ? pmsStore.isCompletedStatus(t.status)
+          : bulkStatusFilter === "Pending"
+          ? !pmsStore.isCompletedStatus(t.status)
+          : t.status === bulkStatusFilter);
+      return matchesClient && matchesSearch && matchesStatus;
     });
-  }, [allEligibleBulkTasks, bulkFilterClientId, bulkSearch]);
+  }, [allEligibleBulkTasks, bulkFilterClientId, bulkSearch, bulkStatusFilter, selectedBulkTaskIds]);
 
   const handleToggleBulkTask = (taskId: string, maxAvailable: number) => {
     setSelectedBulkTaskIds((prev) => {
@@ -920,7 +955,7 @@ export default function FinanceCentralPage() {
                   Single Client Invoice Generation
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Select completed billable deliverables for a client and submit for Admin Approval.
+                  Select billable deliverables (Completed by default, or Pending / In-Progress) for a client and submit for Admin Approval.
                 </p>
               </div>
 
@@ -970,21 +1005,92 @@ export default function FinanceCentralPage() {
               </div>
             )}
 
-            {/* Completed & Invoiced Billable Tasks Table */}
+            {/* Billable Deliverables Table */}
             <div className="space-y-2">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center justify-between">
-                <span>Eligible Billable Deliverables</span>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  {selectedSingleTaskIds.length} of {eligibleSingleTasks.length} selected
-                </span>
-              </h3>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                  <span>Eligible Billable Deliverables</span>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    ({selectedSingleTaskIds.length} of {filteredSingleTasks.length} selected)
+                  </span>
+                </h3>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setSingleStatusFilter("Completed")}
+                      className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                        singleStatusFilter === "Completed"
+                          ? "bg-white text-emerald-700 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Completed (Default)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSingleStatusFilter("Pending")}
+                      className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                        singleStatusFilter === "Pending"
+                          ? "bg-white text-amber-700 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Pending / In Progress
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSingleStatusFilter("ALL")}
+                      className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                        singleStatusFilter === "ALL"
+                          ? "bg-white text-slate-800 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      All
+                    </button>
+                  </div>
+                  <select
+                    value={singleStatusFilter}
+                    onChange={(e) => setSingleStatusFilter(e.target.value)}
+                    className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700"
+                  >
+                    <option value="Completed">Completed Only (Default)</option>
+                    <option value="Pending">Pending / In Progress (All Non-Completed)</option>
+                    <option value="ALL">All Statuses</option>
+                  </select>
+                </div>
+              </div>
 
-              {eligibleSingleTasks.length === 0 ? (
+              {filteredSingleTasks.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center text-xs text-slate-500 space-y-2">
                   <Receipt className="h-8 w-8 text-slate-400 mx-auto opacity-70" />
-                  <p className="font-extrabold text-slate-700">No unbilled deliverables available for this client.</p>
+                  <p className="font-extrabold text-slate-700">
+                    No {singleStatusFilter === "Completed" ? "completed" : singleStatusFilter === "Pending" ? "pending" : ""} deliverables found for this client.
+                  </p>
                   <p className="text-[11px] text-slate-500 max-w-md mx-auto">
-                    To bill this client, mark deliverable tasks as &quot;Billable&quot; in Task Management and mark completed or initiate billing milestones.
+                    {singleStatusFilter === "Completed" ? (
+                      <>
+                        Showing <b>Completed</b> deliverables by default. If you need to create an invoice for a pending or in-progress task,{" "}
+                        <button
+                          type="button"
+                          onClick={() => setSingleStatusFilter("Pending")}
+                          className="text-blue-600 hover:underline font-bold"
+                        >
+                          click here to view Pending tasks
+                        </button>{" "}
+                        or{" "}
+                        <button
+                          type="button"
+                          onClick={() => setSingleStatusFilter("ALL")}
+                          className="text-blue-600 hover:underline font-bold"
+                        >
+                          switch to All Statuses
+                        </button>.
+                      </>
+                    ) : (
+                      "Deliverables can be billed at any status (milestone, advance, in-progress or completed) as long as they have an available unbilled balance."
+                    )}
                   </p>
                   <Link to="/tasks">
                     <Button size="sm" variant="outline" className="mt-2 text-xs font-bold rounded-xl">
@@ -997,9 +1103,10 @@ export default function FinanceCentralPage() {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
                       <tr>
-                        <th className="py-2.5 px-3 w-10 text-center">Select</th>
-                        <th className="py-2.5 px-3">Task Code</th>
+                        <th className="py-2.5 px-3 w-12 text-center">Add (+)</th>
+                        <th className="py-2.5 px-3">Client Name</th>
                         <th className="py-2.5 px-3">Deliverable Title</th>
+                        <th className="py-2.5 px-3 text-center">Status</th>
                         <th className="py-2.5 px-3 text-right">Total Billable (₹)</th>
                         <th className="py-2.5 px-3 text-right">Already Billed (₹)</th>
                         <th className="py-2.5 px-3 text-right">Available Unbilled (₹)</th>
@@ -1007,12 +1114,13 @@ export default function FinanceCentralPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {eligibleSingleTasks.map((t) => {
+                      {filteredSingleTasks.map((t) => {
                         const isSelected = selectedSingleTaskIds.includes(t.id);
                         const remaining = t.remaining_amount !== undefined ? t.remaining_amount : (t.billing_amount || 0);
                         const pending = t.pending_approval_amount || 0;
                         const available = Math.max(0, remaining - pending);
                         const currentBillAmount = singleTaskAmounts[t.id] !== undefined ? singleTaskAmounts[t.id] : available;
+                        const clientName = t.client_name || clients.find((c) => c.id === t.client_id || c.id === singleClientId)?.client_name || "—";
 
                         return (
                           <tr
@@ -1020,16 +1128,45 @@ export default function FinanceCentralPage() {
                             className={`transition-colors ${isSelected ? "bg-amber-50/40" : "hover:bg-slate-50/50"}`}
                           >
                             <td className="py-2.5 px-3 text-center">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => handleToggleSingleTask(t.id, available)}
-                                className="h-4 w-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
-                              />
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSingleTask(t.id, available)}
+                                className={`h-7 w-7 rounded-lg inline-flex items-center justify-center transition-all ${
+                                  isSelected
+                                    ? "bg-amber-600 hover:bg-amber-700 text-white shadow-xs font-bold"
+                                    : "bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-300 font-bold"
+                                }`}
+                                title={isSelected ? "Remove from invoice" : "Click + to add this task to invoice"}
+                              >
+                                {isSelected ? <Check className="h-4 w-4 stroke-[2.5]" /> : <Plus className="h-4 w-4" />}
+                              </button>
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-slate-800">{t.task_code}</td>
-                            <td className="py-2.5 px-3 font-semibold text-slate-900 max-w-[260px] truncate">
-                              {t.title}
+                            <td className="py-2.5 px-3 font-bold text-slate-800 truncate max-w-[170px]" title={clientName}>
+                              {clientName}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-slate-900 max-w-[240px]">
+                              <span className="truncate block">{t.title}</span>
+                              {t.task_code && (
+                                <span className="font-mono text-[10px] text-slate-400 font-normal">
+                                  {t.task_code}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] font-bold ${
+                                  pmsStore.isCompletedStatus(t.status)
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : t.status === "In Progress"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200"
+                                    : t.status === "Under Review" || t.status === "Approval pending"
+                                    ? "bg-purple-50 text-purple-700 border-purple-200"
+                                    : "bg-slate-100 text-slate-700 border-slate-200"
+                                }`}
+                              >
+                                {t.status}
+                              </Badge>
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono text-slate-600">
                               ₹{(t.billing_amount || 0).toLocaleString("en-IN")}
@@ -1044,15 +1181,18 @@ export default function FinanceCentralPage() {
                               <Input
                                 type="number"
                                 min={1}
-                                max={available}
+                                max={available > 0 ? available : undefined}
                                 disabled={!isSelected}
-                                value={isSelected ? currentBillAmount : ""}
-                                onChange={(e) =>
+                                value={isSelected ? (currentBillAmount || "") : ""}
+                                placeholder={available > 0 ? String(available) : "Enter ₹"}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value) || 0;
+                                  const clamped = available > 0 ? Math.min(available, Math.max(0, val)) : Math.max(0, val);
                                   setSingleTaskAmounts((amt) => ({
                                     ...amt,
-                                    [t.id]: Math.min(available, Math.max(1, Number(e.target.value) || 0)),
-                                  }))
-                                }
+                                    [t.id]: clamped,
+                                  }));
+                                }}
                                 className="h-7 w-32 ml-auto text-right font-bold text-xs rounded-lg border-slate-300"
                               />
                             </td>
@@ -1199,11 +1339,11 @@ export default function FinanceCentralPage() {
                   Bulk Invoice Batch Generation
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Select multiple completed deliverables across multiple clients. The engine groups tasks and generates separate invoice requests per client.
+                  Select multiple deliverables (Completed by default, or Pending / In-Progress) across multiple clients. The engine groups tasks and generates separate invoice requests per client.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={bulkFilterClientId}
                   onChange={(e) => setBulkFilterClientId(e.target.value)}
@@ -1217,6 +1357,52 @@ export default function FinanceCentralPage() {
                   ))}
                 </select>
 
+                <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setBulkStatusFilter("Completed")}
+                    className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                      bulkStatusFilter === "Completed"
+                        ? "bg-white text-emerald-700 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    Completed (Default)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBulkStatusFilter("Pending")}
+                    className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                      bulkStatusFilter === "Pending"
+                        ? "bg-white text-amber-700 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    Pending / In Progress
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBulkStatusFilter("ALL")}
+                    className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                      bulkStatusFilter === "ALL"
+                        ? "bg-white text-slate-800 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    All
+                  </button>
+                </div>
+
+                <select
+                  value={bulkStatusFilter}
+                  onChange={(e) => setBulkStatusFilter(e.target.value)}
+                  className="h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700"
+                >
+                  <option value="Completed">Completed Only (Default)</option>
+                  <option value="Pending">Pending / In Progress (All Non-Completed)</option>
+                  <option value="ALL">All Statuses</option>
+                </select>
+
                 <Input
                   value={bulkSearch}
                   onChange={(e) => setBulkSearch(e.target.value)}
@@ -1226,7 +1412,7 @@ export default function FinanceCentralPage() {
               </div>
             </div>
 
-            {/* Completed Tasks Across Clients Table */}
+            {/* Tasks Across Clients Table */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-slate-700">
                 <span>Eligible Deliverables ({filteredBulkTasks.length})</span>
@@ -1236,18 +1422,42 @@ export default function FinanceCentralPage() {
               </div>
 
               {filteredBulkTasks.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-xs text-slate-500">
-                  No eligible billable deliverables found matching filters.
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-xs text-slate-500 space-y-2">
+                  <p className="font-bold text-slate-700">
+                    No {bulkStatusFilter === "Completed" ? "completed" : bulkStatusFilter === "Pending" ? "pending" : ""} deliverables found matching filters.
+                  </p>
+                  {bulkStatusFilter === "Completed" && (
+                    <p className="text-[11px] text-slate-500">
+                      Currently showing <b>Completed</b> deliverables by default.{" "}
+                      <button
+                        type="button"
+                        onClick={() => setBulkStatusFilter("Pending")}
+                        className="text-blue-600 hover:underline font-bold"
+                      >
+                        Click here to view Pending / In Progress tasks
+                      </button>{" "}
+                      or{" "}
+                      <button
+                        type="button"
+                        onClick={() => setBulkStatusFilter("ALL")}
+                        className="text-blue-600 hover:underline font-bold"
+                      >
+                        show All Statuses
+                      </button>{" "}
+                      to select and generate invoices for them.
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-2xl border border-slate-200 overflow-hidden">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
                       <tr>
-                        <th className="py-2.5 px-3 w-10 text-center">Select</th>
+                        <th className="py-2.5 px-3 w-12 text-center">Add (+)</th>
                         <th className="py-2.5 px-3">Client</th>
                         <th className="py-2.5 px-3">Task Code</th>
                         <th className="py-2.5 px-3">Deliverable Title</th>
+                        <th className="py-2.5 px-3 text-center">Status</th>
                         <th className="py-2.5 px-3 text-right">Available Unbilled (₹)</th>
                         <th className="py-2.5 px-3 text-right w-36">Amount to Bill (₹)</th>
                       </tr>
@@ -1266,19 +1476,41 @@ export default function FinanceCentralPage() {
                             className={`transition-colors ${isSelected ? "bg-sky-50/40" : "hover:bg-slate-50/50"}`}
                           >
                             <td className="py-2.5 px-3 text-center">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => handleToggleBulkTask(t.id, available)}
-                                className="h-4 w-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer"
-                              />
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBulkTask(t.id, available)}
+                                className={`h-7 w-7 rounded-lg inline-flex items-center justify-center transition-all ${
+                                  isSelected
+                                    ? "bg-sky-600 hover:bg-sky-700 text-white shadow-xs font-bold"
+                                    : "bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-300 font-bold"
+                                }`}
+                                title={isSelected ? "Remove from bulk batch" : "Click + to add this task to bulk batch"}
+                              >
+                                {isSelected ? <Check className="h-4 w-4 stroke-[2.5]" /> : <Plus className="h-4 w-4" />}
+                              </button>
                             </td>
                             <td className="py-2.5 px-3 font-bold text-slate-800 truncate max-w-[150px]">
                               {t.client_name || "—"}
                             </td>
                             <td className="py-2.5 px-3 font-mono font-bold text-slate-700">{t.task_code}</td>
-                            <td className="py-2.5 px-3 font-semibold text-slate-900 truncate max-w-[240px]">
+                            <td className="py-2.5 px-3 font-semibold text-slate-900 truncate max-w-[220px]">
                               {t.title}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] font-bold ${
+                                  pmsStore.isCompletedStatus(t.status)
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : t.status === "In Progress"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200"
+                                    : t.status === "Under Review" || t.status === "Approval pending"
+                                    ? "bg-purple-50 text-purple-700 border-purple-200"
+                                    : "bg-slate-100 text-slate-700 border-slate-200"
+                                }`}
+                              >
+                                {t.status}
+                              </Badge>
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono font-extrabold text-blue-700">
                               ₹{available.toLocaleString("en-IN")}
@@ -1287,15 +1519,18 @@ export default function FinanceCentralPage() {
                               <Input
                                 type="number"
                                 min={1}
-                                max={available}
+                                max={available > 0 ? available : undefined}
                                 disabled={!isSelected}
-                                value={isSelected ? amt : ""}
-                                onChange={(e) =>
+                                value={isSelected ? (amt || "") : ""}
+                                placeholder={available > 0 ? String(available) : "Enter ₹"}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value) || 0;
+                                  const clamped = available > 0 ? Math.min(available, Math.max(0, val)) : Math.max(0, val);
                                   setBulkTaskAmounts((prev) => ({
                                     ...prev,
-                                    [t.id]: Math.min(available, Math.max(1, Number(e.target.value) || 0)),
-                                  }))
-                                }
+                                    [t.id]: clamped,
+                                  }));
+                                }}
                                 className="h-7 w-32 ml-auto text-right font-bold text-xs rounded-lg border-slate-300"
                               />
                             </td>

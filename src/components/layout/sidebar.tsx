@@ -27,6 +27,7 @@ import {
   X,
   User,
   LogOut,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pmsStore } from "@/lib/data/store";
@@ -52,11 +53,26 @@ export interface NavItem {
   superAdminOnly?: boolean;
 }
 
+export type NavSection =
+  | {
+    type: "single";
+    item: NavItem;
+  }
+  | {
+    type: "group";
+    id: string;
+    title: string;
+    icon: React.ElementType;
+    items: NavItem[];
+  };
+
 const EMPLOYEE_ALLOWED_HREFS = new Set([
   "/dashboard",
   "/projects",
   "/tasks",
   "/clients",
+  "/clients/directory",
+  "/admin/client-directory",
   "/workflows",
   "/attendance",
   "/documents",
@@ -64,23 +80,71 @@ const EMPLOYEE_ALLOWED_HREFS = new Set([
   "/vault",
 ]);
 
-const mainNavItems: NavItem[] = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutGrid },
-  { title: "Client 360°", href: "/clients", icon: Users2 },
-  { title: "Projects", href: "/projects", icon: FolderGit2 },
-  { title: "Tasks", href: "/tasks", icon: CheckSquare },
-  { title: "Vault", href: "/vault", icon: KeyRound },
-  { title: "Services", href: "/services", icon: Briefcase },
-  { title: "Workflows", href: "/workflows", icon: GitBranch },
-  { title: "Finance", href: "/finance", icon: CreditCard },
-  { title: "Invoices", href: "/invoices", icon: Receipt },
-  { title: "Team", href: "/teams", icon: Users },
-  { title: "Employees", href: "/employees", icon: UserCheck },
-  { title: "Admins", href: "/admins", icon: ShieldCheck, superAdminOnly: true },
-  { title: "Attendance", href: "/attendance", icon: MapPin },
-  { title: "Documents", href: "/documents", icon: FileText },
-  { title: "Recycle Bin", href: "/recycle-bin", icon: Trash2 },
-  { title: "Reports", href: "/reports", icon: BarChart3 },
+const navSections: NavSection[] = [
+  {
+    type: "single",
+    item: { title: "Dashboard", href: "/dashboard", icon: LayoutGrid },
+  },
+  {
+    type: "group",
+    id: "client",
+    title: "Client",
+    icon: Users2,
+    items: [
+      { title: "Client 360°", href: "/clients", icon: Users2 },
+      { title: "Vault", href: "/vault", icon: KeyRound },
+      { title: "Client Directory", href: "/admin/client-directory", icon: Building2 },
+    ],
+  },
+  {
+    type: "group",
+    id: "task",
+    title: "Task",
+    icon: CheckSquare,
+    items: [
+      { title: "Projects", href: "/projects", icon: FolderGit2 },
+      { title: "Tasks", href: "/tasks", icon: CheckSquare },
+      { title: "Services", href: "/services", icon: Briefcase },
+      { title: "Workflows", href: "/workflows", icon: GitBranch },
+    ],
+  },
+  {
+    type: "group",
+    id: "finance",
+    title: "Finance",
+    icon: CreditCard,
+    items: [
+      { title: "Finance", href: "/finance", icon: CreditCard },
+      { title: "Invoices", href: "/invoices", icon: Receipt },
+    ],
+  },
+  {
+    type: "group",
+    id: "administration",
+    title: "Administration",
+    icon: ShieldCheck,
+    items: [
+      { title: "Team", href: "/teams", icon: Users },
+      { title: "Employees", href: "/employees", icon: UserCheck },
+      { title: "Admin", href: "/admins", icon: ShieldCheck, superAdminOnly: true },
+    ],
+  },
+  {
+    type: "single",
+    item: { title: "Attendance", href: "/attendance", icon: MapPin },
+  },
+  {
+    type: "single",
+    item: { title: "Documents", href: "/documents", icon: FileText },
+  },
+  {
+    type: "single",
+    item: { title: "Recycle Bin", href: "/recycle-bin", icon: Trash2 },
+  },
+  {
+    type: "single",
+    item: { title: "Reports", href: "/reports", icon: BarChart3 },
+  },
 ];
 
 const footerNavItems: NavItem[] = [
@@ -120,10 +184,6 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
   const employeeId = currentUser?.id || "";
   const tasks = pmsStore.getTasks();
 
-  const visibleNavItems = isEmployee
-    ? mainNavItems.filter((item) => EMPLOYEE_ALLOWED_HREFS.has(item.href))
-    : mainNavItems.filter((item) => !item.superAdminOnly || isSuperAdminUser);
-
   const visibleTasks = isEmployee
     ? tasks.filter((t) => isTaskAssignedToEmployee(t, employeeId))
     : tasks;
@@ -131,6 +191,72 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
   const notifications = pmsStore.getNotifications();
   const pendingTasksCount = visibleTasks.filter((t) => t.status !== "Completed").length;
   const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  const visibleSections = navSections
+    .map((section) => {
+      if (section.type === "single") {
+        if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(section.item.href)) {
+          return null;
+        }
+        if (section.item.superAdminOnly && !isSuperAdminUser) {
+          return null;
+        }
+        return section;
+      } else {
+        const filteredItems = section.items.filter((item) => {
+          if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(item.href)) {
+            return false;
+          }
+          if (item.superAdminOnly && !isSuperAdminUser) {
+            return false;
+          }
+          return true;
+        });
+        if (filteredItems.length === 0) return null;
+        return {
+          ...section,
+          items: filteredItems,
+        };
+      }
+    })
+    .filter(Boolean) as NavSection[];
+
+  // Track open state for dropdown groups
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const section of navSections) {
+      if (section.type === "group") {
+        const isMatch = section.items.some((item) =>
+          pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
+        );
+        if (isMatch) initial[section.id] = true;
+      }
+    }
+    return initial;
+  });
+
+  // Keep group open when navigating to one of its sub-items
+  useEffect(() => {
+    for (const section of navSections) {
+      if (section.type === "group") {
+        const isMatch = section.items.some((item) =>
+          pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
+        );
+        if (isMatch) {
+          setOpenGroups((prev) => (prev[section.id] ? prev : { ...prev, [section.id]: true }));
+        }
+      }
+    }
+  }, [pathname]);
+
+  const toggleGroup = (groupId: string) => {
+    if (effectiveCollapsed) {
+      setCollapsed(false);
+      setOpenGroups((prev) => ({ ...prev, [groupId]: true }));
+    } else {
+      setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+    }
+  };
 
   const initials =
     currentUser?.full_name
@@ -143,25 +269,26 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
   return (
     <aside
+      style={{ zoom: 1.1 }}
       className={cn(
         "relative flex flex-col bg-[#272769] text-white select-none overflow-hidden shrink-0",
         isMobile
           ? "w-full h-full rounded-r-[28px] shadow-2xl border-r border-[#3B3B88]"
           : cn(
-              "rounded-[28px] border border-[#3B3B88] shadow-[0_12px_36px_rgba(30,30,79,0.35)] transition-all duration-300 ease-in-out z-30",
-              effectiveCollapsed ? "w-[78px]" : "w-[248px]"
-            )
+            "rounded-[28px] border border-[#3B3B88] shadow-[0_12px_36px_rgba(30,30,79,0.35)] transition-all duration-300 ease-in-out z-30",
+            effectiveCollapsed ? "w-[78px]" : "w-[248px]"
+          )
       )}
     >
-      {/* Brand Header with Navy and Gold accents */}
+      {/* Brand Header with Navy and Blue accents */}
       <div className="flex h-[74px] items-center justify-between px-4 pt-1">
         <Link
           to="/dashboard"
           onClick={() => { if (isMobile) onClose?.(); }}
           className="flex items-center gap-3 overflow-hidden"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E0A95C] text-[#272769] shadow-xs">
-            <Zap className="h-4.5 w-4.5 fill-[#272769]" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#32327D] border border-[#555EDB]/40 text-white shadow-xs">
+            <Zap className="h-4.5 w-4.5 fill-white text-white" />
           </div>
           {!effectiveCollapsed && (
             <div className="flex flex-col truncate">
@@ -172,8 +299,8 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 Linear Audit
               </span>
               <span
-                className="text-[10px] font-bold !text-[#E0A95C] uppercase tracking-widest mt-0.5"
-                style={{ color: "#E0A95C" }}
+                className="text-[10px] font-bold text-[#C7D2FE] uppercase tracking-widest mt-0.5"
+                style={{ color: "#C7D2FE" }}
               >
                 Practice OS
               </span>
@@ -220,63 +347,154 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
       {/* Primary Navigation */}
       <div className="flex-1 overflow-y-auto px-3 py-1 space-y-1 scrollbar-none">
-        {visibleNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname
-            ? pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
-            : false;
-          const taskBadge = item.href === "/tasks" && pendingTasksCount > 0 ? pendingTasksCount : undefined;
+        {visibleSections.map((section) => {
+          if (section.type === "single") {
+            const item = section.item;
+            const Icon = item.icon;
+            const isActive = pathname
+              ? pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
+              : false;
+
+            return (
+              <div
+                key={item.href}
+                className={cn(
+                  "group flex items-center rounded-xl transition-all duration-150 relative",
+                  isActive
+                    ? "bg-[#32327D] text-white font-bold shadow-xs border border-[#555EDB]/40"
+                    : "!text-white hover:bg-[#32327D]/70 hover:text-white font-medium"
+                )}
+              >
+                <Link
+                  to={item.href}
+                  onClick={() => {
+                    if (isMobile) onClose?.();
+                  }}
+                  className={cn(
+                    "flex flex-1 min-w-0 items-center gap-3 px-3 py-2 text-[13px]",
+                    isActive ? "text-white" : "!text-white"
+                  )}
+                  style={{ color: "#FFFFFF" }}
+                  title={effectiveCollapsed ? item.title : undefined}
+                >
+                  <Icon
+                    className={cn(
+                      "h-[17px] w-[17px] shrink-0 transition-transform duration-200 group-hover:scale-105",
+                      isActive ? "text-white" : "!text-white group-hover:!text-white"
+                    )}
+                    style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
+                  />
+                  {!effectiveCollapsed && (
+                    <span
+                      className="truncate flex-1 tracking-tight text-white font-medium"
+                      style={{ color: "#FFFFFF" }}
+                    >
+                      {item.title}
+                    </span>
+                  )}
+                </Link>
+              </div>
+            );
+          }
+
+          // Section is a Group Dropdown
+          const group = section;
+          const GroupIcon = group.icon;
+          const isGroupActive = group.items.some((sub) =>
+            pathname === sub.href || (sub.href !== "/dashboard" && pathname.startsWith(sub.href))
+          );
+          const isOpen = Boolean(openGroups[group.id]);
 
           return (
-            <div
-              key={item.href}
-              className={cn(
-                "group flex items-center rounded-full transition-all duration-150 relative",
-                isActive
-                  ? "bg-[#E0A95C] text-[#1E1E4F] font-bold shadow-xs"
-                  : "!text-white hover:bg-[#32327D] hover:text-white font-medium"
-              )}
-            >
-              <Link
-                to={item.href}
-                onClick={() => {
-                  if (isMobile) onClose?.();
-                }}
+            <div key={group.id} className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.id)}
+                title={effectiveCollapsed ? group.title : undefined}
                 className={cn(
-                  "flex flex-1 min-w-0 items-center gap-3 px-3.5 py-2.5 text-[13px]",
-                  isActive ? "text-[#1E1E4F]" : "!text-white"
+                  "w-full group flex items-center justify-between rounded-xl px-3 py-2 text-[13px] font-semibold transition-all duration-150",
+                  isGroupActive
+                    ? "bg-[#32327D] text-[#C7D2FE] border border-[#555EDB]/40 shadow-xs"
+                    : "!text-white hover:bg-[#32327D]/70 hover:text-white"
                 )}
-                style={isActive ? { color: "#1E1E4F" } : { color: "#FFFFFF" }}
-                title={effectiveCollapsed ? item.title : undefined}
+                style={isGroupActive ? { color: "#C7D2FE" } : { color: "#FFFFFF" }}
               >
-                <Icon
-                  className={cn(
-                    "h-[17px] w-[17px] shrink-0 transition-transform duration-200 group-hover:scale-105",
-                    isActive ? "text-[#1E1E4F]" : "!text-white group-hover:!text-white"
-                  )}
-                  style={isActive ? { color: "#1E1E4F", stroke: "#1E1E4F" } : { color: "#FFFFFF", stroke: "#FFFFFF" }}
-                />
-                {!effectiveCollapsed && (
-                  <span
-                    className={cn("truncate flex-1 tracking-tight", isActive ? "text-[#1E1E4F]" : "!text-white")}
-                    style={isActive ? { color: "#1E1E4F" } : { color: "#FFFFFF" }}
-                  >
-                    {item.title}
-                  </span>
-                )}
-                {!effectiveCollapsed && taskBadge !== undefined && (
-                  <span
+                <div className="flex items-center gap-3 min-w-0">
+                  <GroupIcon
                     className={cn(
-                      "ml-auto flex h-5 min-w-[22px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold",
-                      isActive
-                        ? "bg-[#272769] text-white"
-                        : "bg-[#E0A95C] text-[#1E1E4F]"
+                      "h-[17px] w-[17px] shrink-0 transition-transform duration-200 group-hover:scale-105",
+                      isGroupActive ? "text-[#C7D2FE]" : "!text-white"
                     )}
-                  >
-                    {taskBadge}
-                  </span>
+                    style={isGroupActive ? { color: "#C7D2FE", stroke: "#C7D2FE" } : { color: "#FFFFFF", stroke: "#FFFFFF" }}
+                  />
+                  {!effectiveCollapsed && (
+                    <span className="truncate tracking-tight">{group.title}</span>
+                  )}
+                </div>
+
+                {!effectiveCollapsed && (
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 shrink-0 transition-transform duration-200 text-slate-300",
+                      isOpen ? "rotate-180 text-white" : ""
+                    )}
+                  />
                 )}
-              </Link>
+              </button>
+
+              {/* Collapsible Dropdown Sub-pages */}
+              {!effectiveCollapsed && isOpen && (
+                <div className="ml-3 pl-3 border-l-2 border-[#555EDB]/40 space-y-1 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {group.items.map((sub) => {
+                    const SubIcon = sub.icon;
+                    const isSubActive =
+                      pathname === sub.href ||
+                      (sub.href !== "/dashboard" && pathname.startsWith(sub.href));
+                    const taskBadge =
+                      sub.href === "/tasks" && pendingTasksCount > 0
+                        ? pendingTasksCount
+                        : undefined;
+
+                    return (
+                      <Link
+                        key={sub.href}
+                        to={sub.href}
+                        onClick={() => {
+                          if (isMobile) onClose?.();
+                        }}
+                        className={cn(
+                          "group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[12px] transition-all duration-150",
+                          isSubActive
+                            ? "bg-[#32327D] text-white font-bold shadow-xs border border-[#555EDB]/40"
+                            : "text-slate-100 hover:text-white hover:bg-[#32327D]/60"
+                        )}
+                        style={{ color: "#FFFFFF" }}
+                      >
+                        <SubIcon
+                          className={cn(
+                            "h-3.5 w-3.5 shrink-0",
+                            isSubActive ? "text-white" : "text-slate-200 group-hover:text-white"
+                          )}
+                          style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
+                        />
+                        <span className="truncate flex-1 tracking-tight" style={{ color: "#FFFFFF" }}>{sub.title}</span>
+                        {taskBadge !== undefined && (
+                          <span
+                            className={cn(
+                              "ml-auto flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[9px] font-bold",
+                              isSubActive
+                                ? "bg-white text-[#272769] font-extrabold"
+                                : "bg-[#3B44C4] text-white"
+                            )}
+                          >
+                            {taskBadge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           );
         })}
@@ -298,26 +516,26 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 className={cn(
                   "group flex items-center gap-3 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all duration-150",
                   isActive
-                    ? "bg-[#E0A95C] text-[#1E1E4F] font-bold shadow-xs"
+                    ? "bg-[#3B44C4] text-white font-bold shadow-[0_2px_8px_rgba(40,48,150,0.3)] border border-[#555EDB]/40"
                     : "!text-white hover:bg-[#32327D] hover:text-white"
                 )}
-                style={isActive ? { color: "#1E1E4F" } : { color: "#FFFFFF" }}
+                style={{ color: "#FFFFFF" }}
                 title={effectiveCollapsed ? item.title : undefined}
               >
                 <Icon
-                  className={cn("h-[17px] w-[17px] shrink-0", isActive ? "text-[#1E1E4F]" : "!text-white group-hover:!text-white")}
-                  style={isActive ? { color: "#1E1E4F", stroke: "#1E1E4F" } : { color: "#FFFFFF", stroke: "#FFFFFF" }}
+                  className={cn("h-[17px] w-[17px] shrink-0", isActive ? "text-white" : "!text-white group-hover:!text-white")}
+                  style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
                 />
                 {!effectiveCollapsed && (
                   <span
-                    className={cn("truncate flex-1", isActive ? "text-[#1E1E4F]" : "!text-white")}
-                    style={isActive ? { color: "#1E1E4F" } : { color: "#FFFFFF" }}
+                    className={cn("truncate flex-1", isActive ? "text-white font-bold" : "!text-white")}
+                    style={{ color: "#FFFFFF" }}
                   >
                     {item.title}
                   </span>
                 )}
                 {!effectiveCollapsed && badgeValue !== undefined && (
-                  <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#3B3B88] px-1.5 text-[10px] font-bold text-white">
+                  <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#3B44C4] border border-[#555EDB]/40 px-1.5 text-[10px] font-bold text-white">
                     {badgeValue}
                   </span>
                 )}
@@ -352,13 +570,13 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
             <button
               type="button"
               className={cn(
-                "w-full flex items-center gap-2.5 rounded-2xl p-2 bg-[#32327D] hover:bg-[#3B3B88] border border-[#444498] transition-all shadow-2xs text-left group cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#E0A95C]/40",
+                "w-full flex items-center gap-2.5 rounded-2xl p-2 bg-[#32327D] hover:bg-[#3B3B88] border border-[#444498] transition-all shadow-2xs text-left group cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500/40",
                 effectiveCollapsed && "justify-center"
               )}
               title={effectiveCollapsed ? currentUser?.full_name || "User Profile" : undefined}
             >
-              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E0A95C] border border-[#E0A95C] text-xs font-bold text-[#1E1E4F] shadow-xs select-none">
-                <span style={{ color: "#1E1E4F" }}>{initials}</span>
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#32327D] border border-[#555EDB] text-xs font-bold text-white shadow-xs select-none">
+                <span style={{ color: "#FFFFFF" }}>{initials}</span>
                 <span
                   className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#272769]"
                   title="Active Session"
@@ -377,8 +595,8 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                       </p>
                       {isSuperAdminUser && (
                         <span
-                          className="shrink-0 px-1 py-0.2 rounded text-[8px] font-extrabold uppercase tracking-wider bg-[#E0A95C] text-[#1E1E4F] border border-[#E0A95C]"
-                          style={{ color: "#1E1E4F", backgroundColor: "#E0A95C" }}
+                          className="shrink-0 px-1.5 py-0.5 rounded text-[8px] font-extrabold uppercase tracking-wider bg-[#32327D] text-[#C7D2FE] border border-[#555EDB]/40"
+                          style={{ color: "#C7D2FE" }}
                         >
                           Root
                         </span>
@@ -407,33 +625,33 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
             side={effectiveCollapsed ? "right" : "top"}
             align={effectiveCollapsed ? "end" : "start"}
             sideOffset={8}
-            className="w-60 p-1.5 rounded-2xl border border-[#3B3B88] bg-[#272769] text-white shadow-2xl z-50"
+            className="w-64 p-2 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150"
           >
-            <DropdownMenuLabel className="px-3 py-2 text-xs font-normal text-[#ABA8D8]">
-              <div className="font-bold text-sm text-white truncate">
+            <DropdownMenuLabel className="px-3 py-2 text-xs font-normal">
+              <div className="font-bold text-sm text-slate-900 truncate">
                 {currentUser?.full_name || "Administrator"}
               </div>
-              <div className="text-[11px] text-[#ABA8D8] truncate mt-0.5">
+              <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
                 {currentUser?.email || "admin@pms.internal"}
               </div>
-              <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#32327D] border border-[#444498] text-[#E0A95C]">
-                <ShieldCheck className="h-3 w-3 text-[#E0A95C]" />
-                {formatRoleName(currentUser?.role_code, isSuperAdminUser)}
+              <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 border border-blue-200 text-blue-700">
+                <ShieldCheck className="h-3 w-3 text-blue-600" />
+                <span>{formatRoleName(currentUser?.role_code, isSuperAdminUser)}</span>
                 {isEmployee ? " (View Only)" : ""}
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator className="bg-[#3B3B88]" />
+            <DropdownMenuSeparator className="bg-slate-100 my-1.5" />
 
             {currentUser?.id && (
               <DropdownMenuItem
                 asChild
-                className="rounded-xl cursor-pointer text-xs font-medium text-white hover:bg-[#32327D] hover:text-white focus:bg-[#32327D] focus:text-white"
+                className="rounded-xl cursor-pointer text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:bg-slate-100 focus:text-slate-900 p-2"
               >
                 <Link
                   to={`/employees/${currentUser.id}`}
                   onClick={() => { if (isMobile) onClose?.(); }}
                 >
-                  <User className="mr-2 h-4 w-4 text-[#ABA8D8]" />
+                  <User className="mr-2 h-4 w-4 text-slate-500" />
                   <span>My Directory Profile</span>
                 </Link>
               </DropdownMenuItem>
@@ -442,33 +660,33 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
             {!isEmployee && (
               <DropdownMenuItem
                 asChild
-                className="rounded-xl cursor-pointer text-xs font-medium text-white hover:bg-[#32327D] hover:text-white focus:bg-[#32327D] focus:text-white"
+                className="rounded-xl cursor-pointer text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:bg-slate-100 focus:text-slate-900 p-2"
               >
                 <Link
                   to="/settings"
                   onClick={() => { if (isMobile) onClose?.(); }}
                 >
-                  <Settings className="mr-2 h-4 w-4 text-[#ABA8D8]" />
+                  <Settings className="mr-2 h-4 w-4 text-slate-500" />
                   <span>System Settings</span>
                 </Link>
               </DropdownMenuItem>
             )}
 
-            <DropdownMenuSeparator className="bg-[#3B3B88]" />
+            <DropdownMenuSeparator className="bg-slate-100 my-1.5" />
 
             <DropdownMenuItem
               asChild
-              className="rounded-xl cursor-pointer text-xs font-medium text-rose-300 hover:bg-rose-950/40 hover:text-rose-200 focus:bg-rose-950/40 focus:text-rose-200"
+              className="rounded-xl cursor-pointer text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 focus:bg-rose-50 focus:text-rose-700 p-2"
             >
               <Link
                 to="/login"
                 onClick={() => {
                   pmsStore.signOut();
-                  createClient().auth.signOut().catch(() => {});
+                  createClient().auth.signOut().catch(() => { });
                   if (isMobile) onClose?.();
                 }}
               >
-                <LogOut className="mr-2 h-4 w-4" />
+                <LogOut className="mr-2 h-4 w-4 text-rose-500" />
                 <span>Sign Out</span>
               </Link>
             </DropdownMenuItem>
