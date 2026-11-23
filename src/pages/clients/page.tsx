@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import {
   Users2,
   Plus,
@@ -16,6 +16,10 @@ import { isEmployeeRestricted, isClientAssignedToEmployee } from "@/lib/access";
 import { toast } from "sonner";
 
 export default function ClientsListPage() {
+  if (isEmployeeRestricted(pmsStore.getCurrentUser())) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const [searchParams] = useSearchParams();
   const initialSearch = searchParams.get("search") || "";
 
@@ -47,8 +51,8 @@ export default function ClientsListPage() {
 
   const allClients = isEmployee
     ? rawClients.filter((c) =>
-        isClientAssignedToEmployee(c, empId, allProjects, allTasks, allEngagements)
-      )
+      isClientAssignedToEmployee(c, empId, allProjects, allTasks, allEngagements)
+    )
     : rawClients;
 
   const filteredClients = allClients.filter((c) => {
@@ -263,11 +267,10 @@ export default function ClientsListPage() {
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          isActive
-                            ? "bg-[#e9f7d9] text-[#2f6f1e]"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${isActive
+                          ? "bg-[#e9f7d9] text-[#2f6f1e]"
+                          : "bg-slate-100 text-slate-600"
+                          }`}
                       >
                         {client.status}
                       </span>

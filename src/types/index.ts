@@ -149,6 +149,7 @@ export interface Client {
   total_invoiced_amount?: number;
   total_payments_received?: number;
   outstanding_amount?: number;
+  advance_balance?: number;
 }
 
 export interface ClientContact {
@@ -362,11 +363,13 @@ export interface Task {
   is_billable?: boolean;
   billing_amount?: number;
   billed_amount?: number;
+  paid_amount?: number;
   remaining_amount?: number;
   pending_approval_amount?: number;
   billing_status?: TaskBillingStatus;
   billing_description?: string;
   currency?: string;
+  billing_payload?: TaskBillingPayload;
 }
 
 export interface CommentReadReceipt {
@@ -580,6 +583,7 @@ export interface Invoice {
   outstanding_balance: number;
 
   status: InvoiceStatus;
+  advance_adjusted?: number;
   terms_label?: string;
   pdf_file_object_id?: string;
   notes?: string;
@@ -707,7 +711,9 @@ export interface InvoiceRequest {
   grand_total: number;
   place_of_supply: string;
   is_interstate: boolean;
+  title?: string;
   notes?: string;
+  admin_comment?: string;
   terms_conditions?: string;
   status: InvoiceApprovalStatus;
   approved_by?: string;
@@ -757,6 +763,172 @@ export interface InvoiceApprovalLog {
   actor_name: string;
   notes?: string;
   created_at: string;
+}
+
+// ============================================================================
+// TASK BILLING OVERVIEW & RESTRUCTURE TYPES
+// ============================================================================
+
+export interface TaskBillingFeeItem {
+  id: string;
+  title: string;
+  description?: string;
+  amount: number;
+  tax_rate: number; // e.g. 18 for 18% GST
+}
+
+export interface TaskBillingReimbursement {
+  id: string;
+  title: string;
+  description?: string;
+  amount: number;
+  type: 'taxable' | 'non_taxable';
+  tax_rate?: number; // e.g. 18
+}
+
+export interface TaskBillingPayload {
+  id: string;
+  task_id: string;
+  task_title?: string;
+  task_code?: string;
+  client_id: string;
+  client_name?: string;
+  category_name?: string;
+  is_billable: boolean;
+  fee_items: TaskBillingFeeItem[];
+  advance_adjustment: number;
+  reimbursements: TaskBillingReimbursement[];
+  service_subtotal: number;
+  taxable_reimbursement_subtotal: number;
+  non_taxable_reimbursement_subtotal: number;
+  taxable_amount: number;
+  gst_rate: number;
+  cgst_amount: number;
+  sgst_amount: number;
+  igst_amount: number;
+  total_gst: number;
+  final_payable_amount: number;
+  status: 'draft' | 'saved_billing' | 'invoiced';
+  created_at: string;
+  updated_at: string;
+}
+
+// ============================================================================
+// RECEIPT & BANK RECONCILIATION TYPES
+// ============================================================================
+
+export type ReceiptType = 'Advance' | 'Set-off Claim';
+
+export interface ReceiptAllocation {
+  id?: string;
+  receipt_id?: string;
+  invoice_id?: string;
+  invoice_number?: string;
+  task_id?: string;
+  task_code?: string;
+  task_title?: string;
+  bill_status?: 'saved_billing' | 'draft';
+  allocated_amount: number;
+  allocated_at?: string;
+}
+
+export interface Receipt {
+  id: string;
+  receipt_number: string;
+  client_id: string;
+  client_name: string;
+  client_legal_name?: string;
+  transaction_date: string;
+  transaction_description: string;
+  bank_reference: string;
+  payment_mode: PaymentMode;
+  amount: number;
+  receipt_type: ReceiptType;
+  allocated_amount: number;
+  unallocated_amount: number;
+  status: 'Active' | 'Cancelled';
+  allocations: ReceiptAllocation[];
+  created_by_name?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface ClientAdvanceLedgerEntry {
+  id: string;
+  client_id: string;
+  entry_type: 'RECEIPT_ADVANCE' | 'INVOICE_ADJUSTMENT' | 'SET_OFF_ALLOCATION' | 'REFUND';
+  amount: number;
+  balance_after: number;
+  reference_id: string;
+  reference_type: 'receipt' | 'invoice' | 'task_billing';
+  notes?: string;
+  created_at: string;
+  created_by_name?: string;
+}
+
+// ============================================================================
+// BULK INVOICE TEMPLATE & CLIENT DRAFT TYPES
+// ============================================================================
+
+export interface BulkInvoiceClientDraft {
+  id: string;
+  batch_id: string;
+  client_id: string;
+  client_name: string;
+  client_legal_name: string;
+  client_gstin?: string;
+  client_address?: string;
+  fee_items: TaskBillingFeeItem[];
+  reimbursements: TaskBillingReimbursement[];
+  service_subtotal: number;
+  taxable_reimbursement_subtotal: number;
+  non_taxable_reimbursement_subtotal: number;
+  taxable_amount: number;
+  gst_rate: number;
+  cgst_amount: number;
+  sgst_amount: number;
+  igst_amount: number;
+  total_gst: number;
+  grand_total: number;
+  status: 'Draft' | 'Pending Approval' | 'Approved' | 'Finalized' | 'Rejected';
+  invoice_request_id?: string;
+  generated_invoice_id?: string;
+  generated_invoice_number?: string;
+  updated_at: string;
+}
+
+export interface BulkInvoiceTemplate {
+  id: string;
+  batch_code: string;
+  title: string;
+  description?: string;
+  fee_items: TaskBillingFeeItem[];
+  reimbursements?: TaskBillingReimbursement[];
+  gst_rate: number;
+  notes?: string;
+  status: InvoiceApprovalStatus;
+  created_at: string;
+  client_drafts: BulkInvoiceClientDraft[];
+}
+
+// ============================================================================
+// ACCOUNTS RECEIVABLE METRICS
+// ============================================================================
+
+export interface AccountsReceivableMetrics {
+  total_invoiced: number;
+  total_received: number;
+  total_outstanding: number;
+  total_client_advances: number;
+  partially_paid_count: number;
+  partially_paid_amount: number;
+  fully_paid_count: number;
+  fully_paid_amount: number;
+  overdue_count: number;
+  overdue_amount: number;
+  partially_paid_invoices?: number;
+  fully_paid_invoices?: number;
+  overdue_invoices?: number;
 }
 
 export type DocumentCategory = 
@@ -1102,6 +1274,33 @@ export interface ClientGraphDataResult {
   aggregation: ClientGraphAggregation;
   totalRecords: number;
   summaryValue?: number | string;
+}
+
+export interface TrackerCategory {
+  id: string;
+  name: string;
+  description?: string;
+  color?: string;
+  icon?: string;
+  sort_order?: number;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface TrackerItem {
+  id: string;
+  category_id: string;
+  name: string;
+  link: string;
+  description?: string;
+  icon_type?: 'excel' | 'sheets' | 'drive' | 'link' | 'document';
+  tags?: string[];
+  color?: string;
+  sort_order?: number;
+  is_pinned?: boolean;
+  click_count?: number;
+  created_at: string;
+  updated_at?: string;
 }
 
 

@@ -319,7 +319,13 @@ export default function AttendancePage() {
           <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-center gap-3 text-xs text-amber-900">
             <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0" />
             <span>
-              Office location is not set yet. Use <strong>Use My Current Location</strong> or enter coordinates above and click <strong>Save Location</strong> before marking attendance.
+              {isEmployee ? (
+                "Office GPS location has not been configured by the administrator yet. Please contact your administrator to set up the office location before marking attendance."
+              ) : (
+                <>
+                  Office location is not set yet. Use <strong>Use My Current Location</strong> or enter coordinates above and click <strong>Save Location</strong> before marking attendance.
+                </>
+              )}
             </span>
           </div>
         )}

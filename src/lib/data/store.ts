@@ -37,7 +37,7 @@ import {
   RoleCode,
   OfficeGeoConfig,
   AttendanceRecord
-,
+  ,
   UniversalRecycleBinItem,
   WhatsAppTemplate,
   ClientContact,
@@ -62,6 +62,18 @@ import {
   ClientDashboardGraphConfig,
   ClientTaskActivity,
   ClientGraphDataResult,
+  TrackerCategory,
+  TrackerItem,
+  TaskBillingPayload,
+  TaskBillingFeeItem,
+  TaskBillingReimbursement,
+  Receipt,
+  ReceiptAllocation,
+  ReceiptType,
+  ClientAdvanceLedgerEntry,
+  BulkInvoiceTemplate,
+  BulkInvoiceClientDraft,
+  AccountsReceivableMetrics,
 } from "@/types";
 import { computeGraphData, getDefaultGraphSlots } from "@/lib/client-portal/graph-engine";
 import { createClient, SUPERADMIN_EMAIL, isSuperAdminEmail, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -166,9 +178,109 @@ import {
   insertClientTaskActivityInDb,
   fetchOfficeGeoConfigFromDb,
   saveOfficeGeoConfigToDb,
+  fetchTrackerDataFromDb,
+  saveTrackerDataToDb,
+  fetchTaskBillingPayloadsFromDb,
+  saveTaskBillingPayloadToDb,
+  fetchReceiptsFromDb,
+  saveReceiptToDb,
+  fetchClientAdvanceLedgerFromDb,
+  saveClientAdvanceLedgerEntryToDb,
+  fetchBulkInvoiceTemplatesFromDb,
+  saveBulkInvoiceTemplatesToDb,
   ensureUuid,
   isUuid,
 } from "@/lib/supabase/db";
+
+export const DEFAULT_TRACKER_CATEGORIES: TrackerCategory[] = [
+  {
+    id: "tcat-audit",
+    name: "Statutory & Tax Audit",
+    description: "Audit checklists, workpapers, sampling, and verification sheets",
+    color: "#4F46E5",
+    icon: "FileCheck2",
+    sort_order: 1,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "tcat-tax",
+    name: "Taxation & GST Compliance",
+    description: "Monthly GSTR-1, 3B, 9C, advance tax and TDS working sheets",
+    color: "#059669",
+    icon: "Receipt",
+    sort_order: 2,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "tcat-mca",
+    name: "Corporate, MCA & ROC",
+    description: "Company incorporation, annual returns, resolutions, and filings log",
+    color: "#D97706",
+    icon: "Building2",
+    sort_order: 3,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "tcat-ops",
+    name: "Internal Practice Operations",
+    description: "Team timesheets, task status sheets, and billing registers",
+    color: "#7C3AED",
+    icon: "Briefcase",
+    sort_order: 4,
+    created_at: new Date().toISOString(),
+  },
+];
+
+export const DEFAULT_TRACKER_ITEMS: TrackerItem[] = [
+  {
+    id: "trk-1",
+    category_id: "tcat-audit",
+    name: "Tax Audit Workpaper Master & Checklist (Form 3CD)",
+    link: "https://docs.google.com/spreadsheets/d/sample-tax-audit",
+    description: "Standard checklist for Section 44AB reporting, clause-by-clause verifications",
+    icon_type: "sheets",
+    tags: ["Audit", "Form 3CD", "Checklist"],
+    sort_order: 1,
+    click_count: 0,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "trk-2",
+    category_id: "tcat-tax",
+    name: "Monthly GST Return Filing & ITC Reconciliation (2B vs Books)",
+    link: "https://docs.google.com/spreadsheets/d/sample-gst-tracker",
+    description: "Live tracking register for GSTR-1, 3B filings, and ITC reconciliation",
+    icon_type: "sheets",
+    tags: ["GST", "GSTR-3B", "Reconciliation"],
+    sort_order: 1,
+    click_count: 0,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "trk-3",
+    category_id: "tcat-mca",
+    name: "MCA Annual Filing & DIN KYC Master Status",
+    link: "https://docs.google.com/spreadsheets/d/sample-mca-tracker",
+    description: "AOC-4, MGT-7, and DIR-3 KYC compliance progress register for all companies",
+    icon_type: "excel",
+    tags: ["MCA", "ROC", "AOC-4"],
+    sort_order: 1,
+    click_count: 0,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "trk-4",
+    category_id: "tcat-ops",
+    name: "Practice Billing, Invoicing & Payment Follow-Up Register",
+    link: "https://docs.google.com/spreadsheets/d/sample-billing-register",
+    description: "Internal ledger for unbilled tasks, raised invoices, and collection status",
+    icon_type: "excel",
+    tags: ["Billing", "Collections", "Operations"],
+    sort_order: 1,
+    click_count: 0,
+    created_at: new Date().toISOString(),
+  },
+];
 
 export const DEFAULT_OFFICE_GEO_CONFIG: OfficeGeoConfig = {
   location_name: "Linear Management Advisory — Chennai HQ",
@@ -343,6 +455,12 @@ class PMSDataStore {
   private clientPortalSettings: ClientPortalSettings[] = [];
   private clientDashboardGraphs: ClientDashboardGraphConfig[] = [];
   private clientTaskActivities: ClientTaskActivity[] = [];
+  private trackerCategories: TrackerCategory[] = [...DEFAULT_TRACKER_CATEGORIES];
+  private trackerItems: TrackerItem[] = [...DEFAULT_TRACKER_ITEMS];
+  private taskBillingPayloads: TaskBillingPayload[] = [];
+  private receipts: Receipt[] = [];
+  private clientAdvanceLedger: ClientAdvanceLedgerEntry[] = [];
+  private bulkInvoiceTemplates: BulkInvoiceTemplate[] = [];
   private currentUser: Employee = DEFAULT_SYSTEM_ADMIN;
   private authenticated: boolean = false;
   private listeners: Set<() => void> = new Set();
@@ -361,13 +479,38 @@ class PMSDataStore {
           if (Array.isArray(parsed)) {
             this.vaultCategories = parsed.filter(
               (c: any) => !["vcat-tax", "vcat-mca", "vcat-bank", "vcat-pay", "vcat-gov", "vcat-cloud", "vcat-other"].includes(c.id) &&
-                          !["taxation", "corporate / mca", "banking & finance", "payroll & labour", "government & dgft", "cloud & software", "other"].includes(String(c.name || "").toLowerCase())
+                !["taxation", "corporate / mca", "banking & finance", "payroll & labour", "government & dgft", "cloud & software", "other"].includes(String(c.name || "").toLowerCase())
             );
           }
         }
         const savedGeo = this.loadOfficeGeoConfigFromStorage();
         if (savedGeo) {
           this.officeGeoConfig = savedGeo;
+        }
+        const savedTrackers = this.loadTrackersFromStorage();
+        if (savedTrackers) {
+          if (savedTrackers.categories && savedTrackers.categories.length > 0) {
+            this.trackerCategories = savedTrackers.categories;
+          }
+          if (savedTrackers.items) {
+            this.trackerItems = savedTrackers.items;
+          }
+        }
+        const savedBillings = this.loadTaskBillingPayloadsFromStorage();
+        if (savedBillings) {
+          this.taskBillingPayloads = savedBillings;
+        }
+        const savedReceipts = this.loadReceiptsFromStorage();
+        if (savedReceipts) {
+          this.receipts = savedReceipts;
+        }
+        const savedAdvanceLedger = this.loadClientAdvanceLedgerFromStorage();
+        if (savedAdvanceLedger) {
+          this.clientAdvanceLedger = savedAdvanceLedger;
+        }
+        const savedBulkTemplates = this.loadBulkInvoiceTemplatesFromStorage();
+        if (savedBulkTemplates) {
+          this.bulkInvoiceTemplates = savedBulkTemplates;
         }
       } catch {
         // ignore storage access errors
@@ -435,6 +578,11 @@ class PMSDataStore {
         dashboardGraphs,
         clientActivities,
         officeGeo,
+        trackerData,
+        taskBillings,
+        dbReceipts,
+        dbAdvanceLedger,
+        dbBulkTemplates,
       ] = await Promise.all([
         fetchClientsFromDb().catch((e) => { console.warn("Direct Supabase fetch clients failed:", e); return null; }),
         fetchServicesFromDb().catch((e) => { console.warn("Direct Supabase fetch services failed:", e); return null; }),
@@ -464,6 +612,11 @@ class PMSDataStore {
         fetchClientDashboardGraphsFromDb().catch((e) => { console.warn("Direct Supabase fetch client_dashboard_graphs failed:", e); return null; }),
         fetchClientTaskActivitiesFromDb().catch((e) => { console.warn("Direct Supabase fetch client_task_activity failed:", e); return null; }),
         fetchOfficeGeoConfigFromDb().catch((e) => { console.warn("Direct Supabase fetch office_geo_configs failed:", e); return null; }),
+        fetchTrackerDataFromDb().catch((e) => { console.warn("Direct Supabase fetch tracker_data failed:", e); return null; }),
+        fetchTaskBillingPayloadsFromDb().catch((e) => { console.warn("Direct Supabase fetch task_billing_payloads failed:", e); return null; }),
+        fetchReceiptsFromDb().catch((e) => { console.warn("Direct Supabase fetch receipts failed:", e); return null; }),
+        fetchClientAdvanceLedgerFromDb().catch((e) => { console.warn("Direct Supabase fetch client_advance_ledger failed:", e); return null; }),
+        fetchBulkInvoiceTemplatesFromDb().catch((e) => { console.warn("Direct Supabase fetch bulk_invoice_templates failed:", e); return null; }),
       ]);
 
       // Direct assignment from Supabase PostgreSQL — authoritative cloud state
@@ -522,6 +675,42 @@ class PMSDataStore {
       if (officeGeo !== null) {
         this.officeGeoConfig = officeGeo;
         this.saveOfficeGeoConfigToStorage();
+      }
+      if (trackerData !== null) {
+        if (trackerData.categories && trackerData.categories.length > 0) {
+          this.trackerCategories = trackerData.categories;
+        }
+        if (trackerData.items) {
+          this.trackerItems = trackerData.items;
+        }
+        this.saveTrackersToStorage();
+      }
+      if (taskBillings !== null) {
+        this.taskBillingPayloads = taskBillings;
+        this.saveTaskBillingPayloadsToStorage();
+        // Sync billing payloads onto tasks
+        for (const bp of taskBillings) {
+          const tIdx = this.tasks.findIndex((t) => t.id === bp.task_id);
+          if (tIdx !== -1) {
+            this.tasks[tIdx].billing_payload = bp;
+            if (bp.is_billable) {
+              this.tasks[tIdx].is_billable = true;
+              this.tasks[tIdx].billing_amount = bp.service_subtotal;
+            }
+          }
+        }
+      }
+      if (dbReceipts !== null) {
+        this.receipts = dbReceipts;
+        this.saveReceiptsToStorage();
+      }
+      if (dbAdvanceLedger !== null) {
+        this.clientAdvanceLedger = dbAdvanceLedger;
+        this.saveClientAdvanceLedgerToStorage();
+      }
+      if (dbBulkTemplates !== null) {
+        this.bulkInvoiceTemplates = dbBulkTemplates;
+        this.saveBulkInvoiceTemplatesToStorage();
       }
 
       this.isStoreLoaded = true;
@@ -716,7 +905,7 @@ class PMSDataStore {
     const completedTasks = this.tasks.filter(t => !t.parent_task_id && t.status === "Completed").length;
     const totalEmployees = this.employees.length;
     const pendingPaymentsCount = this.invoices.filter(i => i.status === "Partially Paid" || i.status === "Overdue" || i.status === "Finalized").length;
-    
+
     const totalRevenueInvoiced = this.invoices
       .filter(i => i.status !== "Cancelled" && i.status !== "Draft")
       .reduce((sum, inv) => sum + inv.grand_total, 0);
@@ -1101,12 +1290,12 @@ class PMSDataStore {
       engagement.billing_frequency === "Monthly"
         ? 30
         : engagement.billing_frequency === "Quarterly"
-        ? 90
-        : engagement.billing_frequency === "Half-yearly"
-        ? 180
-        : engagement.billing_frequency === "Annually"
-        ? 365
-        : 15;
+          ? 90
+          : engagement.billing_frequency === "Half-yearly"
+            ? 180
+            : engagement.billing_frequency === "Annually"
+              ? 365
+              : 15;
     const computedDueDate =
       engagement.end_date ||
       this.addDaysIso(startDate, Math.max(offsetDays, maxTemplateEndOffset));
@@ -1914,9 +2103,9 @@ class PMSDataStore {
         const nick = c.nick_name?.trim().toLowerCase();
         const code = c.client_code?.trim().toLowerCase();
         return (cName && (cName === targetName || cName.includes(targetName) || targetName.includes(cName))) ||
-               (lName && (lName === targetName || lName.includes(targetName) || targetName.includes(lName))) ||
-               (nick && (nick === targetName || nick.includes(targetName) || targetName.includes(nick))) ||
-               (code && code === targetName);
+          (lName && (lName === targetName || lName.includes(targetName) || targetName.includes(lName))) ||
+          (nick && (nick === targetName || nick.includes(targetName) || targetName.includes(nick))) ||
+          (code && code === targetName);
       });
       if (resolvedClient) {
         resolvedClientId = resolvedClient.id;
@@ -1935,9 +2124,9 @@ class PMSDataStore {
           const nick = c.nick_name?.trim().toLowerCase();
           const code = c.client_code?.trim().toLowerCase();
           return (cName && (prefix === cName || prefix.includes(cName) || cName.includes(prefix))) ||
-                 (lName && (prefix === lName || prefix.includes(lName) || lName.includes(prefix))) ||
-                 (nick && (prefix === nick || prefix.includes(nick))) ||
-                 (code && prefix === code);
+            (lName && (prefix === lName || prefix.includes(lName) || lName.includes(prefix))) ||
+            (nick && (prefix === nick || prefix.includes(nick))) ||
+            (code && prefix === code);
         });
         if (resolvedClient) {
           resolvedClientId = resolvedClient.id;
@@ -1996,22 +2185,22 @@ class PMSDataStore {
     // Auto-clean orphaned pending amount in the background if database had an orphaned reservation
     if (task.pending_approval_amount !== undefined && task.pending_approval_amount !== actualPendingApproval) {
       task.pending_approval_amount = actualPendingApproval;
-      updateTaskInDb(task.id, { pending_approval_amount: actualPendingApproval }).catch(() => {});
+      updateTaskInDb(task.id, { pending_approval_amount: actualPendingApproval }).catch(() => { });
     }
 
     const is_billable = task.is_billable !== undefined && task.is_billable !== null
       ? Boolean(task.is_billable)
       : Boolean(
-          billing_amount > 0 ||
-          task.billing_status === "To Be Billed" ||
-          task.billing_status === "Partially Billed"
-        );
+        billing_amount > 0 ||
+        task.billing_status === "To Be Billed" ||
+        task.billing_status === "Partially Billed"
+      );
     const billing_status: TaskBillingStatus = task.billing_status || (
       billed_amount >= billing_amount && billing_amount > 0
         ? 'Billed'
         : billed_amount > 0
-        ? 'Partially Billed'
-        : 'To Be Billed'
+          ? 'Partially Billed'
+          : 'To Be Billed'
     );
 
     return {
@@ -2089,14 +2278,14 @@ class PMSDataStore {
     const finalAssignedEmployees = taskData.assigned_employees && taskData.assigned_employees.length > 0
       ? taskData.assigned_employees
       : (taskData.assigned_employee_id ? (() => {
-          const emp = this.employees.find((e) => e.id === taskData.assigned_employee_id);
-          return emp ? [{
-            id: emp.id,
-            full_name: emp.full_name,
-            designation: emp.designation_name || emp.employee_code,
-            email: emp.email,
-          }] : [];
-        })() : []);
+        const emp = this.employees.find((e) => e.id === taskData.assigned_employee_id);
+        return emp ? [{
+          id: emp.id,
+          full_name: emp.full_name,
+          designation: emp.designation_name || emp.employee_code,
+          email: emp.email,
+        }] : [];
+      })() : []);
 
     const finalAssignedEmployeeIds = taskData.assigned_employee_ids && taskData.assigned_employee_ids.length > 0
       ? taskData.assigned_employee_ids
@@ -2233,8 +2422,8 @@ class PMSDataStore {
     const completed_at = this.isCompletedStatus(nextStatus)
       ? current.completed_at || new Date().toISOString()
       : updates.status
-      ? undefined
-      : current.completed_at;
+        ? undefined
+        : current.completed_at;
 
     let resolvedClientId = updates.client_id ?? current.client_id;
     let resolvedClientName = updates.client_name ?? current.client_name;
@@ -2309,8 +2498,8 @@ class PMSDataStore {
       nextBilledAmount >= nextBillingAmount && nextBillingAmount > 0
         ? 'Billed'
         : nextBilledAmount > 0
-        ? 'Partially Billed'
-        : 'To Be Billed'
+          ? 'Partially Billed'
+          : 'To Be Billed'
     );
 
     const mergedUpdates: Partial<Task> = {
@@ -2755,7 +2944,7 @@ class PMSDataStore {
       }
     }
 
-    
+
 
     this.tasks = this.tasks.filter((t) => !removedIds.has(t.id));
     this.taskComments = this.taskComments.filter((c) => !removedIds.has(c.task_id));
@@ -2997,10 +3186,10 @@ class PMSDataStore {
         stages: m.stages.map((s) =>
           s.id === stageId
             ? {
-                ...s,
-                stage_name: updates.stage_name !== undefined ? updates.stage_name.trim() || s.stage_name : s.stage_name,
-                description: updates.description !== undefined ? updates.description.trim() || undefined : s.description,
-              }
+              ...s,
+              stage_name: updates.stage_name !== undefined ? updates.stage_name.trim() || s.stage_name : s.stage_name,
+              description: updates.description !== undefined ? updates.description.trim() || undefined : s.description,
+            }
             : s
         ),
       };
@@ -3606,7 +3795,7 @@ class PMSDataStore {
           paid_amount: inv.paid_amount,
           outstanding_balance: inv.outstanding_balance,
           status: inv.status,
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
 
@@ -3677,12 +3866,12 @@ class PMSDataStore {
           paid_amount: inv.paid_amount,
           outstanding_balance: inv.outstanding_balance,
           status: inv.status,
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
 
     this.payments.splice(idx, 1);
-    await deletePaymentFromDb(paymentId).catch(() => {});
+    await deletePaymentFromDb(paymentId).catch(() => { });
     this.addActivityLog(`Deleted payment receipt ${payment.payment_number}`, "payment", paymentId);
     this.persist();
     return true;
@@ -3780,11 +3969,11 @@ class PMSDataStore {
       : undefined;
     const targetClientKeys = targetClient
       ? [
-          targetClient.id?.toLowerCase(),
-          targetClient.client_code?.toLowerCase(),
-          targetClient.client_name?.trim().toLowerCase(),
-          targetClient.legal_name?.trim().toLowerCase(),
-        ].filter(Boolean) as string[]
+        targetClient.id?.toLowerCase(),
+        targetClient.client_code?.toLowerCase(),
+        targetClient.client_name?.trim().toLowerCase(),
+        targetClient.legal_name?.trim().toLowerCase(),
+      ].filter(Boolean) as string[]
       : (clientId ? [clientId.toLowerCase()] : []);
 
     return this.getTasks()
@@ -4491,7 +4680,7 @@ class PMSDataStore {
     for (const adv of unallocatedAdvances) {
       const liveInv = this.invoices.find((i) => i.id === generatedInvoice.id);
       if (liveInv && liveInv.outstanding_balance > 0) {
-        await this.allocatePaymentToInvoice(adv.id, liveInv.id).catch(() => {});
+        await this.allocatePaymentToInvoice(adv.id, liveInv.id).catch(() => { });
       }
     }
 
@@ -4895,7 +5084,7 @@ class PMSDataStore {
     delete doc.recovery_deadline;
     const binItem = this.universalRecycleBin.find(b => b.item_id === docId && b.item_type === "document");
     if (binItem) {
-      await deleteRecycleBinItemFromDb(binItem.id).catch(() => {});
+      await deleteRecycleBinItemFromDb(binItem.id).catch(() => { });
       this.universalRecycleBin = this.universalRecycleBin.filter(b => b.id !== binItem.id);
     }
     this.addActivityLog(
@@ -5018,7 +5207,7 @@ class PMSDataStore {
     await saveDocumentFoldersToDb(this.documentFolders);
     const binItem = this.universalRecycleBin.find(b => b.item_id === folderId && b.item_type === "folder");
     if (binItem) {
-      await deleteRecycleBinItemFromDb(binItem.id).catch(() => {});
+      await deleteRecycleBinItemFromDb(binItem.id).catch(() => { });
       this.universalRecycleBin = this.universalRecycleBin.filter(b => b.id !== binItem.id);
     }
     this.addActivityLog(
@@ -5220,7 +5409,7 @@ class PMSDataStore {
       }
       if (Array.isArray(taskData.subtasks)) {
         for (const st of taskData.subtasks) {
-          await insertTaskToDb(st).catch(() => {});
+          await insertTaskToDb(st).catch(() => { });
           if (!this.tasks.some((t) => t.id === st.id)) {
             this.tasks.push(st);
           }
@@ -5234,7 +5423,7 @@ class PMSDataStore {
       }
       if (Array.isArray(catData.tasks)) {
         for (const t of catData.tasks) {
-          await insertTaskToDb(t).catch(() => {});
+          await insertTaskToDb(t).catch(() => { });
           if (!this.tasks.some((existing) => existing.id === t.id)) {
             this.tasks.push(t);
           }
@@ -5252,7 +5441,7 @@ class PMSDataStore {
       }
       if (Array.isArray(subData.tasks)) {
         for (const t of subData.tasks) {
-          await insertTaskToDb(t).catch(() => {});
+          await insertTaskToDb(t).catch(() => { });
           if (!this.tasks.some((existing) => existing.id === t.id)) {
             this.tasks.push(t);
           }
@@ -5312,7 +5501,7 @@ class PMSDataStore {
     const user = currentUser || this.currentUser;
     const count = this.universalRecycleBin.length;
     for (const item of this.universalRecycleBin) {
-      void deleteRecycleBinItemFromDb(item.id).catch(() => {});
+      void deleteRecycleBinItemFromDb(item.id).catch(() => { });
     }
     this.universalRecycleBin = [];
     this.addActivityLog(
@@ -5332,13 +5521,13 @@ class PMSDataStore {
 
     // Permanently remove from Supabase DB tables
     if (item.item_type === "task") {
-      await deleteTaskFromDb(item.item_id).catch(() => {});
+      await deleteTaskFromDb(item.item_id).catch(() => { });
     } else if (item.item_type === "category") {
-      await deleteTaskCategoryFromDb(item.item_id).catch(() => {});
+      await deleteTaskCategoryFromDb(item.item_id).catch(() => { });
     } else if (item.item_type === "sub-category" || (item.item_type as string) === "sub_category") {
-      await deleteTaskSubCategoryFromDb(item.item_id).catch(() => {});
+      await deleteTaskSubCategoryFromDb(item.item_id).catch(() => { });
     } else if (item.item_type === "client") {
-      await deleteClientFromDb(item.item_id).catch(() => {});
+      await deleteClientFromDb(item.item_id).catch(() => { });
     }
 
     this.universalRecycleBin = this.universalRecycleBin.filter((i) => i.id !== binId);
@@ -5846,7 +6035,7 @@ class PMSDataStore {
     if (this.vaultAuditLogs.length > 500) {
       this.vaultAuditLogs = this.vaultAuditLogs.slice(0, 500);
     }
-    void insertVaultAuditLogToDb(entry).catch(() => {});
+    void insertVaultAuditLogToDb(entry).catch(() => { });
     this.persist();
   }
 
@@ -6034,6 +6223,1227 @@ class PMSDataStore {
       invoices: this.invoices,
       payments: this.payments,
     });
+  }
+
+  // --------------------------------------------------------------------------
+  // TRACKERS & REGISTERS ENGINE
+  // --------------------------------------------------------------------------
+  private loadTrackersFromStorage(): {
+    categories?: TrackerCategory[];
+    items?: TrackerItem[];
+  } | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_trackers_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && (Array.isArray(parsed.categories) || Array.isArray(parsed.items))) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore storage parsing error
+    }
+    return null;
+  }
+
+  private saveTrackersToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      const payload = {
+        categories: this.trackerCategories,
+        items: this.trackerItems,
+        updated_at: new Date().toISOString(),
+      };
+      window.localStorage.setItem("pms_trackers_v1", JSON.stringify(payload));
+    } catch {
+      // ignore storage error
+    }
+  }
+
+  getTrackerCategories(): TrackerCategory[] {
+    return [...this.trackerCategories].sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    );
+  }
+
+  getTrackerItems(categoryId?: string): TrackerItem[] {
+    const list = categoryId
+      ? this.trackerItems.filter((t) => t.category_id === categoryId)
+      : this.trackerItems;
+    return [...list].sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    );
+  }
+
+  async addTrackerCategory(data: {
+    name: string;
+    description?: string;
+    color?: string;
+    icon?: string;
+  }): Promise<TrackerCategory> {
+    const newCat: TrackerCategory = {
+      id: `tcat-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      name: data.name.trim(),
+      description: data.description?.trim() || "",
+      color: data.color || "#4F46E5",
+      icon: data.icon || "FileSpreadsheet",
+      sort_order: this.trackerCategories.length + 1,
+      created_at: new Date().toISOString(),
+    };
+    this.trackerCategories.push(newCat);
+    this.saveTrackersToStorage();
+    void saveTrackerDataToDb(this.trackerCategories, this.trackerItems);
+    this.addActivityLog(`Created tracker category "${newCat.name}"`, "tracker", newCat.id);
+    this.notify();
+    return newCat;
+  }
+
+  async updateTrackerCategory(
+    id: string,
+    updates: Partial<TrackerCategory>
+  ): Promise<boolean> {
+    const idx = this.trackerCategories.findIndex((c) => c.id === id);
+    if (idx === -1) return false;
+    this.trackerCategories[idx] = {
+      ...this.trackerCategories[idx],
+      ...updates,
+      updated_at: new Date().toISOString(),
+    };
+    this.saveTrackersToStorage();
+    void saveTrackerDataToDb(this.trackerCategories, this.trackerItems);
+    this.notify();
+    return true;
+  }
+
+  async deleteTrackerCategory(id: string): Promise<boolean> {
+    const cat = this.trackerCategories.find((c) => c.id === id);
+    if (!cat) return false;
+    this.trackerCategories = this.trackerCategories.filter((c) => c.id !== id);
+    this.trackerItems = this.trackerItems.filter((t) => t.category_id !== id);
+    this.saveTrackersToStorage();
+    void saveTrackerDataToDb(this.trackerCategories, this.trackerItems);
+    this.addActivityLog(`Deleted tracker category "${cat.name}" and its trackers`, "tracker", id);
+    this.notify();
+    return true;
+  }
+
+  async addTrackerItem(data: {
+    category_id: string;
+    name: string;
+    link: string;
+    description?: string;
+    icon_type?: "excel" | "sheets" | "drive" | "link" | "document";
+    tags?: string[];
+    color?: string;
+  }): Promise<TrackerItem> {
+    let cleanLink = data.link.trim();
+    if (cleanLink && !cleanLink.startsWith("http://") && !cleanLink.startsWith("https://")) {
+      cleanLink = `https://${cleanLink}`;
+    }
+
+    // Auto-detect icon type if not explicitly set
+    let detectedIcon: "excel" | "sheets" | "drive" | "link" | "document" = data.icon_type || "link";
+    if (!data.icon_type) {
+      const lower = cleanLink.toLowerCase();
+      if (lower.includes("docs.google.com/spreadsheets") || lower.includes("sheets.google.com") || lower.includes("google.com/spreadsheets")) {
+        detectedIcon = "sheets";
+      } else if (lower.includes("excel") || lower.includes("1drv.ms") || lower.includes("sharepoint") || lower.includes("office.com")) {
+        detectedIcon = "excel";
+      } else if (lower.includes("drive.google.com")) {
+        detectedIcon = "drive";
+      }
+    }
+
+    const newItem: TrackerItem = {
+      id: `trk-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      category_id: data.category_id,
+      name: data.name.trim(),
+      link: cleanLink,
+      description: data.description?.trim() || "",
+      icon_type: detectedIcon,
+      tags: data.tags || [],
+      color: data.color,
+      sort_order: this.trackerItems.filter((t) => t.category_id === data.category_id).length + 1,
+      click_count: 0,
+      created_at: new Date().toISOString(),
+    };
+
+    this.trackerItems.push(newItem);
+    this.saveTrackersToStorage();
+    void saveTrackerDataToDb(this.trackerCategories, this.trackerItems);
+    this.addActivityLog(`Added tracker "${newItem.name}"`, "tracker", newItem.id);
+    this.notify();
+    return newItem;
+  }
+
+  async updateTrackerItem(id: string, updates: Partial<TrackerItem>): Promise<boolean> {
+    const idx = this.trackerItems.findIndex((t) => t.id === id);
+    if (idx === -1) return false;
+
+    if (updates.link) {
+      let cleanLink = updates.link.trim();
+      if (cleanLink && !cleanLink.startsWith("http://") && !cleanLink.startsWith("https://")) {
+        cleanLink = `https://${cleanLink}`;
+      }
+      updates.link = cleanLink;
+
+      if (!updates.icon_type) {
+        const lower = cleanLink.toLowerCase();
+        if (lower.includes("docs.google.com/spreadsheets") || lower.includes("sheets.google.com")) {
+          updates.icon_type = "sheets";
+        } else if (lower.includes("excel") || lower.includes("1drv.ms") || lower.includes("sharepoint") || lower.includes("office.com")) {
+          updates.icon_type = "excel";
+        } else if (lower.includes("drive.google.com")) {
+          updates.icon_type = "drive";
+        }
+      }
+    }
+
+    this.trackerItems[idx] = {
+      ...this.trackerItems[idx],
+      ...updates,
+      updated_at: new Date().toISOString(),
+    };
+
+    this.saveTrackersToStorage();
+    void saveTrackerDataToDb(this.trackerCategories, this.trackerItems);
+    this.notify();
+    return true;
+  }
+
+  async deleteTrackerItem(id: string): Promise<boolean> {
+    const trk = this.trackerItems.find((t) => t.id === id);
+    if (!trk) return false;
+    this.trackerItems = this.trackerItems.filter((t) => t.id !== id);
+    this.saveTrackersToStorage();
+    void saveTrackerDataToDb(this.trackerCategories, this.trackerItems);
+    this.addActivityLog(`Deleted tracker "${trk.name}"`, "tracker", id);
+    this.notify();
+    return true;
+  }
+
+  incrementTrackerClick(id: string): void {
+    const item = this.trackerItems.find((t) => t.id === id);
+    if (item) {
+      item.click_count = (item.click_count || 0) + 1;
+      this.saveTrackersToStorage();
+      void saveTrackerDataToDb(this.trackerCategories, this.trackerItems);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // FINANCE & BILLING RESTRUCTURE STORAGE HELPERS
+  // --------------------------------------------------------------------------
+  private loadTaskBillingPayloadsFromStorage(): TaskBillingPayload[] | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_task_billing_payloads_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveTaskBillingPayloadsToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(
+        "pms_task_billing_payloads_v1",
+        JSON.stringify(this.taskBillingPayloads)
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  private loadReceiptsFromStorage(): Receipt[] | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_receipts_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveReceiptsToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem("pms_receipts_v1", JSON.stringify(this.receipts));
+    } catch {
+      // ignore
+    }
+  }
+
+  private loadClientAdvanceLedgerFromStorage(): ClientAdvanceLedgerEntry[] | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_client_advance_ledger_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveClientAdvanceLedgerToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(
+        "pms_client_advance_ledger_v1",
+        JSON.stringify(this.clientAdvanceLedger)
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  private loadBulkInvoiceTemplatesFromStorage(): BulkInvoiceTemplate[] | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_bulk_invoice_templates_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveBulkInvoiceTemplatesToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(
+        "pms_bulk_invoice_templates_v1",
+        JSON.stringify(this.bulkInvoiceTemplates)
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // CLIENT ADVANCE BALANCE & LEDGER
+  // --------------------------------------------------------------------------
+  getClientAdvanceBalance(clientId: string): number {
+    const entries = this.clientAdvanceLedger.filter((e) => e.client_id === clientId);
+    let balance = 0;
+    for (const e of entries) {
+      if (e.entry_type === "RECEIPT_ADVANCE") {
+        balance += Number(e.amount) || 0;
+      } else if (
+        e.entry_type === "INVOICE_ADJUSTMENT" ||
+        e.entry_type === "SET_OFF_ALLOCATION" ||
+        e.entry_type === "REFUND"
+      ) {
+        balance -= Number(e.amount) || 0;
+      }
+    }
+    return Math.max(0, Math.round(balance * 100) / 100);
+  }
+
+  getClientAdvanceLedger(clientId?: string): ClientAdvanceLedgerEntry[] {
+    const list = clientId
+      ? this.clientAdvanceLedger.filter((e) => e.client_id === clientId)
+      : this.clientAdvanceLedger;
+    return [...list].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // TASK BILLING OVERVIEW
+  // --------------------------------------------------------------------------
+  getTaskBillingPayload(taskId: string): TaskBillingPayload | undefined {
+    return this.taskBillingPayloads.find((p) => p.task_id === taskId);
+  }
+
+  async saveTaskBillingPayload(payload: TaskBillingPayload): Promise<void> {
+    const idx = this.taskBillingPayloads.findIndex((p) => p.task_id === payload.task_id);
+    const updatedPayload = {
+      ...payload,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (idx !== -1) {
+      this.taskBillingPayloads[idx] = updatedPayload;
+    } else {
+      this.taskBillingPayloads.push(updatedPayload);
+    }
+
+    // Attach to the corresponding task in memory
+    const tIdx = this.tasks.findIndex((t) => t.id === payload.task_id);
+    if (tIdx !== -1) {
+      this.tasks[tIdx].billing_payload = updatedPayload;
+      if (updatedPayload.is_billable) {
+        this.tasks[tIdx].is_billable = true;
+        this.tasks[tIdx].billing_amount = updatedPayload.service_subtotal;
+        this.tasks[tIdx].remaining_amount = updatedPayload.final_payable_amount;
+        if (updatedPayload.status === "saved_billing") {
+          this.tasks[tIdx].billing_status = "To Be Billed";
+        }
+      } else {
+        this.tasks[tIdx].is_billable = false;
+        this.tasks[tIdx].billing_amount = 0;
+      }
+    }
+
+    // Advance adjustment accounting if status is 'saved_billing' and has advance deduction
+    if (payload.status === "saved_billing" && payload.advance_adjustment > 0) {
+      const currentAdv = this.getClientAdvanceBalance(payload.client_id);
+      if (payload.advance_adjustment > currentAdv) {
+        console.warn(`Advance adjustment ₹${payload.advance_adjustment} exceeds available balance ₹${currentAdv}`);
+      }
+    }
+
+    this.saveTaskBillingPayloadsToStorage();
+    void saveTaskBillingPayloadToDb(updatedPayload);
+    this.addActivityLog(
+      `Saved ${payload.status === "draft" ? "draft" : "finalized"} billing overview for task "${payload.task_title || payload.task_id}" (₹${payload.final_payable_amount.toLocaleString("en-IN")})`,
+      "task",
+      payload.task_id
+    );
+    this.notify();
+  }
+
+  getEligibleCompletedTaskBillings(): { task: Task; billing: TaskBillingPayload }[] {
+    const results: { task: Task; billing: TaskBillingPayload }[] = [];
+
+    for (const t of this.tasks) {
+      const isCompleted = this.isCompletedStatus(t.status);
+      const billing = t.billing_payload || this.taskBillingPayloads.find((b) => b.task_id === t.id);
+
+      if (isCompleted && billing && billing.status === "saved_billing") {
+        results.push({ task: t, billing });
+      }
+    }
+
+    return results;
+  }
+
+  async submitTaskBillingForApproval(taskId: string, actorName?: string): Promise<InvoiceRequest> {
+    const task = this.tasks.find((t) => t.id === taskId);
+    if (!task) throw new Error("Task not found.");
+    const billing = task.billing_payload || this.taskBillingPayloads.find((b) => b.task_id === taskId);
+    if (!billing) throw new Error("Task has no saved billing overview.");
+    if (!task.client_id) throw new Error("Task must be linked to a client.");
+
+    const client = this.getClientById(task.client_id);
+    const actor = actorName || this.currentUser?.full_name || "Accountant";
+
+    // Deduct advance balance if applicable
+    if (billing.advance_adjustment > 0) {
+      const availableAdv = this.getClientAdvanceBalance(task.client_id);
+      const advToDeduct = Math.min(billing.advance_adjustment, availableAdv);
+      if (advToDeduct > 0) {
+        const newBal = Math.max(0, availableAdv - advToDeduct);
+        const ledgerEntry: ClientAdvanceLedgerEntry = {
+          id: ensureUuid(),
+          client_id: task.client_id,
+          entry_type: "INVOICE_ADJUSTMENT",
+          amount: advToDeduct,
+          balance_after: newBal,
+          reference_id: taskId,
+          reference_type: "task_billing",
+          notes: `Advance adjustment for task ${task.title || taskId}`,
+          created_at: new Date().toISOString(),
+          created_by_name: actor,
+        };
+        this.clientAdvanceLedger.unshift(ledgerEntry);
+        this.saveClientAdvanceLedgerToStorage();
+        void saveClientAdvanceLedgerEntryToDb(ledgerEntry);
+      }
+    }
+
+    // Build line items from fee items and reimbursements
+    const requestItems: any[] = [];
+
+    // Service fee items
+    for (const fee of billing.fee_items) {
+      const gstRate = fee.tax_rate ?? billing.gst_rate ?? 18;
+      const isInterstate = Boolean(
+        client?.addresses?.[0]?.state &&
+        client.addresses[0].state.toLowerCase() !== "tamil nadu"
+      );
+      const totalGst = (fee.amount * gstRate) / 100;
+      const cgst = isInterstate ? 0 : totalGst / 2;
+      const sgst = isInterstate ? 0 : totalGst / 2;
+      const igst = isInterstate ? totalGst : 0;
+
+      requestItems.push({
+        id: ensureUuid(),
+        task_id: taskId,
+        task_code: task.task_code,
+        task_title: task.title,
+        description: fee.title + (fee.description ? ` - ${fee.description}` : ""),
+        sac_code: "998311",
+        billable_task_total: fee.amount,
+        billable_task_remaining: 0,
+        amount: fee.amount,
+        gst_rate: gstRate,
+        cgst_amount: cgst,
+        sgst_amount: sgst,
+        igst_amount: igst,
+        total_amount: fee.amount + totalGst,
+      });
+    }
+
+    // Reimbursements
+    for (const r of billing.reimbursements) {
+      const isTaxable = r.type === "taxable";
+      const gstRate = isTaxable ? (r.tax_rate ?? billing.gst_rate ?? 18) : 0;
+      const isInterstate = Boolean(
+        client?.addresses?.[0]?.state &&
+        client.addresses[0].state.toLowerCase() !== "tamil nadu"
+      );
+      const totalGst = (r.amount * gstRate) / 100;
+      const cgst = isInterstate ? 0 : totalGst / 2;
+      const sgst = isInterstate ? 0 : totalGst / 2;
+      const igst = isInterstate ? totalGst : 0;
+
+      requestItems.push({
+        id: ensureUuid(),
+        task_id: taskId,
+        task_code: task.task_code,
+        task_title: task.title,
+        description: `[Reimbursement - ${isTaxable ? "Taxable" : "Pure Agent"}] ${r.title}${r.description ? ` (${r.description})` : ""}`,
+        sac_code: "998311",
+        billable_task_total: r.amount,
+        billable_task_remaining: 0,
+        amount: r.amount,
+        gst_rate: gstRate,
+        cgst_amount: cgst,
+        sgst_amount: sgst,
+        igst_amount: igst,
+        total_amount: r.amount + totalGst,
+      });
+    }
+
+    // Fallback if no items were added
+    if (requestItems.length === 0) {
+      requestItems.push({
+        id: ensureUuid(),
+        task_id: taskId,
+        task_code: task.task_code,
+        task_title: task.title,
+        description: task.billing_description || task.title,
+        sac_code: "998311",
+        billable_task_total: billing.service_subtotal || task.billing_amount || 5000,
+        billable_task_remaining: 0,
+        amount: billing.taxable_amount || billing.service_subtotal || 5000,
+        gst_rate: billing.gst_rate || 18,
+        cgst_amount: billing.cgst_amount,
+        sgst_amount: billing.sgst_amount,
+        igst_amount: billing.igst_amount,
+        total_amount: billing.final_payable_amount,
+      });
+    }
+
+    // Create the invoice request
+    const requestNumber = `REQ-${Date.now().toString().slice(-6)}`;
+    const newRequest: InvoiceRequest = {
+      id: ensureUuid(),
+      request_number: requestNumber,
+      request_type: "single",
+      client_id: task.client_id,
+      client_name: client?.client_name || task.client_name || "Client",
+      client_legal_name: client?.legal_name || client?.client_name || task.client_name,
+      client_gstin: client?.registration?.gstin,
+      client_address: client?.addresses?.[0]?.street_address || "Chennai, Tamil Nadu",
+      requested_by: this.currentUser?.id,
+      requested_by_name: actor,
+      subtotal: billing.service_subtotal,
+      gst_rate: billing.gst_rate,
+      cgst_amount: billing.cgst_amount,
+      sgst_amount: billing.sgst_amount,
+      igst_amount: billing.igst_amount,
+      total_gst: billing.total_gst,
+      grand_total: billing.final_payable_amount,
+      place_of_supply: client?.addresses?.[0]?.state || "Tamil Nadu",
+      is_interstate: Boolean(
+        client?.addresses?.[0]?.state &&
+        client.addresses[0].state.toLowerCase() !== "tamil nadu"
+      ),
+      notes: `Generated from Task ${task.task_code} (${task.title}). Advance adjusted: ₹${billing.advance_adjustment}`,
+      terms_conditions: "Payment due within 15 days of invoice date.",
+      status: "Pending Approval",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      items: requestItems,
+    };
+
+    // Mark billing status as invoiced / under approval
+    billing.status = "invoiced";
+    this.saveTaskBillingPayload(billing);
+
+    this.invoiceRequests.unshift(newRequest);
+    this.persist();
+    void insertInvoiceRequestToDb(newRequest);
+
+    const logEntry: InvoiceApprovalLog = {
+      id: ensureUuid(),
+      invoice_request_id: newRequest.id,
+      action: "SUBMITTED",
+      actor_id: this.currentUser?.id,
+      actor_name: actor,
+      notes: `Single Invoice draft submitted for Task ${task.title}`,
+      created_at: new Date().toISOString(),
+    };
+    this.approvalLogs.unshift(logEntry);
+    this.persist();
+    void insertApprovalLogToDb(logEntry);
+
+    this.notify();
+    return newRequest;
+  }
+
+  // --------------------------------------------------------------------------
+  // RECEIPT & BANK RECONCILIATION ENGINE
+  // --------------------------------------------------------------------------
+  getReceipts(clientId?: string): Receipt[] {
+    const list = clientId
+      ? this.receipts.filter((r) => r.client_id === clientId)
+      : this.receipts;
+    return [...list].sort(
+      (a, b) => new Date(b.transaction_date).getTime() - new Date(a.transaction_date).getTime()
+    );
+  }
+
+  async recordReceipt(data: {
+    client_id: string;
+    transaction_description: string;
+    bank_reference: string;
+    transaction_date?: string;
+    payment_mode?: PaymentMode;
+    amount: number;
+    receipt_type: ReceiptType;
+    allocations?: {
+      invoice_id?: string;
+      invoice_number?: string;
+      task_id?: string;
+      task_code?: string;
+      task_title?: string;
+      bill_status?: 'saved_billing' | 'draft';
+      allocated_amount: number;
+    }[];
+  }): Promise<Receipt> {
+    if (!data.client_id) throw new Error("Client selection is required.");
+    if (!data.amount || data.amount <= 0) throw new Error("Receipt amount must be greater than zero.");
+    if (!data.transaction_description?.trim()) throw new Error("Transaction description is required.");
+    if (!data.bank_reference?.trim()) throw new Error("Bank reference / transaction ID is required.");
+
+    const client = this.getClientById(data.client_id);
+    const clientName = client?.client_name || "Client";
+    const receiptNum = `RCP-${new Date().getFullYear()}-${Date.now().toString().slice(-5)}`;
+    const txDate = data.transaction_date || new Date().toISOString().slice(0, 10);
+    const actor = this.currentUser?.full_name || "Accounts Executive";
+
+    let allocatedAmount = 0;
+    const finalAllocations: ReceiptAllocation[] = [];
+
+    // 1. SET-OFF CLAIM ALLOCATIONS (Saved Bill Tasks or Invoices)
+    if (data.receipt_type === "Set-off Claim" && data.allocations && data.allocations.length > 0) {
+      for (const item of data.allocations) {
+        if (item.allocated_amount <= 0) continue;
+
+        // Allocate against saved bill task
+        if (item.task_id) {
+          const task = this.tasks.find((t) => t.id === item.task_id);
+          const bp = task?.billing_payload || this.getTaskBillingPayload(item.task_id);
+          const taskPayable = bp?.final_payable_amount ?? (task?.billing_amount || 0);
+          const curPaid = task?.paid_amount || 0;
+          const taskRemaining = Math.max(0, taskPayable - curPaid);
+          const alloc = Math.min(item.allocated_amount, taskRemaining > 0 ? taskRemaining : item.allocated_amount);
+          allocatedAmount += alloc;
+
+          finalAllocations.push({
+            id: ensureUuid(),
+            receipt_id: "", // filled after receipt creation
+            task_id: task?.id || item.task_id,
+            task_code: task?.task_code || item.task_code || "TASK",
+            task_title: task?.title || item.task_title || "Deliverable",
+            bill_status: "saved_billing",
+            allocated_amount: alloc,
+            allocated_at: new Date().toISOString(),
+          });
+
+          if (task) {
+            task.paid_amount = (task.paid_amount || 0) + alloc;
+            task.remaining_amount = Math.max(0, (task.billing_amount || taskPayable) - task.paid_amount);
+            if (task.remaining_amount <= 0.01) {
+              task.billing_status = "Billed";
+            }
+          }
+        } else if (item.invoice_id) {
+          // Fallback to direct invoice allocation
+          const inv = this.invoices.find((i) => i.id === item.invoice_id);
+          if (!inv) continue;
+
+          const maxAvailable = inv.outstanding_balance ?? inv.grand_total;
+          const alloc = Math.min(item.allocated_amount, maxAvailable);
+          allocatedAmount += alloc;
+
+          finalAllocations.push({
+            id: ensureUuid(),
+            receipt_id: "",
+            invoice_id: inv.id,
+            invoice_number: inv.invoice_number,
+            allocated_amount: alloc,
+            allocated_at: new Date().toISOString(),
+          });
+
+          // Automatically update invoice payment status and outstanding
+          const newPaid = (inv.paid_amount || 0) + alloc;
+          const netTotal = inv.net_payable ?? inv.grand_total;
+          const newOutstanding = Math.max(0, netTotal - newPaid);
+          inv.paid_amount = newPaid;
+          inv.outstanding_balance = newOutstanding;
+          inv.status = newOutstanding <= 0.01 ? "Paid" : "Partially Paid";
+          inv.updated_at = new Date().toISOString();
+          void updateInvoiceInDb(inv.id, {
+            paid_amount: newPaid,
+            outstanding_balance: newOutstanding,
+            status: inv.status,
+          });
+        }
+      }
+    }
+
+    // 2. ADVANCE ALLOCATIONS (Draft Bill Tasks)
+    if (data.receipt_type === "Advance" && data.allocations && data.allocations.length > 0) {
+      for (const item of data.allocations) {
+        if (item.allocated_amount <= 0) continue;
+        const alloc = item.allocated_amount;
+        allocatedAmount += alloc;
+
+        const task = item.task_id ? this.tasks.find((t) => t.id === item.task_id) : undefined;
+
+        finalAllocations.push({
+          id: ensureUuid(),
+          receipt_id: "",
+          task_id: task?.id || item.task_id,
+          task_code: task?.task_code || item.task_code || "TASK",
+          task_title: task?.title || item.task_title || "Draft Deliverable",
+          bill_status: "draft",
+          allocated_amount: alloc,
+          allocated_at: new Date().toISOString(),
+        });
+
+        // Link advance to draft task billing payload
+        if (task) {
+          const baseAmt = task.billing_amount || 0;
+          const bp: TaskBillingPayload = task.billing_payload || this.getTaskBillingPayload(task.id) || {
+            id: ensureUuid(),
+            task_id: task.id,
+            task_title: task.title,
+            task_code: task.task_code,
+            client_id: data.client_id,
+            client_name: clientName,
+            is_billable: true,
+            fee_items: [
+              {
+                id: ensureUuid(),
+                title: task.title || "Professional Services",
+                description: task.title || "Professional Services",
+                amount: baseAmt,
+                tax_rate: 18,
+              },
+            ],
+            advance_adjustment: 0,
+            reimbursements: [],
+            service_subtotal: baseAmt,
+            taxable_reimbursement_subtotal: 0,
+            non_taxable_reimbursement_subtotal: 0,
+            taxable_amount: baseAmt,
+            gst_rate: 18,
+            cgst_amount: baseAmt * 0.09,
+            sgst_amount: baseAmt * 0.09,
+            igst_amount: 0,
+            total_gst: baseAmt * 0.18,
+            final_payable_amount: baseAmt * 1.18,
+            status: "draft",
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+
+          bp.advance_adjustment = (bp.advance_adjustment || 0) + alloc;
+          const totalBeforeAdvance = (bp.taxable_amount || bp.service_subtotal || 0) + (bp.total_gst || 0);
+          bp.final_payable_amount = Math.max(0, totalBeforeAdvance - bp.advance_adjustment);
+          task.billing_payload = bp;
+          await this.saveTaskBillingPayload(bp);
+        }
+      }
+    }
+
+    if (allocatedAmount > data.amount) {
+      throw new Error(`Total allocated amount (₹${allocatedAmount}) cannot exceed receipt amount (₹${data.amount}).`);
+    }
+
+    const unallocatedAmount = Math.max(0, data.amount - allocatedAmount);
+
+    const receiptId = ensureUuid();
+    finalAllocations.forEach((a) => (a.receipt_id = receiptId));
+
+    const newReceipt: Receipt = {
+      id: receiptId,
+      receipt_number: receiptNum,
+      client_id: data.client_id,
+      client_name: clientName,
+      client_legal_name: client?.legal_name,
+      transaction_date: txDate,
+      transaction_description: data.transaction_description.trim(),
+      bank_reference: data.bank_reference.trim(),
+      payment_mode: data.payment_mode || "Bank Transfer",
+      amount: data.amount,
+      receipt_type: data.receipt_type,
+      allocated_amount: allocatedAmount,
+      unallocated_amount: unallocatedAmount,
+      status: "Active",
+      allocations: finalAllocations,
+      created_by_name: actor,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    this.receipts.unshift(newReceipt);
+    this.saveReceiptsToStorage();
+    this.persist();
+    void saveReceiptToDb(newReceipt);
+
+    // If type is Advance OR there is unallocated amount, add to client's advance ledger
+    const advanceAmountToAdd = data.receipt_type === "Advance" ? data.amount : unallocatedAmount;
+    if (advanceAmountToAdd > 0) {
+      const curBal = this.getClientAdvanceBalance(data.client_id);
+      const newBal = curBal + advanceAmountToAdd;
+
+      const linkedTasks = finalAllocations
+        .filter((a) => a.task_code || a.task_title)
+        .map((a) => `${a.task_code || "Task"} (₹${a.allocated_amount})`)
+        .join(", ");
+
+      const noteText = linkedTasks
+        ? `Advance receipt ${receiptNum} (${data.bank_reference}) linked to draft task(s): ${linkedTasks}`
+        : `Bank receipt ${receiptNum} (${data.bank_reference}) - ${data.transaction_description}`;
+
+      const ledgerEntry: ClientAdvanceLedgerEntry = {
+        id: ensureUuid(),
+        client_id: data.client_id,
+        entry_type: "RECEIPT_ADVANCE",
+        amount: advanceAmountToAdd,
+        balance_after: newBal,
+        reference_id: newReceipt.id,
+        reference_type: "receipt",
+        notes: noteText,
+        created_at: new Date().toISOString(),
+        created_by_name: actor,
+      };
+      this.clientAdvanceLedger.unshift(ledgerEntry);
+      this.saveClientAdvanceLedgerToStorage();
+      void saveClientAdvanceLedgerEntryToDb(ledgerEntry);
+    }
+
+    this.addActivityLog(
+      `Recorded bank receipt ${receiptNum} of ₹${data.amount.toLocaleString("en-IN")} (${data.receipt_type}) for client "${clientName}"`,
+      "payment",
+      newReceipt.id
+    );
+
+    this.notify();
+    return newReceipt;
+  }
+
+  // --------------------------------------------------------------------------
+  // BULK INVOICE ENGINE
+  // --------------------------------------------------------------------------
+  getBulkInvoiceTemplates(): BulkInvoiceTemplate[] {
+    return [...this.bulkInvoiceTemplates].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }
+
+  async createBulkInvoiceTemplate(data: {
+    title: string;
+    fee_items: TaskBillingFeeItem[];
+    reimbursements?: TaskBillingReimbursement[];
+    gst_rate: number;
+    notes?: string;
+  }): Promise<BulkInvoiceTemplate> {
+    const batchCode = `BLK-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`;
+    const template: BulkInvoiceTemplate = {
+      id: ensureUuid(),
+      batch_code: batchCode,
+      title: data.title.trim(),
+      fee_items: data.fee_items,
+      reimbursements: data.reimbursements || [],
+      gst_rate: data.gst_rate || 18,
+      notes: data.notes || "",
+      status: "Pending Approval",
+      created_at: new Date().toISOString(),
+      client_drafts: [],
+    };
+
+    this.bulkInvoiceTemplates.unshift(template);
+    this.saveBulkInvoiceTemplatesToStorage();
+    void saveBulkInvoiceTemplatesToDb(this.bulkInvoiceTemplates);
+    this.addActivityLog(`Created bulk invoice template "${template.title}" (${batchCode})`, "invoice", template.id);
+    this.notify();
+    return template;
+  }
+
+  async cloneBulkInvoiceToClients(templateId: string, clientIds: string[]): Promise<BulkInvoiceTemplate> {
+    const template = this.bulkInvoiceTemplates.find((t) => t.id === templateId);
+    if (!template) throw new Error("Bulk invoice template not found.");
+    if (!template.client_drafts) template.client_drafts = [];
+
+    for (const cId of clientIds) {
+      const client = this.getClientById(cId);
+      if (!client) continue;
+
+      // Deep clone fee items and reimbursements so editing one does not affect others
+      const clonedFees: TaskBillingFeeItem[] = template.fee_items.map((f) => ({
+        ...f,
+        id: ensureUuid(),
+      }));
+      const clonedReimbursements: TaskBillingReimbursement[] = (template.reimbursements || []).map((r) => ({
+        ...r,
+        id: ensureUuid(),
+      }));
+
+      const subtotal = clonedFees.reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
+      const taxableReimb = clonedReimbursements
+        .filter((r) => r.type === "taxable")
+        .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      const nonTaxableReimb = clonedReimbursements
+        .filter((r) => r.type === "non_taxable")
+        .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+
+      const taxableAmount = subtotal + taxableReimb;
+      const gstRate = template.gst_rate || 18;
+      const isInterstate = Boolean(
+        client.addresses?.[0]?.state &&
+        client.addresses[0].state.toLowerCase() !== "tamil nadu"
+      );
+      const totalGst = (taxableAmount * gstRate) / 100;
+      const cgst = isInterstate ? 0 : totalGst / 2;
+      const sgst = isInterstate ? 0 : totalGst / 2;
+      const igst = isInterstate ? totalGst : 0;
+      const grandTotal = taxableAmount + totalGst + nonTaxableReimb;
+
+      const draft: BulkInvoiceClientDraft = {
+        id: ensureUuid(),
+        batch_id: template.id,
+        client_id: client.id,
+        client_name: client.client_name,
+        client_legal_name: client.legal_name || client.client_name,
+        client_gstin: client.registration?.gstin,
+        client_address: client.addresses?.[0]?.street_address,
+        fee_items: clonedFees,
+        reimbursements: clonedReimbursements,
+        service_subtotal: subtotal,
+        taxable_reimbursement_subtotal: taxableReimb,
+        non_taxable_reimbursement_subtotal: nonTaxableReimb,
+        taxable_amount: taxableAmount,
+        gst_rate: gstRate,
+        cgst_amount: cgst,
+        sgst_amount: sgst,
+        igst_amount: igst,
+        total_gst: totalGst,
+        grand_total: grandTotal,
+        status: "Draft",
+        updated_at: new Date().toISOString(),
+      };
+
+      template.client_drafts.push(draft);
+    }
+
+    this.saveBulkInvoiceTemplatesToStorage();
+    void saveBulkInvoiceTemplatesToDb(this.bulkInvoiceTemplates);
+    this.addActivityLog(
+      `Cloned bulk invoice "${template.title}" to ${clientIds.length} client(s)`,
+      "invoice",
+      template.id
+    );
+    this.notify();
+    return template;
+  }
+
+  async updateBulkInvoiceClientDraft(
+    templateId: string,
+    draftId: string,
+    updates: Partial<BulkInvoiceClientDraft>
+  ): Promise<boolean> {
+    const template = this.bulkInvoiceTemplates.find((t) => t.id === templateId);
+    if (!template || !template.client_drafts) return false;
+
+    const dIdx = template.client_drafts.findIndex((d) => d.id === draftId);
+    if (dIdx === -1) return false;
+
+    const current = template.client_drafts[dIdx];
+    const fees = updates.fee_items || current.fee_items;
+    const reimbursements = updates.reimbursements || current.reimbursements;
+
+    const subtotal = fees.reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
+    const taxableReimb = reimbursements
+      .filter((r) => r.type === "taxable")
+      .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    const nonTaxableReimb = reimbursements
+      .filter((r) => r.type === "non_taxable")
+      .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+
+    const taxableAmount = subtotal + taxableReimb;
+    const gstRate = updates.gst_rate ?? current.gst_rate ?? 18;
+    const client = this.getClientById(current.client_id);
+    const isInterstate = Boolean(
+      client?.addresses?.[0]?.state &&
+      client.addresses[0].state.toLowerCase() !== "tamil nadu"
+    );
+    const totalGst = (taxableAmount * gstRate) / 100;
+    const cgst = isInterstate ? 0 : totalGst / 2;
+    const sgst = isInterstate ? 0 : totalGst / 2;
+    const igst = isInterstate ? totalGst : 0;
+    const grandTotal = taxableAmount + totalGst + nonTaxableReimb;
+
+    template.client_drafts[dIdx] = {
+      ...current,
+      ...updates,
+      fee_items: fees,
+      reimbursements,
+      service_subtotal: subtotal,
+      taxable_reimbursement_subtotal: taxableReimb,
+      non_taxable_reimbursement_subtotal: nonTaxableReimb,
+      taxable_amount: taxableAmount,
+      total_gst: totalGst,
+      cgst_amount: cgst,
+      sgst_amount: sgst,
+      igst_amount: igst,
+      grand_total: grandTotal,
+      updated_at: new Date().toISOString(),
+    };
+
+    this.saveBulkInvoiceTemplatesToStorage();
+    void saveBulkInvoiceTemplatesToDb(this.bulkInvoiceTemplates);
+    this.notify();
+    return true;
+  }
+
+  async submitBulkClientDraftsForApproval(
+    templateId: string,
+    draftIds: string[]
+  ): Promise<InvoiceRequest[]> {
+    const template = this.bulkInvoiceTemplates.find((t) => t.id === templateId);
+    if (!template || !template.client_drafts) throw new Error("Bulk template not found.");
+
+    const actor = this.currentUser?.full_name || "Finance Manager";
+    const generatedRequests: InvoiceRequest[] = [];
+
+    for (const draftId of draftIds) {
+      const draft = template.client_drafts.find((d) => d.id === draftId);
+      if (!draft || draft.status !== "Draft") continue;
+
+      const client = this.getClientById(draft.client_id);
+      const isInterstate = Boolean(
+        client?.addresses?.[0]?.state &&
+        client.addresses[0].state.toLowerCase() !== "tamil nadu"
+      );
+
+      const items: any[] = draft.fee_items.map((fee) => {
+        const gstRate = fee.tax_rate ?? draft.gst_rate ?? 18;
+        const totalGst = (fee.amount * gstRate) / 100;
+        return {
+          id: ensureUuid(),
+          description: fee.title + (fee.description ? ` - ${fee.description}` : ""),
+          sac_code: "998311",
+          billable_task_total: fee.amount,
+          billable_task_remaining: 0,
+          amount: fee.amount,
+          gst_rate: gstRate,
+          cgst_amount: isInterstate ? 0 : totalGst / 2,
+          sgst_amount: isInterstate ? 0 : totalGst / 2,
+          igst_amount: isInterstate ? totalGst : 0,
+          total_amount: fee.amount + totalGst,
+        };
+      });
+
+      for (const r of draft.reimbursements) {
+        const isTaxable = r.type === "taxable";
+        const gstRate = isTaxable ? (r.tax_rate ?? draft.gst_rate ?? 18) : 0;
+        const totalGst = (r.amount * gstRate) / 100;
+        items.push({
+          id: ensureUuid(),
+          description: `[Reimbursement - ${isTaxable ? "Taxable" : "Pure Agent"}] ${r.title}`,
+          sac_code: "998311",
+          billable_task_total: r.amount,
+          billable_task_remaining: 0,
+          amount: r.amount,
+          gst_rate: gstRate,
+          cgst_amount: isInterstate ? 0 : totalGst / 2,
+          sgst_amount: isInterstate ? 0 : totalGst / 2,
+          igst_amount: isInterstate ? totalGst : 0,
+          total_amount: r.amount + totalGst,
+        });
+      }
+
+      const requestNum = `REQ-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 5).toUpperCase()}`;
+      const req: InvoiceRequest = {
+        id: ensureUuid(),
+        request_number: requestNum,
+        request_type: "bulk",
+        bulk_batch_id: template.id,
+        client_id: draft.client_id,
+        client_name: draft.client_name,
+        client_legal_name: draft.client_legal_name,
+        client_gstin: draft.client_gstin,
+        client_address: draft.client_address || client?.addresses?.[0]?.street_address,
+        requested_by: this.currentUser?.id,
+        requested_by_name: actor,
+        subtotal: draft.service_subtotal,
+        gst_rate: draft.gst_rate,
+        cgst_amount: draft.cgst_amount,
+        sgst_amount: draft.sgst_amount,
+        igst_amount: draft.igst_amount,
+        total_gst: draft.total_gst,
+        grand_total: draft.grand_total,
+        place_of_supply: client?.addresses?.[0]?.state || "Tamil Nadu",
+        is_interstate: isInterstate,
+        notes: `Bulk Invoice batch ${template.batch_code} - ${template.title}`,
+        terms_conditions: "Payment due within 15 days of invoice date.",
+        status: "Pending Approval",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        items,
+      };
+
+      draft.status = "Pending Approval";
+      draft.invoice_request_id = req.id;
+
+      this.invoiceRequests.unshift(req);
+      void insertInvoiceRequestToDb(req);
+
+      const log: InvoiceApprovalLog = {
+        id: ensureUuid(),
+        invoice_request_id: req.id,
+        action: "SUBMITTED",
+        actor_id: this.currentUser?.id,
+        actor_name: actor,
+        notes: `Bulk invoice draft submitted under batch ${template.batch_code}`,
+        created_at: new Date().toISOString(),
+      };
+      this.approvalLogs.unshift(log);
+      void insertApprovalLogToDb(log);
+
+      generatedRequests.push(req);
+    }
+
+    this.saveBulkInvoiceTemplatesToStorage();
+    this.persist();
+    this.notify();
+    return generatedRequests;
+  }
+
+  // --------------------------------------------------------------------------
+  // ACCOUNTS RECEIVABLE ENGINE
+  // --------------------------------------------------------------------------
+  getAccountsReceivableMetrics(): AccountsReceivableMetrics {
+    const finalizedInvoices = this.invoices.filter((i) => i.status !== "Cancelled");
+    const totalInvoiced = finalizedInvoices.reduce(
+      (sum, i) => sum + (i.net_payable ?? i.grand_total),
+      0
+    );
+    const totalReceived = this.receipts
+      .filter((r) => r.status === "Active")
+      .reduce((sum, r) => sum + r.amount, 0);
+
+    const totalOutstanding = finalizedInvoices.reduce(
+      (sum, i) => sum + (i.outstanding_balance ?? (i.net_payable ?? i.grand_total)),
+      0
+    );
+
+    let totalClientAdvances = 0;
+    for (const c of this.clients) {
+      totalClientAdvances += this.getClientAdvanceBalance(c.id);
+    }
+
+    const partiallyPaidInvoices = finalizedInvoices.filter((i) => i.status === "Partially Paid");
+    const fullyPaidInvoices = finalizedInvoices.filter((i) => i.status === "Paid");
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const overdueInvoices = finalizedInvoices.filter(
+      (i) => (i.outstanding_balance || 0) > 0 && i.due_date && i.due_date < todayStr
+    );
+
+    return {
+      total_invoiced: totalInvoiced,
+      total_received: totalReceived,
+      total_outstanding: totalOutstanding,
+      total_client_advances: totalClientAdvances,
+      partially_paid_count: partiallyPaidInvoices.length,
+      partially_paid_amount: partiallyPaidInvoices.reduce(
+        (sum, i) => sum + (i.outstanding_balance || 0),
+        0
+      ),
+      fully_paid_count: fullyPaidInvoices.length,
+      fully_paid_amount: fullyPaidInvoices.reduce((sum, i) => sum + (i.paid_amount || 0), 0),
+      overdue_count: overdueInvoices.length,
+      overdue_amount: overdueInvoices.reduce((sum, i) => sum + (i.outstanding_balance || 0), 0),
+    };
+  }
+
+  getClientFinancialLedger(clientId: string): {
+    client: Client;
+    invoices: Invoice[];
+    receipts: Receipt[];
+    advanceBalance: number;
+    ledgerEntries: ClientAdvanceLedgerEntry[];
+    totalInvoiced: number;
+    totalReceived: number;
+    totalOutstanding: number;
+  } {
+    const client = this.getClientById(clientId);
+    if (!client) throw new Error("Client not found.");
+
+    const clientInvoices = this.invoices.filter(
+      (i) => i.client_id === clientId && i.status !== "Cancelled"
+    );
+    const clientReceipts = this.receipts.filter(
+      (r) => r.client_id === clientId && r.status === "Active"
+    );
+    const advanceBalance = this.getClientAdvanceBalance(clientId);
+    const ledgerEntries = this.getClientAdvanceLedger(clientId);
+
+    const totalInvoiced = clientInvoices.reduce(
+      (sum, i) => sum + (i.net_payable ?? i.grand_total),
+      0
+    );
+    const totalReceived = clientReceipts.reduce((sum, r) => sum + r.amount, 0);
+    const totalOutstanding = clientInvoices.reduce(
+      (sum, i) => sum + (i.outstanding_balance ?? (i.net_payable ?? i.grand_total)),
+      0
+    );
+
+    return {
+      client,
+      invoices: clientInvoices,
+      receipts: clientReceipts,
+      advanceBalance,
+      ledgerEntries,
+      totalInvoiced,
+      totalReceived,
+      totalOutstanding,
+    };
   }
 }
 

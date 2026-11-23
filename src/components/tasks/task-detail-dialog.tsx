@@ -29,6 +29,7 @@ import { SubtaskTree } from "./subtask-tree";
 import { TaskCommentsBox } from "./task-comments-box";
 import { TaskDocumentsBox } from "./task-documents-box";
 import { EmployeeMultiSelect } from "./employee-multi-select";
+import { TaskBillingOverviewDialog } from "./task-billing-overview-dialog";
 
 import { isEmployeeRestricted } from "@/lib/access";
 
@@ -56,6 +57,7 @@ export function TaskDetailDialog({
   const [subDueDate, setSubDueDate] = useState("");
   const [subAssigneeId, setSubAssigneeId] = useState("");
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isBillingOverviewOpen, setIsBillingOverviewOpen] = useState(false);
 
   useEffect(() => {
     const unsub = pmsStore.subscribe(() => setTick((t) => t + 1));
@@ -628,165 +630,123 @@ export function TaskDetailDialog({
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
                   Finance &amp; Billing Integration
                 </h4>
-                {task.is_billable && !isReadOnly ? (
-                  <select
-                    value={task.billing_status || "To Be Billed"}
-                    onChange={(e) => {
-                      const newStatus = e.target.value as TaskBillingStatus;
-                      if (newStatus === "To Be Billed") {
-                        handleTaskUpdate({
-                          billing_status: "To Be Billed",
-                          billed_amount: 0,
-                          remaining_amount: task.billing_amount || 0,
-                        }, "Status changed to To Be Billed (Unbilled)");
-                      } else if (newStatus === "Billed") {
-                        handleTaskUpdate({
-                          billing_status: "Billed",
-                          billed_amount: task.billing_amount || 0,
-                          remaining_amount: 0,
-                        }, "Status changed to Billed");
-                      } else {
-                        handleTaskUpdate({ billing_status: newStatus }, `Status changed to ${newStatus}`);
-                      }
-                    }}
-                    className="h-6 text-[10px] font-extrabold rounded-md border border-amber-300 bg-white px-2 text-slate-800 cursor-pointer shadow-2xs"
-                    title="Change Billing Status (To Be Billed / Unbilled, Partially Billed, Billed)"
-                  >
-                    <option value="To Be Billed">To Be Billed (Unbilled)</option>
-                    <option value="Partially Billed">Partially Billed</option>
-                    <option value="Billed">Billed</option>
-                  </select>
-                ) : (
-                  <Badge
-                    variant="outline"
-                    className={task.is_billable
-                      ? "border-amber-400 bg-amber-100/80 text-amber-950 font-extrabold text-[10px]"
-                      : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"
-                    }
-                  >
-                    {task.is_billable ? (task.billing_status || "To Be Billed") : "Non-Billable"}
-                  </Badge>
-                )}
+                <Badge
+                  variant="outline"
+                  className={task.is_billable
+                    ? "border-amber-400 bg-amber-100/80 text-amber-950 font-extrabold text-[10px]"
+                    : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"
+                  }
+                >
+                  {task.is_billable
+                    ? (task.billing_payload?.status === "saved_billing"
+                        ? "Ready for Invoicing"
+                        : task.billing_payload?.status === "invoiced"
+                        ? "Invoiced"
+                        : "Billable")
+                    : "Non-Billable"}
+                </Badge>
               </div>
 
-              {!isReadOnly && (
-                <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => handleTaskUpdate({ is_billable: false }, "Task set to Non-Billable")}
-                    className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${
-                      !task.is_billable ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-                    }`}
-                  >
-                    Non-Billable
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleTaskUpdate({
-                      is_billable: true,
-                      billing_amount: task.billing_amount || 5000,
-                      remaining_amount: task.remaining_amount ?? (task.billing_amount || 5000),
-                      billing_status: task.billing_status || "To Be Billed",
-                    }, "Task set to Billable")}
-                    className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${
-                      task.is_billable ? "bg-amber-600 text-white shadow-xs" : "text-slate-500 hover:text-slate-900"
-                    }`}
-                  >
-                    Billable
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setIsBillingOverviewOpen(true)}
+                  className="h-7 px-3 rounded-lg bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-2xs"
+                  title="Configure Fee items and tax"
+                >
+                  <Receipt className="h-3.5 w-3.5 text-amber-300" />
+                  <span>Billing Overview</span>
+                  {task.billing_payload && (
+                    <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-400 text-slate-900">
+                      {task.billing_payload.status === "saved_billing" ? "Saved" : "Draft"}
+                    </span>
+                  )}
+                </Button>
+
+                {!isReadOnly && (
+                  <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => handleTaskUpdate({ is_billable: false }, "Task set to Non-Billable")}
+                      className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${
+                        !task.is_billable ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
+                      }`}
+                    >
+                      Non-Billable
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTaskUpdate({ is_billable: true }, "Task set to Billable")}
+                      className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${
+                        task.is_billable ? "bg-amber-600 text-white shadow-xs" : "text-slate-500 hover:text-slate-900"
+                      }`}
+                    >
+                      Billable
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {task.is_billable ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="rounded-xl border border-amber-200 bg-white p-2.5">
-                    <span className="text-[10px] font-extrabold uppercase text-amber-800">Total Billable</span>
-                    {isReadOnly ? (
-                      <div className="text-sm font-extrabold text-[#111827]">
-                        ₹{(task.billing_amount || 0).toLocaleString("en-IN")}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <span className="text-xs font-bold text-slate-500">₹</span>
-                        <input
-                          type="number"
-                          min={0}
-                          defaultValue={task.billing_amount || 0}
-                          onBlur={(e) => {
-                            const val = Number(e.target.value) || 0;
-                            if (val !== task.billing_amount) {
-                              const billed = task.billed_amount || 0;
-                              handleTaskUpdate({
-                                billing_amount: val,
-                                remaining_amount: Math.max(0, val - billed),
-                                billing_status: (billed >= val && val > 0) ? "Billed" : (billed > 0 ? "Partially Billed" : "To Be Billed"),
-                              }, "Billable amount updated");
-                            }
-                          }}
-                          className="w-full h-7 rounded border border-amber-300 bg-white px-1.5 text-xs font-extrabold text-[#111827]"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5">
-                    <span className="text-[10px] font-extrabold uppercase text-emerald-800">Approved Billed</span>
-                    <div className="text-sm font-extrabold text-emerald-950 mt-0.5">
-                      ₹{(task.billed_amount || 0).toLocaleString("en-IN")}
+              task.billing_payload ? (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center bg-white border border-amber-200/80 rounded-xl p-2.5">
+                    <div>
+                      <span className="text-[9px] font-extrabold uppercase text-slate-400 block">Service Subtotal</span>
+                      <span className="text-xs font-black text-slate-800">
+                        ₹{task.billing_payload.service_subtotal.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] font-extrabold uppercase text-slate-400 block">GST</span>
+                      <span className="text-xs font-black text-slate-800">
+                        +₹{(task.billing_payload.total_gst || 0).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] font-extrabold uppercase text-emerald-700 block">Total Payable</span>
+                      <span className="text-xs font-black text-emerald-800">
+                        ₹{task.billing_payload.final_payable_amount.toLocaleString("en-IN")}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-2.5">
-                    <span className="text-[10px] font-extrabold uppercase text-blue-800">Remaining Available</span>
-                    <div className="text-sm font-extrabold text-blue-950 mt-0.5">
-                      ₹{(task.remaining_amount !== undefined ? task.remaining_amount : Math.max(0, (task.billing_amount || 0) - (task.billed_amount || 0))).toLocaleString("en-IN")}
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-2.5">
-                    <span className="text-[10px] font-extrabold uppercase text-rose-800">Pending Approvals</span>
-                    <div className="text-sm font-extrabold text-rose-950 mt-0.5">
-                      ₹{(task.pending_approval_amount || 0).toLocaleString("en-IN")}
-                    </div>
+                  <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+                    <span>
+                      {task.billing_payload.fee_items?.length || 0} Fee Item(s)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsBillingOverviewOpen(true)}
+                      className="font-bold text-[#272769] hover:underline"
+                    >
+                      Edit in Billing Overview →
+                    </button>
                   </div>
                 </div>
-
-                {task.billing_description && (
-                  <div className="text-[11px] text-[#4b5563] bg-white/70 p-2 rounded-xl border border-amber-200/60">
-                    <span className="font-extrabold text-slate-700">Billing Notes: </span>
-                    {task.billing_description}
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-amber-50/60 border border-amber-200 text-xs">
+                  <div>
+                    <span className="font-bold text-amber-950 block">Deliverable is set to Billable</span>
+                    <span className="text-slate-600">
+                      Fee items and tax configuration are managed in the Billing Overview.
+                    </span>
                   </div>
-                )}
-
-                {/* Initiate Invoice CTA for Completed or Partially Invoiced Tasks with available balance */}
-                {pmsStore.isTaskEligibleForBilling(task) && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-xs">
-                    <div>
-                      <p className="text-xs font-extrabold">Deliverable Ready for Billing</p>
-                      <p className="text-[11px] text-emerald-100">
-                        Available unbilled amount: ₹{((task.remaining_amount ?? task.billing_amount ?? 0) - (task.pending_approval_amount ?? 0)).toLocaleString("en-IN")}
-                      </p>
-                    </div>
-                    <Link
-                      to={`/finance?tab=single-invoice&clientId=${task.client_id || allottedClient?.id || ""}&taskId=${task.id}`}
-                      onClick={() => onOpenChange(false)}
-                    >
-                      <Button
-                        size="sm"
-                        className="bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-xs rounded-xl shadow-xs gap-1"
-                      >
-                        <span>Initiate Invoice</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Button>
-                    </Link>
-                  </div>
-                )}
-              </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setIsBillingOverviewOpen(true)}
+                    className="h-7 px-3 rounded-lg bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs shrink-0"
+                  >
+                    Open Billing Overview
+                  </Button>
+                </div>
+              )
             ) : (
               <p className="text-xs text-slate-500">
-                This deliverable is marked Non-Billable. Switch to &quot;Billable&quot; above to set fee amounts and enable automated client invoicing upon completion.
+                This deliverable is marked Non-Billable. Switch to &quot;Billable&quot; above to configure fee items in the Billing Overview.
               </p>
             )}
           </div>
@@ -919,6 +879,16 @@ export function TaskDetailDialog({
             task={task}
             client={allottedClient}
             project={project}
+          />
+        )}
+
+        {task && (
+          <TaskBillingOverviewDialog
+            task={task}
+            open={isBillingOverviewOpen}
+            onOpenChange={setIsBillingOverviewOpen}
+            onSaved={notifyChange}
+            readOnly={isReadOnly}
           />
         )}
       </DialogContent>

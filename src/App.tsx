@@ -22,6 +22,12 @@ import WorkflowsPage from "@/pages/workflows/page";
 import WorkflowKanbanPage from "@/pages/workflows/[id]/page";
 import FinancePage from "@/pages/finance/page";
 import InvoicesPage from "@/pages/invoices/page";
+import SingleInvoicePage from "@/pages/invoices/single/page";
+import BulkInvoicePage from "@/pages/invoices/bulk/page";
+import RecurringInvoicePage from "@/pages/invoices/recurring/page";
+import InvoiceApprovalPage from "@/pages/invoices/approval/page";
+import ReceiptsPage from "@/pages/receipts/page";
+import AccountsReceivablePage from "@/pages/accounts-receivable/page";
 import NewInvoicePage from "@/pages/invoices/new/page";
 import InvoiceDetailsPage from "@/pages/invoices/[id]/page";
 import EmployeesPage from "@/pages/employees/page";
@@ -35,6 +41,7 @@ import NotificationsPage from "@/pages/notifications/page";
 import ReportsPage from "@/pages/reports/page";
 import SettingsPage from "@/pages/settings/page";
 import AdminsPage from "@/pages/admins/page";
+import TrackersPage from "@/pages/trackers/page";
 
 // Admin Client Portal Module Pages
 import AdminClientDirectoryPage from "@/pages/admin/client-directory/page";
@@ -57,11 +64,11 @@ function isAllowedForEmployee(pathname: string): boolean {
     pathname === "/attendance" ||
     pathname === "/documents" ||
     pathname === "/recycle-bin" ||
-    pathname === "/vault"
+    pathname === "/vault" ||
+    pathname === "/trackers" ||
+    pathname === "/tracker" ||
+    pathname.startsWith("/trackers/")
   ) {
-    return true;
-  }
-  if (pathname === "/clients" || (pathname.startsWith("/clients/") && pathname !== "/clients/new")) {
     return true;
   }
   if (pathname === "/projects" || (pathname.startsWith("/projects/") && pathname !== "/projects/new")) {
@@ -256,9 +263,19 @@ export default function App() {
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/workflows/:id" element={<WorkflowKanbanPage />} />
-          <Route path="/finance" element={<FinancePage />} />
 
-          <Route path="/invoices" element={<InvoicesPage />} />
+          {/* Finance & Billing Module */}
+          <Route path="/finance" element={<FinancePage />} />
+          <Route path="/invoices" element={<Navigate to="/invoices/single" replace />} />
+          <Route path="/invoices/single" element={<SingleInvoicePage />} />
+          <Route path="/invoices/bulk" element={<BulkInvoicePage />} />
+          <Route path="/invoices/recurring" element={<RecurringInvoicePage />} />
+          <Route path="/invoices/approval" element={<InvoiceApprovalPage />} />
+          <Route path="/receipts" element={<ReceiptsPage />} />
+          <Route path="/accounts-receivable" element={<AccountsReceivablePage />} />
+
+          {/* Individual Invoice Printable & Editor Routes */}
+          <Route path="/invoices/sales-register" element={<InvoicesPage />} />
           <Route path="/invoices/new" element={<NewInvoicePage />} />
           <Route path="/invoices/:id" element={<InvoiceDetailsPage />} />
 
@@ -270,6 +287,8 @@ export default function App() {
 
           <Route path="/teams" element={<TeamsPage />} />
           <Route path="/vault" element={<VaultPage />} />
+          <Route path="/trackers" element={<TrackersPage />} />
+          <Route path="/tracker" element={<Navigate to="/trackers" replace />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/recycle-bin" element={<DocumentsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />

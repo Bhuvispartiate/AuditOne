@@ -44,6 +44,13 @@ import {
   ClientDashboardGraphConfig,
   ClientTaskActivity,
   OfficeGeoConfig,
+  TrackerCategory,
+  TrackerItem,
+  TaskBillingPayload,
+  Receipt,
+  ReceiptAllocation,
+  ClientAdvanceLedgerEntry,
+  BulkInvoiceTemplate,
 } from "@/types";
 
 export function isUuid(id?: string | null): boolean {
@@ -787,15 +794,15 @@ export async function fetchTasksFromDb(): Promise<Task[]> {
     remaining_amount: (row.remaining_amount !== undefined && row.remaining_amount !== null && Number(row.remaining_amount) > 0)
       ? Number(row.remaining_amount)
       : (Number(row.billed_amount) || 0) === 0 && (Number(row.billing_amount) || 0) > 0
-      ? Number(row.billing_amount)
-      : Math.max(0, (Number(row.billing_amount) || 0) - (Number(row.billed_amount) || 0)),
+        ? Number(row.billing_amount)
+        : Math.max(0, (Number(row.billing_amount) || 0) - (Number(row.billed_amount) || 0)),
     pending_approval_amount: Number(row.pending_approval_amount) || 0,
     billing_status: row.billing_status || (
       (Number(row.billed_amount) || 0) >= (Number(row.billing_amount) || 0) && (Number(row.billing_amount) || 0) > 0
         ? 'Billed'
         : (Number(row.billed_amount) || 0) > 0
-        ? 'Partially Billed'
-        : 'To Be Billed'
+          ? 'Partially Billed'
+          : 'To Be Billed'
     ),
     billing_description: row.billing_description || undefined,
     currency: row.currency || 'INR',
@@ -3159,27 +3166,62 @@ export async function fetchOfficeGeoConfigFromDb(): Promise<OfficeGeoConfig | nu
       .limit(1)
       .maybeSingle();
 
-    if (error || !data) return null;
-
-    return {
-      location_name: data.office_name || data.location_name || "Head Office",
-      address: data.address || "",
-      latitude: Number(data.latitude),
-      longitude: Number(data.longitude),
-      radius_meters: Number(data.radius_meters) || 60,
-      updated_at: data.updated_at || data.created_at || new Date().toISOString(),
-      updated_by_name: data.updated_by_name || "System Administrator",
-    };
+    if (!error && data) {
+      return {
+        location_name: data.office_name || data.location_name || "Head Office",
+        address: data.address || "",
+        latitude: Number(data.latitude),
+        longitude: Number(data.longitude),
+        radius_meters: Number(data.radius_meters) || 60,
+        updated_at: data.updated_at || data.created_at || new Date().toISOString(),
+        updated_by_name: data.updated_by_name || "System Administrator",
+      };
+    }
   } catch (err) {
-    console.warn("fetchOfficeGeoConfigFromDb error:", err);
-    return null;
+    console.warn("fetchOfficeGeoConfigFromDb from office_geo_configs error:", err);
   }
+
+  // Fallback to system_settings in case office_geo_configs table is missing or empty
+  try {
+    const { data: settingData } = await supabase
+      .from("system_settings")
+      .select("setting_value")
+      .eq("setting_key", "office_geo_config")
+      .maybeSingle();
+    if (settingData?.setting_value) {
+      const val = settingData.setting_value as OfficeGeoConfig;
+      if (typeof val.latitude === "number" && typeof val.longitude === "number") {
+        return val;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return null;
 }
 
 export async function saveOfficeGeoConfigToDb(config: OfficeGeoConfig): Promise<void> {
   const supabase = createClient();
+
+  // 1. Save to system_settings as authoritative fallback
   try {
-    const payload = {
+    await supabase.from("system_settings").upsert(
+      {
+        setting_key: "office_geo_config",
+        setting_value: config,
+        description: "Admin configured office geo-location and radius",
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "setting_key" }
+    );
+  } catch (err) {
+    console.warn("saveOfficeGeoConfigToDb to system_settings error:", err);
+  }
+
+  // 2. Save to office_geo_configs table
+  try {
+    const fullPayload = {
       office_name: config.location_name,
       address: config.address || "",
       latitude: config.latitude,
@@ -3195,18 +3237,418 @@ export async function saveOfficeGeoConfigToDb(config: OfficeGeoConfig): Promise<
       .limit(1)
       .maybeSingle();
 
+    let writeErr = null;
     if (existing?.id) {
-      await supabase
+      const { error } = await supabase
         .from("office_geo_configs")
-        .update(payload)
+        .update(fullPayload)
         .eq("id", existing.id);
+      writeErr = error;
     } else {
-      await supabase
+      const { error } = await supabase
         .from("office_geo_configs")
-        .insert({ id: ensureUuid(), ...payload });
+        .insert({ id: ensureUuid(), ...fullPayload });
+      writeErr = error;
+    }
+
+    // If writing full payload failed (e.g. column address or updated_at missing), retry with base columns
+    if (writeErr) {
+      const basePayload = {
+        office_name: config.location_name,
+        latitude: config.latitude,
+        longitude: config.longitude,
+        radius_meters: config.radius_meters,
+        is_active: true,
+      };
+      if (existing?.id) {
+        await supabase
+          .from("office_geo_configs")
+          .update(basePayload)
+          .eq("id", existing.id);
+      } else {
+        await supabase
+          .from("office_geo_configs")
+          .insert({ id: ensureUuid(), ...basePayload });
+      }
     }
   } catch (err) {
     console.warn("saveOfficeGeoConfigToDb error:", err);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// TRACKERS & REGISTERS PERSISTENCE
+// ----------------------------------------------------------------------------
+export async function fetchTrackerDataFromDb(): Promise<{
+  categories: TrackerCategory[];
+  items: TrackerItem[];
+} | null> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("system_settings")
+      .select("setting_value")
+      .eq("setting_key", "pms_trackers_data_v1")
+      .maybeSingle();
+
+    if (error || !data || !data.setting_value) {
+      return null;
+    }
+
+    const val = data.setting_value as {
+      categories?: TrackerCategory[];
+      items?: TrackerItem[];
+    };
+
+    if (val && (Array.isArray(val.categories) || Array.isArray(val.items))) {
+      return {
+        categories: Array.isArray(val.categories) ? val.categories : [],
+        items: Array.isArray(val.items) ? val.items : [],
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn("fetchTrackerDataFromDb error:", err);
+    return null;
+  }
+}
+
+export async function saveTrackerDataToDb(
+  categories: TrackerCategory[],
+  items: TrackerItem[]
+): Promise<void> {
+  const supabase = createClient();
+  try {
+    const payload = {
+      setting_key: "pms_trackers_data_v1",
+      setting_value: {
+        categories,
+        items,
+        updated_at: new Date().toISOString(),
+      },
+      description: "Tracker categories and links register",
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from("system_settings")
+      .upsert(payload, { onConflict: "setting_key" });
+
+    if (error) {
+      console.warn("saveTrackerDataToDb upsert error:", error.message);
+    }
+  } catch (err) {
+    console.warn("saveTrackerDataToDb error:", err);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// TASK BILLING PAYLOADS PERSISTENCE
+// ----------------------------------------------------------------------------
+export async function fetchTaskBillingPayloadsFromDb(): Promise<TaskBillingPayload[]> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("task_billing_payloads")
+      .select("*");
+
+    if (error || !data) {
+      // Fallback to system_settings if table not yet migrated
+      const { data: settingData } = await supabase
+        .from("system_settings")
+        .select("setting_value")
+        .eq("setting_key", "pms_task_billing_payloads_v1")
+        .maybeSingle();
+
+      if (settingData && Array.isArray(settingData.setting_value)) {
+        return settingData.setting_value as TaskBillingPayload[];
+      }
+      return [];
+    }
+
+    return data.map((d: any) => ({
+      id: d.id,
+      task_id: d.task_id,
+      task_title: d.task_title,
+      task_code: d.task_code,
+      client_id: d.client_id,
+      client_name: d.client_name,
+      category_name: d.category_name,
+      is_billable: Boolean(d.is_billable),
+      fee_items: Array.isArray(d.fee_items) ? d.fee_items : [],
+      advance_adjustment: Number(d.advance_adjustment) || 0,
+      reimbursements: Array.isArray(d.reimbursements) ? d.reimbursements : [],
+      service_subtotal: Number(d.service_subtotal) || 0,
+      taxable_reimbursement_subtotal: Number(d.taxable_reimbursement_subtotal) || 0,
+      non_taxable_reimbursement_subtotal: Number(d.non_taxable_reimbursement_subtotal) || 0,
+      taxable_amount: Number(d.taxable_amount) || 0,
+      gst_rate: Number(d.gst_rate) || 18,
+      cgst_amount: Number(d.cgst_amount) || 0,
+      sgst_amount: Number(d.sgst_amount) || 0,
+      igst_amount: Number(d.igst_amount) || 0,
+      total_gst: Number(d.total_gst) || 0,
+      final_payable_amount: Number(d.final_payable_amount) || 0,
+      status: d.status || "draft",
+      created_at: d.created_at || new Date().toISOString(),
+      updated_at: d.updated_at || new Date().toISOString(),
+    }));
+  } catch (err) {
+    console.warn("fetchTaskBillingPayloadsFromDb error:", err);
+    return [];
+  }
+}
+
+export async function saveTaskBillingPayloadToDb(payload: TaskBillingPayload): Promise<void> {
+  const supabase = createClient();
+  try {
+    const row = {
+      id: payload.id || ensureUuid(),
+      task_id: payload.task_id,
+      client_id: payload.client_id,
+      is_billable: payload.is_billable,
+      fee_items: payload.fee_items,
+      advance_adjustment: payload.advance_adjustment,
+      reimbursements: payload.reimbursements,
+      service_subtotal: payload.service_subtotal,
+      taxable_reimbursement_subtotal: payload.taxable_reimbursement_subtotal,
+      non_taxable_reimbursement_subtotal: payload.non_taxable_reimbursement_subtotal,
+      taxable_amount: payload.taxable_amount,
+      gst_rate: payload.gst_rate,
+      cgst_amount: payload.cgst_amount,
+      sgst_amount: payload.sgst_amount,
+      igst_amount: payload.igst_amount,
+      total_gst: payload.total_gst,
+      final_payable_amount: payload.final_payable_amount,
+      status: payload.status,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from("task_billing_payloads")
+      .upsert(row, { onConflict: "task_id" });
+
+    if (error) {
+      console.warn("Direct task_billing_payloads upsert warning:", error.message);
+    }
+  } catch (err) {
+    console.warn("saveTaskBillingPayloadToDb error:", err);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// RECEIPTS & BANK RECONCILIATION PERSISTENCE
+// ----------------------------------------------------------------------------
+export async function fetchReceiptsFromDb(): Promise<Receipt[]> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("receipts")
+      .select("*, receipt_allocations(*)")
+      .order("transaction_date", { ascending: false });
+
+    if (error || !data) {
+      // Fallback to system_settings if table not yet migrated
+      const { data: settingData } = await supabase
+        .from("system_settings")
+        .select("setting_value")
+        .eq("setting_key", "pms_receipts_v1")
+        .maybeSingle();
+
+      if (settingData && Array.isArray(settingData.setting_value)) {
+        return settingData.setting_value as Receipt[];
+      }
+      return [];
+    }
+
+    return data.map((d: any) => ({
+      id: d.id,
+      receipt_number: d.receipt_number,
+      client_id: d.client_id,
+      client_name: d.client_name,
+      client_legal_name: d.client_legal_name,
+      transaction_date: d.transaction_date,
+      transaction_description: d.transaction_description,
+      bank_reference: d.bank_reference,
+      payment_mode: d.payment_mode || "Bank Transfer",
+      amount: Number(d.amount) || 0,
+      receipt_type: d.receipt_type,
+      allocated_amount: Number(d.allocated_amount) || 0,
+      unallocated_amount: Number(d.unallocated_amount) || 0,
+      status: d.status || "Active",
+      allocations: Array.isArray(d.receipt_allocations)
+        ? d.receipt_allocations.map((a: any) => ({
+          id: a.id,
+          receipt_id: a.receipt_id,
+          invoice_id: a.invoice_id || undefined,
+          invoice_number: a.invoice_number || undefined,
+          task_id: a.task_id || undefined,
+          task_code: a.task_code || undefined,
+          task_title: a.task_title || undefined,
+          bill_status: a.bill_status || undefined,
+          allocated_amount: Number(a.allocated_amount) || 0,
+          allocated_at: a.allocated_at,
+        }))
+        : [],
+      created_by_name: d.created_by_name,
+      created_at: d.created_at || new Date().toISOString(),
+      updated_at: d.updated_at,
+    }));
+  } catch (err) {
+    console.warn("fetchReceiptsFromDb error:", err);
+    return [];
+  }
+}
+
+export async function saveReceiptToDb(receipt: Receipt): Promise<void> {
+  const supabase = createClient();
+  try {
+    const receiptRow = {
+      id: receipt.id,
+      receipt_number: receipt.receipt_number,
+      client_id: receipt.client_id,
+      client_name: receipt.client_name,
+      client_legal_name: receipt.client_legal_name || null,
+      transaction_date: receipt.transaction_date,
+      transaction_description: receipt.transaction_description,
+      bank_reference: receipt.bank_reference,
+      payment_mode: receipt.payment_mode,
+      amount: receipt.amount,
+      receipt_type: receipt.receipt_type,
+      allocated_amount: receipt.allocated_amount,
+      unallocated_amount: receipt.unallocated_amount,
+      status: receipt.status,
+      created_by_name: receipt.created_by_name || null,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase.from("receipts").upsert(receiptRow);
+    if (error) {
+      console.warn("saveReceiptToDb upsert error:", error.message);
+    }
+
+    if (receipt.allocations && receipt.allocations.length > 0) {
+      for (const a of receipt.allocations) {
+        await supabase.from("receipt_allocations").upsert({
+          id: a.id || ensureUuid(),
+          receipt_id: receipt.id,
+          invoice_id: a.invoice_id || null,
+          invoice_number: a.invoice_number || null,
+          task_id: a.task_id || null,
+          task_code: a.task_code || null,
+          task_title: a.task_title || null,
+          bill_status: a.bill_status || null,
+          allocated_amount: a.allocated_amount,
+          allocated_at: a.allocated_at || new Date().toISOString(),
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("saveReceiptToDb error:", err);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// CLIENT ADVANCE LEDGER PERSISTENCE
+// ----------------------------------------------------------------------------
+export async function fetchClientAdvanceLedgerFromDb(): Promise<ClientAdvanceLedgerEntry[]> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("client_advance_ledger")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error || !data) {
+      const { data: settingData } = await supabase
+        .from("system_settings")
+        .select("setting_value")
+        .eq("setting_key", "pms_client_advance_ledger_v1")
+        .maybeSingle();
+
+      if (settingData && Array.isArray(settingData.setting_value)) {
+        return settingData.setting_value as ClientAdvanceLedgerEntry[];
+      }
+      return [];
+    }
+
+    return data.map((d: any) => ({
+      id: d.id,
+      client_id: d.client_id,
+      entry_type: d.entry_type,
+      amount: Number(d.amount) || 0,
+      balance_after: Number(d.balance_after) || 0,
+      reference_id: d.reference_id,
+      reference_type: d.reference_type,
+      notes: d.notes,
+      created_at: d.created_at,
+      created_by_name: d.created_by_name,
+    }));
+  } catch (err) {
+    console.warn("fetchClientAdvanceLedgerFromDb error:", err);
+    return [];
+  }
+}
+
+export async function saveClientAdvanceLedgerEntryToDb(
+  entry: ClientAdvanceLedgerEntry
+): Promise<void> {
+  const supabase = createClient();
+  try {
+    await supabase.from("client_advance_ledger").insert({
+      id: entry.id || ensureUuid(),
+      client_id: entry.client_id,
+      entry_type: entry.entry_type,
+      amount: entry.amount,
+      balance_after: entry.balance_after,
+      reference_id: entry.reference_id || null,
+      reference_type: entry.reference_type || null,
+      notes: entry.notes || null,
+      created_by_name: entry.created_by_name || null,
+      created_at: entry.created_at || new Date().toISOString(),
+    });
+  } catch (err) {
+    console.warn("saveClientAdvanceLedgerEntryToDb error:", err);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// BULK INVOICE TEMPLATES & BATCHES PERSISTENCE
+// ----------------------------------------------------------------------------
+export async function fetchBulkInvoiceTemplatesFromDb(): Promise<BulkInvoiceTemplate[]> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("system_settings")
+      .select("setting_value")
+      .eq("setting_key", "pms_bulk_invoice_templates_v1")
+      .maybeSingle();
+
+    if (error || !data || !Array.isArray(data.setting_value)) {
+      return [];
+    }
+    return data.setting_value as BulkInvoiceTemplate[];
+  } catch (err) {
+    console.warn("fetchBulkInvoiceTemplatesFromDb error:", err);
+    return [];
+  }
+}
+
+export async function saveBulkInvoiceTemplatesToDb(
+  templates: BulkInvoiceTemplate[]
+): Promise<void> {
+  const supabase = createClient();
+  try {
+    await supabase.from("system_settings").upsert(
+      {
+        setting_key: "pms_bulk_invoice_templates_v1",
+        setting_value: templates,
+        description: "Bulk invoice templates and client drafts",
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "setting_key" }
+    );
+  } catch (err) {
+    console.warn("saveBulkInvoiceTemplatesToDb error:", err);
   }
 }
 

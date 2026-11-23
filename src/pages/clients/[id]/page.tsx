@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, Navigate } from "react-router-dom";
 import {
   ArrowLeft,
   Building2,
@@ -78,6 +78,10 @@ import { ProjectTimeline } from "@/components/tasks/project-timeline";
 import { TaskDetailDialog } from "@/components/tasks/task-detail-dialog";
 
 export default function Client360ProfilePage() {
+  if (isEmployeeRestricted(pmsStore.getCurrentUser())) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const params = useParams();
   const navigate = useNavigate();
   const [, setRefreshKey] = useState(0);

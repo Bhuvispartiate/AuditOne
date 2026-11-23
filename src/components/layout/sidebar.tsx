@@ -27,6 +27,10 @@ import {
   User,
   LogOut,
   Building2,
+  FileSpreadsheet,
+  Layers,
+  Clock,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pmsStore } from "@/lib/data/store";
@@ -50,6 +54,7 @@ export interface NavItem {
   href: string;
   icon: React.ElementType;
   superAdminOnly?: boolean;
+  subItems?: NavItem[];
 }
 
 export type NavSection =
@@ -69,9 +74,9 @@ const EMPLOYEE_ALLOWED_HREFS = new Set([
   "/dashboard",
   "/projects",
   "/tasks",
-  "/clients",
   "/workflows",
   "/attendance",
+  "/trackers",
   "/documents",
   "/recycle-bin",
   "/vault",
@@ -108,11 +113,22 @@ const navSections: NavSection[] = [
   {
     type: "group",
     id: "finance",
-    title: "Billing Hub",
+    title: "Finance & Billing",
     icon: CreditCard,
     items: [
-      { title: "Finance", href: "/finance", icon: CreditCard },
-      { title: "Invoices", href: "/invoices", icon: Receipt },
+      {
+        title: "Invoice",
+        href: "/invoices/single",
+        icon: Receipt,
+        subItems: [
+          { title: "Single Invoice", href: "/invoices/single", icon: Receipt },
+          { title: "Bulk Invoice", href: "/invoices/bulk", icon: Layers },
+          { title: "Recurring Invoice", href: "/invoices/recurring", icon: Clock },
+        ],
+      },
+      { title: "Receipt", href: "/receipts", icon: Receipt },
+      { title: "Accounts Receivable", href: "/accounts-receivable", icon: TrendingUp },
+      { title: "Invoice Approval", href: "/invoices/approval", icon: ShieldCheck },
     ],
   },
   {
@@ -129,6 +145,10 @@ const navSections: NavSection[] = [
   {
     type: "single",
     item: { title: "Attendance", href: "/attendance", icon: MapPin },
+  },
+  {
+    type: "single",
+    item: { title: "Tracker", href: "/trackers", icon: FileSpreadsheet },
   },
   {
     type: "single",
@@ -200,6 +220,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
         }
         return section;
       } else {
+        if (isEmployee && section.id === "client") {
+          // Exclude Client Directory and Client section completely for employees
+          return null;
+        }
         const filteredItems = section.items.filter((item) => {
           if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(item.href)) {
             return false;
@@ -218,27 +242,50 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
     })
     .filter(Boolean) as NavSection[];
 
+  if (isEmployee && EMPLOYEE_ALLOWED_HREFS.has("/vault")) {
+    const hasVault = visibleSections.some(
+      (s) => s.type === "single" && s.item.href === "/vault"
+    );
+    if (!hasVault) {
+      visibleSections.push({
+        type: "single",
+        item: { title: "Vault", href: "/vault", icon: KeyRound },
+      });
+    }
+  }
+
   // Track open state for dropdown groups
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     for (const section of navSections) {
       if (section.type === "group") {
-        const isMatch = section.items.some((item) =>
-          pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
-        );
+        const isMatch = section.items.some((item) => {
+          if (item.subItems) {
+            return item.subItems.some((ch) => pathname === ch.href || (ch.href !== "/dashboard" && pathname.startsWith(ch.href)));
+          }
+          return pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+        });
         if (isMatch) initial[section.id] = true;
       }
     }
     return initial;
   });
 
+  const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({
+    "/invoices": true,
+    "/invoices/single": true,
+  });
+
   // Keep group open when navigating to one of its sub-items
   useEffect(() => {
     for (const section of navSections) {
       if (section.type === "group") {
-        const isMatch = section.items.some((item) =>
-          pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
-        );
+        const isMatch = section.items.some((item) => {
+          if (item.subItems) {
+            return item.subItems.some((ch) => pathname === ch.href || (ch.href !== "/dashboard" && pathname.startsWith(ch.href)));
+          }
+          return pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+        });
         if (isMatch) {
           setOpenGroups((prev) => (prev[section.id] ? prev : { ...prev, [section.id]: true }));
         }
@@ -444,6 +491,88 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 <div className="ml-3 pl-3 border-l-2 border-[#555EDB]/40 space-y-1 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
                   {group.items.map((sub) => {
                     const SubIcon = sub.icon;
+
+                    if (sub.subItems && sub.subItems.length > 0) {
+                      const isSubMenuOpen = openSubMenus[sub.href] ?? true;
+                      const isAnyChildActive = sub.subItems.some(
+                        (ch) => pathname === ch.href || (ch.href !== "/dashboard" && pathname.startsWith(ch.href))
+                      );
+
+                      return (
+                        <div key={sub.title} className="space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenSubMenus((prev) => ({
+                                ...prev,
+                                [sub.href]: !(prev[sub.href] ?? true),
+                              }))
+                            }
+                            className={cn(
+                              "w-full group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150",
+                              isAnyChildActive
+                                ? "bg-[#32327D]/80 text-[#C7D2FE] font-bold"
+                                : "text-slate-100 hover:text-white hover:bg-[#32327D]/60"
+                            )}
+                            style={{ color: "#FFFFFF" }}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <SubIcon
+                                className={cn(
+                                  "h-3.5 w-3.5 shrink-0",
+                                  isAnyChildActive ? "text-[#C7D2FE]" : "text-slate-200"
+                                )}
+                                style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
+                              />
+                              <span className="truncate flex-1 tracking-tight">{sub.title}</span>
+                            </div>
+                            <ChevronDown
+                              className={cn(
+                                "h-3 w-3 shrink-0 transition-transform duration-150 text-slate-300",
+                                isSubMenuOpen ? "rotate-180 text-white" : ""
+                              )}
+                            />
+                          </button>
+
+                          {isSubMenuOpen && (
+                            <div className="ml-3 pl-2.5 border-l border-[#555EDB]/40 space-y-0.5 py-0.5 animate-in fade-in duration-150">
+                              {sub.subItems.map((child) => {
+                                const ChildIcon = child.icon;
+                                const isChildActive =
+                                  pathname === child.href ||
+                                  (child.href !== "/dashboard" && pathname.startsWith(child.href));
+
+                                return (
+                                  <Link
+                                    key={child.href}
+                                    to={child.href}
+                                    onClick={() => {
+                                      if (isMobile) onClose?.();
+                                    }}
+                                    className={cn(
+                                      "group flex items-center gap-2 rounded-md px-2 py-1 text-[11px] transition-all duration-150",
+                                      isChildActive
+                                        ? "bg-[#32327D] text-white font-black shadow-2xs border border-[#555EDB]/40"
+                                        : "text-slate-200 hover:text-white hover:bg-[#32327D]/50"
+                                    )}
+                                    style={{ color: "#FFFFFF" }}
+                                  >
+                                    <ChildIcon
+                                      className={cn(
+                                        "h-3 w-3 shrink-0",
+                                        isChildActive ? "text-white" : "text-slate-300 group-hover:text-white"
+                                      )}
+                                    />
+                                    <span className="truncate flex-1 tracking-tight">{child.title}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
                     const isSubActive =
                       pathname === sub.href ||
                       (sub.href !== "/dashboard" && pathname.startsWith(sub.href));
