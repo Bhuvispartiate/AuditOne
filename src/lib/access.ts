@@ -188,3 +188,90 @@ export function isDocumentVisibleToEmployee(
   if (doc.entity_type === "employee") return doc.entity_id === employeeId;
   return false;
 }
+
+export async function verifyUserAuthorization(email: string): Promise<{
+  authorized: boolean;
+  roleCode?: string;
+  isClient?: boolean;
+  clientId?: string;
+  clientPortalEnabled?: boolean;
+  reason?: string;
+  employeeRecord?: any;
+  clientRecord?: any;
+}> {
+  const normalized = (email || "").trim().toLowerCase();
+  if (!normalized) {
+    return { authorized: false, reason: "No email address provided." };
+  }
+
+  // 1. Super Admin is always authorized
+  if (isSuperAdminEmail(normalized)) {
+    return { authorized: true, roleCode: "SUPER_ADMIN" };
+  }
+
+  // Dynamically import client to prevent circular dependencies
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+
+  // 2. Query ONLY the employees table for this single email
+  try {
+    const { data: emp, error: empErr } = await supabase
+      .from("employees")
+      .select("id, employee_code, first_name, last_name, full_name, email, mobile_number, joining_date, employment_status, is_active, role_code, department_id, designation_id, designation_name")
+      .ilike("email", normalized)
+      .maybeSingle();
+
+    if (emp && !empErr) {
+      if (emp.is_active === false || emp.employment_status === "Terminated") {
+        return { authorized: false, reason: "Your employee account has been deactivated. Contact your administrator." };
+      }
+      return { authorized: true, roleCode: emp.role_code || "EMPLOYEE", employeeRecord: emp };
+    }
+  } catch (err) {
+    console.warn("verifyUserAuthorization employee check error:", err);
+  }
+
+  // 3. Query ONLY the client_contacts table for this single email
+  try {
+    const { data: contact, error: contactErr } = await supabase
+      .from("client_contacts")
+      .select("id, contact_person, email, mobile_number, designation, is_primary, client_id, clients(id, client_name, client_code, created_at)")
+      .ilike("email", normalized)
+      .maybeSingle();
+
+    if (contact && !contactErr && contact.client_id) {
+      const { data: portalSetting } = await supabase
+        .from("client_portal_settings")
+        .select("is_enabled")
+        .eq("client_id", contact.client_id)
+        .maybeSingle();
+
+      const isEnabled = portalSetting ? portalSetting.is_enabled : false;
+      if (!isEnabled) {
+        return {
+          authorized: false,
+          isClient: true,
+          clientId: contact.client_id,
+          clientPortalEnabled: false,
+          reason: "Client Portal access is currently disabled for your organization.",
+        };
+      }
+
+      return {
+        authorized: true,
+        isClient: true,
+        clientId: contact.client_id,
+        clientPortalEnabled: true,
+        roleCode: "CLIENT",
+        clientRecord: contact,
+      };
+    }
+  } catch (err) {
+    console.warn("verifyUserAuthorization client check error:", err);
+  }
+
+  return {
+    authorized: false,
+    reason: `Access Denied: The account "${email}" is not registered with this firm.`,
+  };
+}

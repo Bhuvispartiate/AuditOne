@@ -518,8 +518,8 @@ class PMSDataStore {
       }
     }
 
-    // Security: Do NOT eagerly fetch data before authentication
-    // Authoritative data will be fetched strictly when an authenticated session is verified
+    // Security: Do NOT eagerly fetch all data before authentication.
+    // Cloud data is loaded ONLY after an authorized session is verified.
 
     if (typeof window !== "undefined") {
       window.addEventListener("focus", () => {
@@ -540,7 +540,7 @@ class PMSDataStore {
   }
 
   async loadAllFromSupabase(force = false): Promise<void> {
-    // Security check: Only load cloud data if user is authenticated or explicitly authorized via valid session
+    // Security check: Only load cloud data if user is authenticated or explicitly authorized
     if (!force && !this.authenticated) {
       return;
     }
@@ -557,7 +557,6 @@ class PMSDataStore {
     }
     try {
       const isAdmin = isAdminUser(this.currentUser);
-
       const [
         clients,
         services,
@@ -815,7 +814,9 @@ class PMSDataStore {
 
   signInWithEmail(
     email: string,
-    fullName?: string
+    fullName?: string,
+    verifiedEmployeeRecord?: any,
+    verifiedClientRecord?: any
   ): { ok: boolean; user?: Employee; reason?: string } {
     const normalized = email.trim().toLowerCase();
     if (!normalized) {
@@ -852,11 +853,59 @@ class PMSDataStore {
       return { ok: true, user: admin };
     }
 
-    const found = this.employees.find(
+    let found: Employee | undefined = this.employees.find(
       (e) => (e.email || "").trim().toLowerCase() === normalized
     );
+
+    // If verified against Supabase single-row check, inject and activate
+    if (!found && verifiedEmployeeRecord) {
+      const injectedEmployee: Employee = {
+        id: verifiedEmployeeRecord.id,
+        employee_code: verifiedEmployeeRecord.employee_code || "EMP",
+        first_name: verifiedEmployeeRecord.first_name || (fullName ? fullName.split(" ")[0] : "Employee"),
+        last_name: verifiedEmployeeRecord.last_name || (fullName ? fullName.split(" ").slice(1).join(" ") : ""),
+        full_name: verifiedEmployeeRecord.full_name || fullName || "Employee",
+        email: normalized,
+        mobile_number: verifiedEmployeeRecord.mobile_number || "",
+        joining_date: verifiedEmployeeRecord.joining_date || new Date().toISOString().slice(0, 10),
+        employment_status: verifiedEmployeeRecord.employment_status || "Active",
+        is_active: verifiedEmployeeRecord.is_active ?? true,
+        role_code: verifiedEmployeeRecord.role_code || "EMPLOYEE",
+        designation_id: verifiedEmployeeRecord.designation_id,
+        designation_name: verifiedEmployeeRecord.designation_name,
+        created_at: new Date().toISOString(),
+      };
+      found = injectedEmployee;
+      this.employees = [injectedEmployee, ...this.employees];
+    }
+
     if (!found) {
-      // Check if this email belongs to a Client Contact
+      // Check if verified against client record
+      if (verifiedClientRecord) {
+        const client = verifiedClientRecord.clients || {};
+        const clientUser: Employee = {
+          id: `client-user-${verifiedClientRecord.client_id}`,
+          employee_code: client.client_code || "CLI",
+          first_name: verifiedClientRecord.contact_person?.split(" ")[0] || client.client_name || "Client",
+          last_name: verifiedClientRecord.contact_person?.split(" ").slice(1).join(" ") || "",
+          full_name: verifiedClientRecord.contact_person || client.client_name || "Client",
+          email: normalized,
+          mobile_number: verifiedClientRecord.mobile_number || "",
+          joining_date: client.created_at || new Date().toISOString().slice(0, 10),
+          employment_status: "Active",
+          is_active: true,
+          role_code: "CLIENT",
+          client_id: verifiedClientRecord.client_id,
+          created_at: new Date().toISOString(),
+        };
+        this.currentUser = clientUser;
+        this.authenticated = true;
+        this.persist();
+        this.notify();
+        return { ok: true, user: clientUser };
+      }
+
+      // Check if this email belongs to a Client Contact in memory
       const matchedClient = this.clients.find((c) => {
         const contactEmail = ((c.contacts?.[0] || c.contact)?.email || "").trim().toLowerCase();
         const anyContact = (c.contacts || []).some(

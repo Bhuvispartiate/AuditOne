@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { pmsStore } from "@/lib/data/store";
+import { verifyUserAuthorization } from "@/lib/access";
 import { toast } from "sonner";
 
 export default function AuthCallbackPage() {
@@ -46,20 +47,40 @@ export default function AuthCallbackPage() {
           return;
         }
 
-        await pmsStore.loadAllFromSupabase();
+        // 1. STRICT SECURITY GATE: Verify authorization BEFORE fetching ANY data!
+        // Unregistered emails will NEVER download clients, tasks, invoices, or vault credentials.
+        const authCheck = await verifyUserAuthorization(user.email);
+        if (!authCheck.authorized) {
+          await supabase.auth.signOut();
+          pmsStore.signOut();
+          if (active) {
+            setErrorMsg(authCheck.reason || "Unauthorized Google account.");
+          }
+          return;
+        }
 
+        // 2. User is verified: bind profile and load authorized data
         const fullName =
           (user.user_metadata?.full_name as string | undefined) ||
           (user.user_metadata?.name as string | undefined);
 
-        const result = pmsStore.signInWithEmail(user.email, fullName);
+        const result = pmsStore.signInWithEmail(
+          user.email,
+          fullName,
+          authCheck.employeeRecord,
+          authCheck.clientRecord
+        );
         if (!result.ok || !result.user) {
           await supabase.auth.signOut();
+          pmsStore.signOut();
           if (active) {
             setErrorMsg(result.reason || "Unauthorized Google account.");
           }
           return;
         }
+
+        // 3. Authoritative data load strictly after verification
+        await pmsStore.loadAllFromSupabase(true);
 
         toast.success(`Signed in with Google as ${result.user.full_name} (${result.user.role_code})`);
         if (active) {

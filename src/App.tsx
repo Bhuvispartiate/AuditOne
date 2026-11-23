@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AppShell } from "@/components/layout/app-shell";
 import { pmsStore } from "@/lib/data/store";
-import { isEmployeeRestricted, isSuperAdmin, isClientUser } from "@/lib/access";
+import { isEmployeeRestricted, isSuperAdmin, isClientUser, verifyUserAuthorization } from "@/lib/access";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 
@@ -157,29 +157,39 @@ function SupabaseAuthListener() {
   useEffect(() => {
     const supabase = createClient();
 
-    // 1. Initial check: Only fetch data IF an active authenticated session exists!
+    // 1. Initial check: synchronize with Supabase Auth session if present & authorized
     supabase.auth.getSession().then(async ({ data }) => {
       const session = data.session;
       if (session?.user?.email) {
-        const fullName =
-          (session.user.user_metadata?.full_name as string | undefined) ||
-          (session.user.user_metadata?.name as string | undefined);
-        await pmsStore.loadAllFromSupabase(true);
-        pmsStore.signInWithEmail(session.user.email, fullName);
-      } else {
-        // No session: ensure unauthenticated and clear data
-        pmsStore.signOut();
+        const authCheck = await verifyUserAuthorization(session.user.email);
+        if (authCheck.authorized) {
+          const fullName =
+            (session.user.user_metadata?.full_name as string | undefined) ||
+            (session.user.user_metadata?.name as string | undefined);
+          pmsStore.signInWithEmail(session.user.email, fullName, authCheck.employeeRecord, authCheck.clientRecord);
+          await pmsStore.loadAllFromSupabase(true);
+        } else {
+          // Block unauthorized email: wipe session immediately, do NOT load data
+          await supabase.auth.signOut().catch(() => {});
+          pmsStore.signOut();
+        }
       }
     });
 
     // 2. Auth state changes
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
       if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user?.email) {
-        const fullName =
-          (session.user.user_metadata?.full_name as string | undefined) ||
-          (session.user.user_metadata?.name as string | undefined);
-        await pmsStore.loadAllFromSupabase(true);
-        pmsStore.signInWithEmail(session.user.email, fullName);
+        const authCheck = await verifyUserAuthorization(session.user.email);
+        if (authCheck.authorized) {
+          const fullName =
+            (session.user.user_metadata?.full_name as string | undefined) ||
+            (session.user.user_metadata?.name as string | undefined);
+          pmsStore.signInWithEmail(session.user.email, fullName, authCheck.employeeRecord, authCheck.clientRecord);
+          await pmsStore.loadAllFromSupabase(true);
+        } else {
+          await supabase.auth.signOut().catch(() => {});
+          pmsStore.signOut();
+        }
       } else if (event === "SIGNED_OUT") {
         pmsStore.signOut();
       }
