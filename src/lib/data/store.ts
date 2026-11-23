@@ -517,15 +517,17 @@ class PMSDataStore {
       }
     }
 
-    // Immediately fetch authoritative data directly from Supabase
-    void this.loadAllFromSupabase();
+    // Security: Do NOT eagerly fetch data before authentication
+    // Authoritative data will be fetched strictly when an authenticated session is verified
 
     if (typeof window !== "undefined") {
       window.addEventListener("focus", () => {
-        void this.loadAllFromSupabase();
+        if (this.authenticated) {
+          void this.loadAllFromSupabase();
+        }
       });
       window.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
+        if (document.visibilityState === "visible" && this.authenticated) {
           void this.loadAllFromSupabase();
         }
       });
@@ -536,7 +538,11 @@ class PMSDataStore {
     return this.isStoreLoaded;
   }
 
-  async loadAllFromSupabase(): Promise<void> {
+  async loadAllFromSupabase(force = false): Promise<void> {
+    // Security check: Only load cloud data if user is authenticated or explicitly authorized via valid session
+    if (!force && !this.authenticated) {
+      return;
+    }
     if (this.loadAllPromise) return this.loadAllPromise;
     this.loadAllPromise = this._doLoadAllFromSupabase().finally(() => {
       this.loadAllPromise = null;
@@ -780,8 +786,34 @@ class PMSDataStore {
 
   signOut() {
     this.authenticated = false;
+    this.isStoreLoaded = false;
+    this.clients = [];
+    this.projects = [];
+    this.tasks = [];
+    this.invoices = [];
+    this.receipts = [];
+    this.clientAdvanceLedger = [];
+    this.taskBillingPayloads = [];
+    this.invoiceRequests = [];
+    this.bulkInvoiceTemplates = [];
+    this.documents = [];
+    this.vaultCredentials = [];
+    this.vaultAuditLogs = [];
+    this.clearStorageCaches();
     this.persist();
     this.notify();
+  }
+
+  private clearStorageCaches(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.removeItem("pms_receipts_v1");
+      window.localStorage.removeItem("pms_client_advance_ledger_v1");
+      window.localStorage.removeItem("pms_task_billing_payloads_v1");
+      window.localStorage.removeItem("pms_bulk_invoice_templates_v1");
+    } catch {
+      // ignore
+    }
   }
 
   signInWithEmail(

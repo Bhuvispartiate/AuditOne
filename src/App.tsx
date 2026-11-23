@@ -157,25 +157,28 @@ function SupabaseAuthListener() {
   useEffect(() => {
     const supabase = createClient();
 
-    // Load cloud database state first, then re-bind session user
-    void pmsStore.loadAllFromSupabase().then(() => {
-      supabase.auth.getSession().then(({ data }) => {
-        const email = data.session?.user?.email;
-        if (email) {
-          const fullName =
-            (data.session?.user?.user_metadata?.full_name as string | undefined) ||
-            (data.session?.user?.user_metadata?.name as string | undefined);
-          pmsStore.signInWithEmail(email, fullName);
-        }
-      });
+    // 1. Initial check: Only fetch data IF an active authenticated session exists!
+    supabase.auth.getSession().then(async ({ data }) => {
+      const session = data.session;
+      if (session?.user?.email) {
+        const fullName =
+          (session.user.user_metadata?.full_name as string | undefined) ||
+          (session.user.user_metadata?.name as string | undefined);
+        await pmsStore.loadAllFromSupabase(true);
+        pmsStore.signInWithEmail(session.user.email, fullName);
+      } else {
+        // No session: ensure unauthenticated and clear data
+        pmsStore.signOut();
+      }
     });
 
+    // 2. Auth state changes
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
       if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user?.email) {
         const fullName =
           (session.user.user_metadata?.full_name as string | undefined) ||
           (session.user.user_metadata?.name as string | undefined);
-        await pmsStore.loadAllFromSupabase();
+        await pmsStore.loadAllFromSupabase(true);
         pmsStore.signInWithEmail(session.user.email, fullName);
       } else if (event === "SIGNED_OUT") {
         pmsStore.signOut();
