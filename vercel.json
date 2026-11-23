@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/supabase/(.*)",
+      "destination": "https://zekhmpcrbxpkotcuzhso.supabase.co/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

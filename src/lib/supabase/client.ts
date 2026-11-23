@@ -25,9 +25,16 @@ export function createClient(): SupabaseClient {
   const rawUrl = (import.meta.env.VITE_SUPABASE_URL || "").trim();
   const rawKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || "").trim();
 
-  // Fallback to valid configuration if environment variables are not supplied,
-  // preventing fatal constructor errors like "Error: supabaseUrl is required."
-  const supabaseUrl = rawUrl || "https://zekhmpcrbxpkotcuzhso.supabase.co";
+  // Reverse Proxy Masking:
+  // In the browser, route through local /api/supabase proxy to completely mask the external Supabase URL.
+  // In server or non-browser environments, use the direct URL.
+  const isBrowser = typeof window !== "undefined";
+  const proxyUrl = isBrowser ? `${window.location.origin}/api/supabase` : "https://zekhmpcrbxpkotcuzhso.supabase.co";
+
+  const supabaseUrl = (import.meta.env.VITE_USE_DIRECT_SUPABASE === "true")
+    ? (rawUrl || "https://zekhmpcrbxpkotcuzhso.supabase.co")
+    : proxyUrl;
+
   const supabaseKey = rawKey || "sb_publishable_EBfkIvQNL7k8SGy4N0xNOA_c8ZPDZFp";
 
   supabaseInstance = createSupabaseClient(supabaseUrl, supabaseKey, {

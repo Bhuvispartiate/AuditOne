@@ -191,6 +191,7 @@ import {
   ensureUuid,
   isUuid,
 } from "@/lib/supabase/db";
+import { isAdminUser, isEmployeeRestricted, isClientUser } from "@/lib/access";
 
 export const DEFAULT_TRACKER_CATEGORIES: TrackerCategory[] = [
   {
@@ -555,6 +556,8 @@ class PMSDataStore {
       return;
     }
     try {
+      const isAdmin = isAdminUser(this.currentUser);
+
       const [
         clients,
         services,
@@ -596,33 +599,33 @@ class PMSDataStore {
         fetchProjectsFromDb().catch((e) => { console.warn("Direct Supabase fetch projects failed:", e); return null; }),
         fetchTasksFromDb().catch((e) => { console.warn("Direct Supabase fetch tasks failed:", e); return null; }),
         fetchWorkflowsFromDb().catch((e) => { console.warn("Direct Supabase fetch workflows failed:", e); return null; }),
-        fetchInvoicesFromDb().catch((e) => { console.warn("Direct Supabase fetch invoices failed:", e); return null; }),
-        fetchPaymentsFromDb().catch((e) => { console.warn("Direct Supabase fetch payments failed:", e); return null; }),
+        isAdmin ? fetchInvoicesFromDb().catch((e) => { console.warn("Direct Supabase fetch invoices failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchPaymentsFromDb().catch((e) => { console.warn("Direct Supabase fetch payments failed:", e); return null; }) : Promise.resolve([]),
         fetchTaskCategoriesFromDb().catch((e) => { console.warn("Direct Supabase fetch categories failed:", e); return null; }),
         fetchWhatsAppTemplatesFromDb().catch((e) => { console.warn("Direct Supabase fetch whatsapp templates failed:", e); return null; }),
-        fetchRecycleBinFromDb().catch((e) => { console.warn("Direct Supabase fetch recycle bin failed:", e); return null; }),
+        isAdmin ? fetchRecycleBinFromDb().catch((e) => { console.warn("Direct Supabase fetch recycle bin failed:", e); return null; }) : Promise.resolve([]),
         fetchEmployeesFromDb().catch((e) => { console.warn("Direct Supabase fetch employees failed:", e); return null; }),
         fetchDocumentsFromDb().catch((e) => { console.warn("Direct Supabase fetch documents failed:", e); return null; }),
-        fetchVaultCredentialsFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_credentials failed:", e); return null; }),
-        fetchVaultAuditLogsFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_audit_logs failed:", e); return null; }),
-        fetchInvoiceRequestsFromDb().catch((e) => { console.warn("Direct Supabase fetch invoice_requests failed:", e); return null; }),
-        fetchRecurringInvoicesFromDb().catch((e) => { console.warn("Direct Supabase fetch recurring_invoices failed:", e); return null; }),
-        fetchBulkBatchesFromDb().catch((e) => { console.warn("Direct Supabase fetch bulk_batches failed:", e); return null; }),
-        fetchApprovalLogsFromDb().catch((e) => { console.warn("Direct Supabase fetch approval_logs failed:", e); return null; }),
+        isAdmin ? fetchVaultCredentialsFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_credentials failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchVaultAuditLogsFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_audit_logs failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchInvoiceRequestsFromDb().catch((e) => { console.warn("Direct Supabase fetch invoice_requests failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchRecurringInvoicesFromDb().catch((e) => { console.warn("Direct Supabase fetch recurring_invoices failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchBulkBatchesFromDb().catch((e) => { console.warn("Direct Supabase fetch bulk_batches failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchApprovalLogsFromDb().catch((e) => { console.warn("Direct Supabase fetch approval_logs failed:", e); return null; }) : Promise.resolve([]),
         fetchTaskStatusesFromDb().catch((e) => { console.warn("Direct Supabase fetch task_statuses failed:", e); return null; }),
         fetchTaskCommentsFromDb().catch((e) => { console.warn("Direct Supabase fetch task_comments failed:", e); return null; }),
         fetchTeamsFromDb().catch((e) => { console.warn("Direct Supabase fetch teams failed:", e); return null; }),
         fetchDocumentFoldersFromDb().catch((e) => { console.warn("Direct Supabase fetch document_folders failed:", e); return null; }),
-        fetchVaultCategoriesFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_categories failed:", e); return null; }),
+        isAdmin ? fetchVaultCategoriesFromDb().catch((e) => { console.warn("Direct Supabase fetch vault_categories failed:", e); return null; }) : Promise.resolve([]),
         fetchClientPortalSettingsFromDb().catch((e) => { console.warn("Direct Supabase fetch client_portal_settings failed:", e); return null; }),
         fetchClientDashboardGraphsFromDb().catch((e) => { console.warn("Direct Supabase fetch client_dashboard_graphs failed:", e); return null; }),
         fetchClientTaskActivitiesFromDb().catch((e) => { console.warn("Direct Supabase fetch client_task_activity failed:", e); return null; }),
         fetchOfficeGeoConfigFromDb().catch((e) => { console.warn("Direct Supabase fetch office_geo_configs failed:", e); return null; }),
         fetchTrackerDataFromDb().catch((e) => { console.warn("Direct Supabase fetch tracker_data failed:", e); return null; }),
-        fetchTaskBillingPayloadsFromDb().catch((e) => { console.warn("Direct Supabase fetch task_billing_payloads failed:", e); return null; }),
-        fetchReceiptsFromDb().catch((e) => { console.warn("Direct Supabase fetch receipts failed:", e); return null; }),
-        fetchClientAdvanceLedgerFromDb().catch((e) => { console.warn("Direct Supabase fetch client_advance_ledger failed:", e); return null; }),
-        fetchBulkInvoiceTemplatesFromDb().catch((e) => { console.warn("Direct Supabase fetch bulk_invoice_templates failed:", e); return null; }),
+        isAdmin ? fetchTaskBillingPayloadsFromDb().catch((e) => { console.warn("Direct Supabase fetch task_billing_payloads failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchReceiptsFromDb().catch((e) => { console.warn("Direct Supabase fetch receipts failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchClientAdvanceLedgerFromDb().catch((e) => { console.warn("Direct Supabase fetch client_advance_ledger failed:", e); return null; }) : Promise.resolve([]),
+        isAdmin ? fetchBulkInvoiceTemplatesFromDb().catch((e) => { console.warn("Direct Supabase fetch bulk_invoice_templates failed:", e); return null; }) : Promise.resolve([]),
       ]);
 
       // Direct assignment from Supabase PostgreSQL — authoritative cloud state
@@ -650,12 +653,6 @@ class PMSDataStore {
           );
           if (matched) {
             this.currentUser = matched;
-          }
-        } else if (!this.authenticated) {
-          // Only default to admin if not authenticated
-          const adminEmp = this.employees.find((e) => isSuperAdminEmail(e.email));
-          if (adminEmp) {
-            this.currentUser = adminEmp;
           }
         }
       }

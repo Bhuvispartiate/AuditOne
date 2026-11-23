@@ -3162,7 +3162,6 @@ export async function fetchOfficeGeoConfigFromDb(): Promise<OfficeGeoConfig | nu
     const { data, error } = await supabase
       .from("office_geo_configs")
       .select("*")
-      .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
