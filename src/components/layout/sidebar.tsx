@@ -38,6 +38,7 @@ import {
   isEmployeeRestricted,
   isSuperAdmin,
   isTaskAssignedToEmployee,
+  canEmployeeAccessVault,
 } from "@/lib/access";
 import {
   DropdownMenu,
@@ -72,14 +73,12 @@ export type NavSection =
 
 const EMPLOYEE_ALLOWED_HREFS = new Set([
   "/dashboard",
-  "/projects",
   "/tasks",
   "/workflows",
   "/attendance",
   "/trackers",
   "/documents",
   "/recycle-bin",
-  "/vault",
 ]);
 
 const navSections: NavSection[] = [
@@ -104,7 +103,6 @@ const navSections: NavSection[] = [
     title: "Task",
     icon: CheckSquare,
     items: [
-      { title: "Projects", href: "/projects", icon: FolderGit2 },
       { title: "Tasks", href: "/tasks", icon: CheckSquare },
       { title: "Services", href: "/services", icon: Briefcase },
       { title: "Workflows", href: "/workflows", icon: GitBranch },
@@ -113,18 +111,13 @@ const navSections: NavSection[] = [
   {
     type: "group",
     id: "finance",
-    title: "Finance & Billing",
+    title: "Billing Hub",
     icon: CreditCard,
     items: [
       {
-        title: "Invoice",
-        href: "/invoices/single",
+        title: "Invoices",
+        href: "/invoices",
         icon: Receipt,
-        subItems: [
-          { title: "Single Invoice", href: "/invoices/single", icon: Receipt },
-          { title: "Bulk Invoice", href: "/invoices/bulk", icon: Layers },
-          { title: "Recurring Invoice", href: "/invoices/recurring", icon: Clock },
-        ],
       },
       { title: "Receipt", href: "/receipts", icon: Receipt },
       { title: "Accounts Receivable", href: "/accounts-receivable", icon: TrendingUp },
@@ -137,35 +130,20 @@ const navSections: NavSection[] = [
     title: "Administration",
     icon: ShieldCheck,
     items: [
-      { title: "Team", href: "/teams", icon: Users },
-      { title: "Employees", href: "/employees", icon: UserCheck },
-      { title: "Admin", href: "/admins", icon: ShieldCheck, superAdminOnly: true },
+      { title: "Management", href: "/employees", icon: UserCheck },
+      { title: "Attendance", href: "/attendance", icon: MapPin },
+      { title: "Tracker", href: "/trackers", icon: FileSpreadsheet },
+      { title: "Documents", href: "/documents", icon: FileText },
+      { title: "Reports", href: "/reports", icon: BarChart3 },
     ],
-  },
-  {
-    type: "single",
-    item: { title: "Attendance", href: "/attendance", icon: MapPin },
-  },
-  {
-    type: "single",
-    item: { title: "Tracker", href: "/trackers", icon: FileSpreadsheet },
-  },
-  {
-    type: "single",
-    item: { title: "Documents", href: "/documents", icon: FileText },
   },
   {
     type: "single",
     item: { title: "Recycle Bin", href: "/recycle-bin", icon: Trash2 },
   },
-  {
-    type: "single",
-    item: { title: "Reports", href: "/reports", icon: BarChart3 },
-  },
 ];
 
 const footerNavItems: NavItem[] = [
-  { title: "Notifications", href: "/notifications", icon: Bell },
   { title: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -242,7 +220,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
     })
     .filter(Boolean) as NavSection[];
 
-  if (isEmployee && EMPLOYEE_ALLOWED_HREFS.has("/vault")) {
+  if (isEmployee && canEmployeeAccessVault(currentUser)) {
     const hasVault = visibleSections.some(
       (s) => s.type === "single" && s.item.href === "/vault"
     );
@@ -263,7 +241,11 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
           if (item.subItems) {
             return item.subItems.some((ch) => pathname === ch.href || (ch.href !== "/dashboard" && pathname.startsWith(ch.href)));
           }
-          return pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          return (
+            pathname === item.href ||
+            (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
+            (item.href === "/employees" && (pathname === "/management" || pathname.startsWith("/admins")))
+          );
         });
         if (isMatch) initial[section.id] = true;
       }
@@ -284,7 +266,11 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
           if (item.subItems) {
             return item.subItems.some((ch) => pathname === ch.href || (ch.href !== "/dashboard" && pathname.startsWith(ch.href)));
           }
-          return pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          return (
+            pathname === item.href ||
+            (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
+            (item.href === "/employees" && (pathname === "/management" || pathname.startsWith("/admins")))
+          );
         });
         if (isMatch) {
           setOpenGroups((prev) => (prev[section.id] ? prev : { ...prev, [section.id]: true }));
@@ -575,7 +561,8 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
                     const isSubActive =
                       pathname === sub.href ||
-                      (sub.href !== "/dashboard" && pathname.startsWith(sub.href));
+                      (sub.href !== "/dashboard" && pathname.startsWith(sub.href)) ||
+                      (sub.href === "/employees" && (pathname === "/management" || pathname.startsWith("/admins")));
                     const taskBadge =
                       sub.href === "/tasks" && pendingTasksCount > 0
                         ? pendingTasksCount

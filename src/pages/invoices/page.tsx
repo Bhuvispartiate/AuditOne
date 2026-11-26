@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
 import { getInvoiceNetPayable } from "@/lib/invoice-template";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { InvoiceScreenNav } from "@/components/invoices/invoice-screen-nav";
 import { toast } from "sonner";
 
 export default function InvoicesListPage() {
@@ -75,6 +76,9 @@ export default function InvoicesListPage() {
 
   return (
     <div className="space-y-6 pb-12">
+      {/* Screen Invoicing Navigation Switcher */}
+      <InvoiceScreenNav />
+
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

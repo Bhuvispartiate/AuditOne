@@ -16,7 +16,8 @@ import {
   AtSign,
   Sparkles,
   Layers,
-  Eye
+  Eye,
+  CheckSquare
 } from "lucide-react";
 import { pmsStore } from "@/lib/data/store";
 import {
@@ -24,7 +25,13 @@ import {
   isTaskAssignedToEmployee,
   isProjectAssignedToEmployee,
   isClientAssignedToEmployee,
+  getEffectiveEmployeeTier,
+  getEffectiveDashboardConfig,
 } from "@/lib/access";
+import { DashboardTier } from "@/types";
+import { Tier2ManagementDashboard } from "@/components/dashboard/tier2-management-dashboard";
+import { Tier3ExecutionDashboard } from "@/components/dashboard/tier3-execution-dashboard";
+import { Tier4TrainingDashboard } from "@/components/dashboard/tier4-training-dashboard";
 import { TaskDetailDialog } from "@/components/tasks/task-detail-dialog";
 import { renderCommentWithMentions } from "@/components/tasks/task-comments-box";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -60,6 +67,9 @@ export default function DashboardPage() {
   const isAdmin = isAdminUser(currentUser);
   const isEmployee = !isAdmin;
   const empId = currentUser?.id || "";
+
+  const employeeTier = getEffectiveEmployeeTier(currentUser);
+  const dashboardConfig = getEffectiveDashboardConfig(currentUser);
 
   // Real Database Records (Zero Mock Data)
   const services = pmsStore.getServices();
@@ -107,13 +117,8 @@ export default function DashboardPage() {
   );
   const pendingTasks = tasks.filter((t) => t.status !== "Completed");
 
-  const completedProjects = projects.filter((p) => p.status === "Completed");
-  const pendingProjects = projects.filter(
-    (p) => p.status !== "Completed" && p.status !== "Cancelled"
-  );
-
-  const totalCompletedWorks = completedTasks.length + completedProjects.length;
-  const totalPendingWorks = pendingTasks.length + pendingProjects.length;
+  const totalCompletedWorks = completedTasks.length;
+  const totalPendingWorks = pendingTasks.length;
   const totalAllWorks = totalCompletedWorks + totalPendingWorks;
   const completionPercentage =
     totalAllWorks > 0 ? Math.round((totalCompletedWorks / totalAllWorks) * 100) : 0;
@@ -122,15 +127,6 @@ export default function DashboardPage() {
   const serviceClientStats = services.map((srv) => {
     const subscribedEngagements = engagements.filter((e) => e.service_id === srv.id);
     const uniqueClientIds = new Set(subscribedEngagements.map((e) => e.client_id));
-    const linkedProjects = projects.filter(
-      (p) =>
-        p.service_name === srv.service_name ||
-        (p.service_engagement_id &&
-          subscribedEngagements.some((e) => e.id === p.service_engagement_id))
-    );
-    linkedProjects.forEach((p) => {
-      if (p.client_id) uniqueClientIds.add(p.client_id);
-    });
 
     return {
       service: srv,
@@ -145,7 +141,7 @@ export default function DashboardPage() {
       item.service.service_code.toLowerCase().includes(serviceSearch.toLowerCase())
   );
 
-  // 4. Trailing 6-Month Performance Series from Real Projects & Tasks
+  // 4. Trailing 6-Month Performance Series from Real Tasks
   const performanceSeries = useMemo(() => {
     const now = new Date();
     const months: { key: string; label: string; completed: number; inProgress: number }[] = [];
@@ -165,11 +161,10 @@ export default function DashboardPage() {
       else bucket.inProgress += 1;
     };
 
-    projects.forEach((p) => addItem(p.updated_at || p.created_at, p.status === "Completed"));
     tasks.forEach((t) => addItem(t.completed_at || t.due_date || t.created_at, t.status === "Completed"));
 
     return months;
-  }, [projects, tasks]);
+  }, [tasks]);
 
   const chartWidth = 560;
   const chartHeight = 190;
@@ -220,6 +215,52 @@ export default function DashboardPage() {
     }
   };
 
+  if (isEmployee && currentUser) {
+    if (employeeTier === "TIER_2_MANAGEMENT") {
+      return (
+        <div className="space-y-6 pb-10">
+          <Tier2ManagementDashboard
+            currentUser={currentUser}
+            config={dashboardConfig}
+            allTasks={allTasks}
+            allProjects={allProjects}
+            allClients={allClients}
+            employees={employees}
+          />
+        </div>
+      );
+    }
+
+    if (employeeTier === "TIER_3_EXECUTION") {
+      return (
+        <div className="space-y-6 pb-10">
+          <Tier3ExecutionDashboard
+            currentUser={currentUser}
+            config={dashboardConfig}
+            assignedTasks={tasks}
+            allProjects={allProjects}
+            allClients={allClients}
+          />
+        </div>
+      );
+    }
+
+    if (employeeTier === "TIER_4_TRAINING") {
+      return (
+        <div className="space-y-6 pb-10">
+          <Tier4TrainingDashboard
+            currentUser={currentUser}
+            config={dashboardConfig}
+            assignedTasks={tasks}
+            allProjects={allProjects}
+            allClients={allClients}
+            employees={employees}
+          />
+        </div>
+      );
+    }
+  }
+
   return (
     <div className="space-y-6 pb-10">
       {/* Top Greeting Row Matching Reference Design */}
@@ -240,8 +281,8 @@ export default function DashboardPage() {
           </h1>
           <p className="text-xs sm:text-sm text-[#55557A] mt-1 font-medium">
             {isEmployee
-              ? "Viewing only your assigned projects, tasks, clients, and service workflows (Read-Only)."
-              : "Here's what's happening with your firm, clients, and projects today."}
+              ? "Viewing only your assigned tasks, clients, and service workflows (Read-Only)."
+              : "Here's what's happening with your firm, clients, and deliverable tasks today."}
           </p>
         </div>
 
@@ -297,15 +338,15 @@ export default function DashboardPage() {
             </div>
             <div className="min-w-0">
               <span className="text-xs font-semibold text-[#55557A] block truncate">
-                {isEmployee ? "Assigned Projects" : "Total Services"}
+                {isEmployee ? "Assigned Tasks" : "Total Services"}
               </span>
               <span className="text-2xl font-black text-[#1E1E4F] tracking-tight block mt-0.5">
-                {isEmployee ? projects.length : totalServices}
+                {isEmployee ? tasks.length : totalServices}
               </span>
             </div>
           </div>
           <span className="text-[11px] font-bold text-[#272769] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
-            {isEmployee ? `${pendingProjects.length} Active` : `${activeServices} Active`}
+            {isEmployee ? `${pendingTasks.length} Active` : `${activeServices} Active`}
           </span>
         </div>
 
@@ -345,7 +386,7 @@ export default function DashboardPage() {
             </div>
           </div>
           <span className="text-[11px] font-bold text-[#6B4A12] bg-[#F6E4C5] border border-amber-200 px-2.5 py-1 rounded-full shrink-0">
-            {pendingTasks.length}T &bull; {pendingProjects.length}P
+            {pendingTasks.length} Pending
           </span>
         </div>
 
@@ -592,14 +633,16 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Row 3: Recent Projects & Upcoming Tasks (Box Cards Only) */}
+      {/* Row 3: Recent Deliverables & Upcoming Tasks (Box Cards Only) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Recent Projects */}
+        {/* Left: Recent Deliverables */}
         <div className="lg:col-span-7 rounded-[24px] bg-white border border-[#E6E4F0] p-6 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-extrabold text-[#1E1E4F]">Recent Projects</h2>
+            <h2 className="text-base font-extrabold text-[#1E1E4F]">
+              {isEmployee ? "Recent Assigned Deliverables" : "Recent Deliverables"}
+            </h2>
             <Link
-              to="/projects"
+              to="/tasks"
               className="text-xs font-bold text-[#272769] hover:underline flex items-center gap-1"
             >
               <span>View All</span>
@@ -607,73 +650,48 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          {projects.length === 0 ? (
+          {tasks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#E6E4F0] p-8 text-center">
-              <FolderGit2 className="h-8 w-8 mx-auto text-[#272769] mb-2 opacity-75" />
+              <CheckSquare className="h-8 w-8 mx-auto text-[#272769] mb-2 opacity-75" />
               <p className="text-xs font-bold text-[#1E1E4F]">
-                {isEmployee ? "No assigned projects yet" : "No active projects yet"}
+                {isEmployee ? "No assigned tasks yet" : "No deliverable tasks created yet"}
               </p>
               <p className="text-[11px] text-[#55557A] mt-0.5">
-                {isEmployee
-                  ? "Projects assigned to you will appear here automatically."
-                  : "Create a client engagement project to monitor progress here."}
+                Deliverables assigned to you will appear here automatically.
               </p>
-              {!isEmployee && (
-                <Link to="/projects/new">
-                  <button
-                    className="mt-3 px-4 py-2 rounded-full bg-[#272769] !text-white text-xs font-bold hover:bg-[#1E1E4F] transition-colors cursor-pointer"
-                    style={{ backgroundColor: "#272769", color: "#FFFFFF" }}
-                  >
-                    + New Project
-                  </button>
-                </Link>
-              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3">
-              {projects.slice(0, 4).map((p) => {
-                const statusBadgeStyle =
-                  p.status === "Completed"
-                    ? "bg-[#E3E2F5] text-[#272769] border-transparent"
-                    : p.status === "In Progress"
-                    ? "bg-[#E3E2F5] text-[#272769] border-transparent"
-                    : p.status === "Under Review"
-                    ? "bg-[#F6E4C5] text-[#6B4A12] border-transparent"
-                    : "bg-[#F6E4C5] text-[#6B4A12] border-transparent";
-
-                return (
-                  <Link
-                    key={p.id}
-                    to={`/projects/${p.id}`}
-                    className="rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#272769] transition-all flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E3E2F5] text-[#272769] border border-[#E6E4F0]">
-                        <FolderGit2 className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-xs sm:text-sm font-bold text-[#1E1E4F] truncate">
-                          {p.project_name}
-                        </h4>
-                        <p className="text-[11px] text-[#55557A] truncate">
-                          {p.client_name || "Internal Practice"} &bull; {p.project_code}
-                        </p>
-                      </div>
+              {tasks.slice(0, 4).map((t) => (
+                <Link
+                  key={t.id}
+                  to="/tasks"
+                  className="rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#272769] transition-all flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E3E2F5] text-[#272769] border border-[#E6E4F0]">
+                      <CheckSquare className="h-4 w-4" />
                     </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span
-                        className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${statusBadgeStyle}`}
-                      >
-                        {p.status}
-                      </span>
-                      <span className="font-mono text-[11px] font-bold text-[#1E1E4F] bg-[#E3E2F5] border border-[#E6E4F0] px-2 py-1 rounded-xl">
-                        {p.progress_percentage}%
-                      </span>
+                    <div className="min-w-0">
+                      <h4 className="text-xs sm:text-sm font-bold text-[#1E1E4F] truncate">
+                        {t.title}
+                      </h4>
+                      <p className="text-[11px] text-[#55557A] truncate">
+                        {t.client_name || "Client Deliverable"} &bull; {t.task_code}
+                      </p>
                     </div>
-                  </Link>
-                );
-              })}
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <Badge variant="outline" className="text-[10px] font-bold">
+                      {t.status}
+                    </Badge>
+                    <span className="font-mono text-[11px] text-slate-500">
+                      Due: {t.due_date}
+                    </span>
+                  </div>
+                </Link>
+              ))}
             </div>
           )}
         </div>
@@ -732,7 +750,7 @@ export default function DashboardPage() {
                           {task.title}
                         </span>
                         <span className="text-[11px] text-[#55557A] block truncate">
-                          {task.project_name || "General Practice"}
+                          {task.client_name || task.service_name || "Client Deliverable"}
                         </span>
                       </div>
                     </div>
@@ -880,11 +898,9 @@ export default function DashboardPage() {
                   </span>
                 </div>
 
-                {m.project_name && (
-                  <p className="text-[11px] font-semibold text-[#55557A]">
-                    {m.project_name} &bull; Posted by <strong className="text-[#1E1E4F]">{m.employee_name}</strong>
-                  </p>
-                )}
+                <p className="text-[11px] font-semibold text-[#55557A]">
+                  Posted by <strong className="text-[#1E1E4F]">{m.employee_name}</strong>
+                </p>
 
                 <div className="rounded-xl border border-[#E6E4F0] bg-[#F6F5FB] px-3 py-2.5 text-xs text-[#1E1E4F] leading-relaxed whitespace-pre-wrap">
                   {renderCommentWithMentions(m.comment, employees)}

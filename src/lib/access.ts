@@ -8,8 +8,165 @@ import {
   WorkflowProjectTaskTemplate,
   WorkflowSubtaskTemplate,
   WorkflowTemplate,
+  DashboardTier,
+  EmployeeDashboardConfig,
 } from "@/types";
 import { isSuperAdminEmail } from "@/lib/supabase/client";
+
+export function getDefaultConfigForTier(tier: DashboardTier): EmployeeDashboardConfig {
+  switch (tier) {
+    case "TIER_1_ADMIN":
+      return {
+        tier: "TIER_1_ADMIN",
+        show_kpi_cards: true,
+        show_workload_chart: true,
+        show_deliverable_assignment: true,
+        show_review_approvals: true,
+        show_workpapers_hub: true,
+        show_filings_calendar: true,
+        show_reconciliation_hub: true,
+        show_training_checklist: true,
+        show_team_overview: true,
+        show_quick_actions: true,
+        show_activity_stream: true,
+        can_view_client_contact_details: true,
+        can_view_client_fees_billing: true,
+        can_assign_deliverables: true,
+        can_approve_deliverables: true,
+        can_export_reports: true,
+        can_access_vault: true,
+        can_view_vault: true,
+        can_edit_vault: true,
+        can_edit_clients: true,
+        can_edit_tasks: true,
+        can_edit_services: true,
+        can_edit_invoices: true,
+        can_edit_documents: true,
+        can_manage_workpapers: true,
+        can_vouch_reconciliations: true,
+        scope_all_team_work: true,
+      };
+    case "TIER_2_MANAGEMENT":
+      return {
+        tier: "TIER_2_MANAGEMENT",
+        show_kpi_cards: true,
+        show_workload_chart: true,
+        show_deliverable_assignment: true,
+        show_review_approvals: true,
+        show_workpapers_hub: true,
+        show_filings_calendar: true,
+        show_reconciliation_hub: false,
+        show_training_checklist: false,
+        show_team_overview: true,
+        show_quick_actions: true,
+        show_activity_stream: true,
+        can_view_client_contact_details: true,
+        can_view_client_fees_billing: false,
+        can_assign_deliverables: true,
+        can_approve_deliverables: true,
+        can_export_reports: true,
+        can_access_vault: true,
+        can_view_vault: true,
+        can_edit_vault: true,
+        can_edit_clients: true,
+        can_edit_tasks: true,
+        can_edit_services: false,
+        can_edit_invoices: false,
+        can_edit_documents: true,
+        can_manage_workpapers: true,
+        can_vouch_reconciliations: false,
+        scope_all_team_work: true,
+      };
+    case "TIER_3_EXECUTION":
+      return {
+        tier: "TIER_3_EXECUTION",
+        show_kpi_cards: true,
+        show_workload_chart: false,
+        show_deliverable_assignment: false,
+        show_review_approvals: false,
+        show_workpapers_hub: true,
+        show_filings_calendar: true,
+        show_reconciliation_hub: false,
+        show_training_checklist: false,
+        show_team_overview: false,
+        show_quick_actions: true,
+        show_activity_stream: true,
+        can_view_client_contact_details: false,
+        can_view_client_fees_billing: false,
+        can_assign_deliverables: false,
+        can_approve_deliverables: false,
+        can_export_reports: false,
+        can_access_vault: false,
+        can_view_vault: false,
+        can_edit_vault: false,
+        can_edit_clients: false,
+        can_edit_tasks: true,
+        can_edit_services: false,
+        can_edit_invoices: false,
+        can_edit_documents: true,
+        can_manage_workpapers: true,
+        can_vouch_reconciliations: false,
+        scope_all_team_work: false,
+      };
+    case "TIER_4_TRAINING":
+      return {
+        tier: "TIER_4_TRAINING",
+        show_kpi_cards: true,
+        show_workload_chart: false,
+        show_deliverable_assignment: false,
+        show_review_approvals: false,
+        show_workpapers_hub: true,
+        show_filings_calendar: false,
+        show_reconciliation_hub: true,
+        show_training_checklist: true,
+        show_team_overview: false,
+        show_quick_actions: false,
+        show_activity_stream: true,
+        can_view_client_contact_details: false,
+        can_view_client_fees_billing: false,
+        can_assign_deliverables: false,
+        can_approve_deliverables: false,
+        can_export_reports: false,
+        can_access_vault: false,
+        can_view_vault: false,
+        can_edit_vault: false,
+        can_edit_clients: false,
+        can_edit_tasks: false,
+        can_edit_services: false,
+        can_edit_invoices: false,
+        can_edit_documents: false,
+        can_manage_workpapers: true,
+        can_vouch_reconciliations: true,
+        scope_all_team_work: false,
+      };
+  }
+}
+
+export function getEffectiveEmployeeTier(user?: Employee | null): DashboardTier {
+  if (!user) return "TIER_3_EXECUTION";
+  if (user.dashboard_tier) return user.dashboard_tier;
+  if (user.dashboard_config?.tier) return user.dashboard_config.tier;
+  if (isAdminUser(user)) return "TIER_1_ADMIN";
+  const role = user.role_code;
+  if (role === "SUPERVISOR" || (role as string) === "MANAGER" || (role as string) === "PARTNER") {
+    return "TIER_2_MANAGEMENT";
+  }
+  if (role === "TRAINEE") {
+    return "TIER_4_TRAINING";
+  }
+  return "TIER_3_EXECUTION";
+}
+
+export function getEffectiveDashboardConfig(user?: Employee | null): EmployeeDashboardConfig {
+  const tier = getEffectiveEmployeeTier(user);
+  const defaults = getDefaultConfigForTier(tier);
+  if (!user?.dashboard_config) return defaults;
+  return {
+    ...defaults,
+    ...user.dashboard_config,
+    tier,
+  };
+}
 
 const RESTRICTED_EMPLOYEE_DOC_CATEGORIES = new Set(["Invoice", "Payment Receipt", "Bank"]);
 
@@ -38,6 +195,73 @@ export function isClientUser(user?: Employee | null): boolean {
 
 export function isEmployeeRestricted(user?: Employee | null): boolean {
   return !isAdminUser(user) && !isClientUser(user);
+}
+
+// Granular Admin-Decided Permissions Helpers
+export function canEmployeeAccessVault(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_view_vault ?? config.can_access_vault);
+}
+
+export function canEmployeeEditVault(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_edit_vault);
+}
+
+export function canEmployeeEditClients(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_edit_clients);
+}
+
+export function canEmployeeEditTasks(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_edit_tasks);
+}
+
+export function canEmployeeEditServices(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_edit_services);
+}
+
+export function canEmployeeEditInvoices(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_edit_invoices);
+}
+
+export function canEmployeeEditDocuments(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_edit_documents);
+}
+
+export function canEmployeeViewClientContacts(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_view_client_contact_details);
+}
+
+export function canEmployeeViewClientFees(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_view_client_fees_billing);
+}
+
+export function canEmployeeAssignDeliverables(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_assign_deliverables);
+}
+
+export function canEmployeeApproveDeliverables(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  const config = getEffectiveDashboardConfig(user);
+  return Boolean(config.can_approve_deliverables);
 }
 
 export function isTaskAssignedToEmployee(task: Task, employeeId: string): boolean {
@@ -84,18 +308,19 @@ export function isProjectAssignedToEmployee(
 export function isClientAssignedToEmployee(
   client: Client,
   employeeId: string,
-  projects: Project[],
-  allTasks: Task[],
-  engagements: ServiceEngagement[]
+  projects: Project[] = [],
+  allTasks: Task[] = [],
+  engagements: ServiceEngagement[] = []
 ): boolean {
   if (!employeeId) return false;
   if (client.relationship_manager_id === employeeId) return true;
   if (engagements.some((e) => e.client_id === client.id && e.relationship_manager_id === employeeId)) {
     return true;
   }
-  return projects.some(
-    (p) => p.client_id === client.id && isProjectAssignedToEmployee(p, employeeId, allTasks)
-  );
+  if (allTasks.some((t) => t.client_id === client.id && isTaskAssignedToEmployee(t, employeeId))) {
+    return true;
+  }
+  return false;
 }
 
 function isWorkflowTemplateSubtaskAssigned(
@@ -116,9 +341,9 @@ function isWorkflowTemplateTaskAssigned(
 export function isWorkflowAssignedToEmployee(
   workflow: WorkflowTemplate,
   employeeId: string,
-  projects: Project[],
-  allTasks: Task[],
-  engagements: ServiceEngagement[]
+  projects: Project[] = [],
+  allTasks: Task[] = [],
+  engagements: ServiceEngagement[] = []
 ): boolean {
   if (!employeeId) return false;
   if ((workflow.template_tasks || []).some((tt) => isWorkflowTemplateTaskAssigned(tt, employeeId))) {
@@ -137,24 +362,19 @@ export function isWorkflowAssignedToEmployee(
   }
 
   const wfServiceLower = (workflow.service_name || "").trim().toLowerCase();
-  const assignedProjects = projects.filter((p) =>
-    isProjectAssignedToEmployee(p, employeeId, allTasks)
-  );
-
   if (
     wfServiceLower &&
-    assignedProjects.some((p) => (p.service_name || "").trim().toLowerCase() === wfServiceLower)
+    allTasks.some(
+      (t) =>
+        isTaskAssignedToEmployee(t, employeeId) &&
+        (t.service_name || "").trim().toLowerCase() === wfServiceLower
+    )
   ) {
     return true;
   }
 
-  const assignedProjectEngIds = new Set(
-    assignedProjects.map((p) => p.service_engagement_id).filter(Boolean)
-  );
-
   return engagements.some((eng) => {
-    const matchesUser =
-      eng.relationship_manager_id === employeeId || assignedProjectEngIds.has(eng.id);
+    const matchesUser = eng.relationship_manager_id === employeeId;
     if (!matchesUser) return false;
     if (workflow.service_id && eng.service_id === workflow.service_id) return true;
     return (

@@ -12,11 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
-import { isEmployeeRestricted, isClientAssignedToEmployee } from "@/lib/access";
+import { isEmployeeRestricted, isClientAssignedToEmployee, canEmployeeEditClients } from "@/lib/access";
 import { toast } from "sonner";
 
 export default function ClientsListPage() {
-  if (isEmployeeRestricted(pmsStore.getCurrentUser())) {
+  const currentUser = pmsStore.getCurrentUser();
+  const canEditClients = canEmployeeEditClients(currentUser);
+  if (isEmployeeRestricted(currentUser) && !canEditClients) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -40,7 +42,6 @@ export default function ClientsListPage() {
     }
   }, [searchParams]);
 
-  const currentUser = pmsStore.getCurrentUser();
   const isEmployee = isEmployeeRestricted(currentUser);
   const empId = currentUser?.id || "";
 
@@ -107,7 +108,7 @@ export default function ClientsListPage() {
             Client 360° Master Directory
           </h1>
         </div>
-        {isEmployee ? (
+        {isEmployee && !canEditClients ? (
           <Badge
             variant="outline"
             className="h-9 px-3.5 rounded-2xl text-xs font-bold bg-amber-50 text-amber-800 border-amber-300"

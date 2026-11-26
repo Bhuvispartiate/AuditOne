@@ -60,7 +60,12 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { pmsStore } from "@/lib/data/store";
-import { isEmployeeRestricted, isSuperAdmin } from "@/lib/access";
+import {
+  isEmployeeRestricted,
+  isSuperAdmin,
+  canEmployeeAccessVault,
+  canEmployeeEditVault,
+} from "@/lib/access";
 import {
   VaultCredential,
   VaultCategory,
@@ -186,6 +191,8 @@ export default function VaultPage() {
 
   const currentUser = pmsStore.getCurrentUser();
   const isAdmin = !isEmployeeRestricted(currentUser) || isSuperAdmin(currentUser);
+  const canAccessVault = isAdmin || canEmployeeAccessVault(currentUser);
+  const canEditVault = isAdmin || canEmployeeEditVault(currentUser);
   const clients = pmsStore.getClients();
   const employees = pmsStore.getEmployees();
   const credentials = pmsStore.getVaultCredentials();
@@ -970,6 +977,26 @@ export default function VaultPage() {
     }
   };
 
+  if (!canAccessVault) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8">
+        <div className="h-16 w-16 rounded-3xl bg-amber-100 text-amber-800 flex items-center justify-center mb-4 shadow-xs">
+          <Lock className="h-8 w-8" />
+        </div>
+        <h2 className="text-xl font-extrabold text-slate-900">Credential Vault Restricted</h2>
+        <p className="text-xs text-slate-500 max-w-md mt-1.5 leading-relaxed">
+          Access to the client password & credential vault is restricted by the practice administrator for your employee profile.
+        </p>
+        <Link to="/dashboard" className="mt-6">
+          <Button variant="outline" className="rounded-xl text-xs font-bold gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            <span>Return to Dashboard</span>
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Header Banner */}
@@ -1047,14 +1074,16 @@ export default function VaultPage() {
             </Button>
           )}
 
-          <Button
-            onClick={() => handleOpenCreateModal()}
-            size="sm"
-            className="bg-neutral-900 hover:bg-black text-white rounded-2xl gap-1.5 text-xs font-bold shadow-xs"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Credential</span>
-          </Button>
+          {canEditVault && (
+            <Button
+              onClick={() => handleOpenCreateModal()}
+              size="sm"
+              className="bg-neutral-900 hover:bg-black text-white rounded-2xl gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Credential</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1224,13 +1253,15 @@ export default function VaultPage() {
                                   <History className="h-3.5 w-3.5" />
                                 </button>
                               )}
-                              <button
-                                onClick={() => handleOpenEditModal(cred)}
-                                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
-                                title="Edit"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
+                              {canEditVault && (
+                                <button
+                                  onClick={() => handleOpenEditModal(cred)}
+                                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                                  title="Edit"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                               {isAdmin && (
                                 <button
                                   onClick={() => handleDeleteCredential(cred)}
@@ -2006,13 +2037,15 @@ export default function VaultPage() {
                                 <History className="h-3.5 w-3.5" />
                               </button>
                             )}
-                            <button
-                              onClick={() => handleOpenEditModal(cred)}
-                              className="p-1 text-slate-400 hover:text-slate-700 rounded-md hover:bg-slate-100"
-                              title="Edit"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
+                            {canEditVault && (
+                              <button
+                                onClick={() => handleOpenEditModal(cred)}
+                                className="p-1 text-slate-400 hover:text-slate-700 rounded-md hover:bg-slate-100"
+                                title="Edit"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             {isAdmin && (
                               <button
                                 onClick={() => handleDeleteCredential(cred)}

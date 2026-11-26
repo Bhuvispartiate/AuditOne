@@ -124,7 +124,7 @@ export default function InvoiceApprovalPage() {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#E3E2F5] text-[#272769] uppercase tracking-wider">
-              Finance &amp; Billing
+              Billing Hub
             </span>
             <span className="text-xs text-slate-400 font-bold">•</span>
             <span className="text-xs font-bold text-slate-500">Central Verification &amp; Authorization</span>

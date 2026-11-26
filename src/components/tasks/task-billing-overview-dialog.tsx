@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   Percent,
   Sparkles,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -258,6 +259,32 @@ export function TaskBillingOverviewDialog({
         </DialogHeader>
 
         <div className="space-y-6 pt-2">
+          {/* Linked Recurring Schedule Banner */}
+          {existingPayload?.recurring_schedule_code && (
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 flex items-center justify-between gap-3 text-indigo-950">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <RefreshCw className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-black uppercase tracking-wider text-indigo-900">
+                    Synchronized with Recurring Schedule
+                  </div>
+                  <div className="text-xs text-indigo-700 font-medium">
+                    Linked to schedule{" "}
+                    <span className="font-mono font-bold text-indigo-900">
+                      {existingPayload.recurring_schedule_code}
+                    </span>{" "}
+                    ({existingPayload.recurring_frequency || "Monthly"} Cycle). Billing amounts are automatically maintained.
+                  </div>
+                </div>
+              </div>
+              <Badge className="bg-indigo-600 text-white font-mono text-[10px] font-bold border-none shrink-0">
+                Workflow Linked
+              </Badge>
+            </div>
+          )}
+
           {/* A. BILLING TYPE */}
           <div className="rounded-2xl border-[1.5px] border-slate-200 bg-slate-50/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>

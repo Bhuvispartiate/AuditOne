@@ -14,9 +14,6 @@ import NewClientPage from "@/pages/clients/new/page";
 import ClientDirectoryPage from "@/pages/clients/directory/page";
 import Client360ProfilePage from "@/pages/clients/[id]/page";
 import ServicesPage from "@/pages/services/page";
-import ProjectsPage from "@/pages/projects/page";
-import NewProjectPage from "@/pages/projects/new/page";
-import ProjectDetailPage from "@/pages/projects/[id]/page";
 import TasksPage from "@/pages/tasks/page";
 import WorkflowsPage from "@/pages/workflows/page";
 import WorkflowKanbanPage from "@/pages/workflows/[id]/page";
@@ -34,7 +31,6 @@ import EmployeesPage from "@/pages/employees/page";
 import NewEmployeePage from "@/pages/employees/new/page";
 import EmployeeProfilePage from "@/pages/employees/[id]/page";
 import AttendancePage from "@/pages/attendance/page";
-import TeamsPage from "@/pages/teams/page";
 import DocumentsPage from "@/pages/documents/page";
 import VaultPage from "@/pages/vault/page";
 import NotificationsPage from "@/pages/notifications/page";
@@ -69,9 +65,6 @@ function isAllowedForEmployee(pathname: string): boolean {
     pathname === "/tracker" ||
     pathname.startsWith("/trackers/")
   ) {
-    return true;
-  }
-  if (pathname === "/projects" || (pathname.startsWith("/projects/") && pathname !== "/projects/new")) {
     return true;
   }
   if (pathname === "/workflows" || pathname.startsWith("/workflows/")) {
@@ -269,17 +262,16 @@ export default function App() {
 
           <Route path="/services" element={<ServicesPage />} />
 
-          <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/projects/new" element={<NewProjectPage />} />
-          <Route path="/projects/:id" element={<ProjectDetailPage />} />
+          <Route path="/projects" element={<Navigate to="/tasks" replace />} />
+          <Route path="/projects/*" element={<Navigate to="/tasks" replace />} />
 
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/workflows/:id" element={<WorkflowKanbanPage />} />
 
-          {/* Finance & Billing Module */}
+          {/* Billing Hub Module */}
           <Route path="/finance" element={<FinancePage />} />
-          <Route path="/invoices" element={<Navigate to="/invoices/single" replace />} />
+          <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/invoices/single" element={<SingleInvoicePage />} />
           <Route path="/invoices/bulk" element={<BulkInvoicePage />} />
           <Route path="/invoices/recurring" element={<RecurringInvoicePage />} />
@@ -292,13 +284,14 @@ export default function App() {
           <Route path="/invoices/new" element={<NewInvoicePage />} />
           <Route path="/invoices/:id" element={<InvoiceDetailsPage />} />
 
+          <Route path="/management" element={<EmployeesPage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/employees/new" element={<NewEmployeePage />} />
           <Route path="/employees/:id" element={<EmployeeProfilePage />} />
           <Route path="/admins" element={<AdminsPage />} />
           <Route path="/attendance" element={<AttendancePage />} />
 
-          <Route path="/teams" element={<TeamsPage />} />
+          <Route path="/teams" element={<Navigate to="/employees" replace />} />
           <Route path="/vault" element={<VaultPage />} />
           <Route path="/trackers" element={<TrackersPage />} />
           <Route path="/tracker" element={<Navigate to="/trackers" replace />} />

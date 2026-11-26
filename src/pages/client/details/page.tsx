@@ -22,9 +22,9 @@ export function ClientDetailsPage() {
   const clientId = currentUser?.client_id;
   const client = clientId ? pmsStore.getClientById(clientId) : null;
 
-  const projects = useMemo(() => {
+  const engagements = useMemo(() => {
     if (!clientId) return [];
-    return pmsStore.getProjects().filter((p) => p.client_id === clientId);
+    return pmsStore.getEngagementsByClientId(clientId);
   }, [clientId]);
 
   if (!client) {
@@ -184,54 +184,49 @@ export function ClientDetailsPage() {
             </CardContent>
           </Card>
 
-          {/* Associated Ongoing Projects */}
+          {/* Associated Ongoing Services */}
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FolderKanban className="h-4 w-4 text-[#19196F]" />
-                Associated Engagements & Projects ({projects.length})
+                <Briefcase className="h-4 w-4 text-[#19196F]" />
+                Active Subscribed Services ({engagements.length})
               </CardTitle>
               <Link to="/client/tasks" className="text-xs text-blue-700 font-semibold hover:underline flex items-center gap-1">
-                View Task Workflows <ExternalLink className="h-3 w-3" />
+                View Deliverables <ExternalLink className="h-3 w-3" />
               </Link>
             </CardHeader>
             <CardContent className="pt-4 space-y-3">
-              {projects.length === 0 ? (
-                <p className="text-xs text-slate-400 py-3 text-center">No active projects assigned.</p>
+              {engagements.length === 0 ? (
+                <p className="text-xs text-slate-400 py-3 text-center">No active services subscribed.</p>
               ) : (
-                projects.map((proj) => (
+                engagements.map((eng) => (
                   <div
-                    key={proj.id}
+                    key={eng.id}
                     className="p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-2"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-slate-800 text-xs">{proj.project_name}</span>
+                        <span className="font-extrabold text-slate-800 text-xs">{eng.service_name}</span>
                         <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-mono">
-                          {proj.project_code}
+                          {eng.service_code || eng.billing_frequency}
                         </Badge>
                       </div>
                       <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
-                        {proj.description || "Active compliance and audit milestone tracking."}
+                        {eng.remarks || `${eng.billing_frequency} retainer engagement.`}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-400 block">Due Date</span>
+                        <span className="text-[10px] text-slate-400 block">Start Date</span>
                         <span className="text-xs font-semibold text-slate-700">
-                          {proj.due_date || "N/A"}
+                          {eng.start_date || "Active"}
                         </span>
                       </div>
                       <Badge
-                        className={`text-[10px] ${
-                          proj.status === "In Progress"
-                            ? "bg-blue-50 text-blue-700 border-blue-200"
-                            : proj.status === "Completed"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-slate-100 text-slate-700 border-slate-200"
-                        }`}
+                        variant={eng.status === "Active" ? "default" : "secondary"}
+                        className="text-[10px]"
                       >
-                        {proj.status}
+                        {eng.status}
                       </Badge>
                     </div>
                   </div>

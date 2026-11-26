@@ -19,6 +19,7 @@ import {
   ArrowRight,
   CheckSquare,
   Printer,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,7 @@ import { pmsStore } from "@/lib/data/store";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Task, Invoice } from "@/types";
 import { TaskBillingOverviewDialog } from "@/components/tasks/task-billing-overview-dialog";
+import { InvoiceScreenNav } from "@/components/invoices/invoice-screen-nav";
 import { toast } from "sonner";
 
 export default function SingleInvoicePage() {
@@ -64,7 +66,23 @@ export default function SingleInvoicePage() {
   const eligibleBillings = pmsStore.getEligibleCompletedTaskBillings();
   const invoices = pmsStore.getInvoices();
 
-  // Tab 1 Filtered Drafts
+  // Direct Invoice Drafts (status === "Draft")
+  const draftInvoices = useMemo(() => {
+    return invoices.filter((inv) => inv.status === "Draft");
+  }, [invoices]);
+
+  const filteredDraftInvoices = useMemo(() => {
+    return draftInvoices.filter((inv) => {
+      const matchesSearch =
+        inv.invoice_number.toLowerCase().includes(search.toLowerCase()) ||
+        inv.client_legal_name.toLowerCase().includes(search.toLowerCase()) ||
+        (inv.client_name && inv.client_name.toLowerCase().includes(search.toLowerCase()));
+      const matchesClient = clientFilter === "ALL" || inv.client_id === clientFilter;
+      return matchesSearch && matchesClient;
+    });
+  }, [draftInvoices, search, clientFilter]);
+
+  // Tab 1 Filtered Task Billing Drafts
   const filteredDrafts = useMemo(() => {
     return eligibleBillings.map(({ task, billing }) => ({
       task,
@@ -80,6 +98,8 @@ export default function SingleInvoicePage() {
       return matchesSearch && matchesClient;
     });
   }, [eligibleBillings, clients, search, clientFilter]);
+
+  const totalDraftsCount = filteredDrafts.length + filteredDraftInvoices.length;
 
   // Tab 2 Saved Invoices (Approved & Finalized)
   const savedInvoices = useMemo(() => {
@@ -135,12 +155,15 @@ export default function SingleInvoicePage() {
 
   return (
     <div className="space-y-6 pb-16">
+      {/* Screen Invoicing Navigation Switcher */}
+      <InvoiceScreenNav />
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#E3E2F5] text-[#272769] uppercase tracking-wider">
-              Finance &amp; Billing
+              Billing Hub
             </span>
             <span className="text-xs text-slate-400 font-bold">•</span>
             <span className="text-xs font-bold text-slate-500">Single Deliverable Invoicing</span>
@@ -149,23 +172,8 @@ export default function SingleInvoicePage() {
             Single Invoice
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5 font-medium">
-            Generate and manage verified invoices derived exclusively from eligible completed tasks and deliverables.
+            Generate and manage verified invoices derived exclusively from eligible completed tasks, deliverables, and saved drafts.
           </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Link to="/invoices/bulk">
-            <Button variant="outline" size="sm" className="rounded-xl border-slate-300 font-bold text-xs gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-slate-600" />
-              <span>Bulk Invoice</span>
-            </Button>
-          </Link>
-          <Link to="/invoices/approval">
-            <Button size="sm" className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs gap-1.5 shadow-xs">
-              <Send className="h-3.5 w-3.5 text-amber-300" />
-              <span>Invoice Approvals</span>
-            </Button>
-          </Link>
         </div>
       </div>
 
@@ -188,7 +196,7 @@ export default function SingleInvoicePage() {
                 activeTab === "drafts" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-800"
               }`}
             >
-              {eligibleBillings.length}
+              {totalDraftsCount}
             </span>
           </button>
 
@@ -263,48 +271,172 @@ export default function SingleInvoicePage() {
 
       {/* TAB 1: DRAFT INVOICES */}
       {activeTab === "drafts" && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-3">
-              <Checkbox
-                checked={
-                  filteredDrafts.length > 0 && selectedTaskIds.length === filteredDrafts.length
-                }
-                onCheckedChange={handleSelectAllDrafts}
-                id="select-all-drafts"
-              />
-              <label
-                htmlFor="select-all-drafts"
-                className="text-xs font-bold text-slate-700 cursor-pointer select-none"
-              >
-                Select All ({filteredDrafts.length})
-              </label>
-            </div>
-            <span className="text-xs font-medium text-slate-500">
-              Only eligible completed tasks with saved billing payloads appear here
-            </span>
-          </div>
+        <div className="space-y-6">
+          {/* Section A: Direct Saved Invoice Drafts */}
+          {filteredDraftInvoices.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                  <Receipt className="h-4 w-4 text-amber-600" />
+                  Saved Invoice Drafts ({filteredDraftInvoices.length})
+                </span>
+                <span className="text-xs text-slate-500">
+                  Invoices saved as draft pending final review
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredDraftInvoices.map((inv) => (
+                  <Card
+                    key={inv.id}
+                    className="rounded-[22px] border border-amber-200/90 hover:border-amber-400 bg-amber-50/25 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
+                  >
+                    <CardContent className="p-4 sm:p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-amber-600 text-white">
+                          {inv.invoice_number}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-extrabold bg-amber-100/80 text-amber-800 border-amber-300"
+                        >
+                          Draft Invoice
+                        </Badge>
+                      </div>
 
-          {filteredDrafts.length === 0 ? (
-            <Card className="rounded-[24px] border border-slate-200">
-              <CardContent className="py-16 text-center space-y-3">
-                <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
-                  <Receipt className="h-6 w-6" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-black text-slate-900">No Draft Invoices Available</p>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    To generate a single invoice, configure a task's <strong>Billing Overview</strong> with fee items and mark it <strong>Completed</strong>.
-                  </p>
-                </div>
-                <Link to="/tasks">
-                  <Button size="sm" variant="outline" className="rounded-xl border-slate-300 text-xs font-bold mt-2">
-                    View Tasks Directory
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          ) : (
+                      <div>
+                        <h4 className="text-sm font-black text-slate-900 line-clamp-1">
+                          {inv.client_legal_name || inv.client_name}
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Date: {formatDate(inv.invoice_date)} &bull; Due: {formatDate(inv.due_date)}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 bg-white rounded-xl p-2.5 text-center border border-amber-100">
+                        <div>
+                          <span className="text-[9px] uppercase font-bold text-slate-400 block">Taxable</span>
+                          <span className="text-xs font-bold text-slate-800">
+                            {formatCurrency(inv.taxable_amount)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] uppercase font-bold text-slate-400 block">GST</span>
+                          <span className="text-xs font-bold text-slate-800">
+                            {formatCurrency(inv.total_gst)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] uppercase font-bold text-emerald-700 block">Total</span>
+                          <span className="text-xs font-black text-emerald-800">
+                            {formatCurrency(inv.net_payable ?? inv.grand_total)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-amber-100 flex items-center justify-between gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setViewingInvoice(inv)}
+                          className="h-8 rounded-xl border-slate-300 text-xs font-bold flex-1 gap-1"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-slate-600" />
+                          <span>View Draft</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={async () => {
+                            try {
+                              await pmsStore.updateInvoice(inv.id, { status: "Finalized" });
+                              toast.success(`Invoice ${inv.invoice_number} finalized successfully!`);
+                            } catch (err: any) {
+                              toast.error(err.message || "Failed to finalize invoice.");
+                            }
+                          }}
+                          className="h-8 rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold px-3 gap-1 shadow-2xs"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>Finalize</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={async () => {
+                            if (!window.confirm(`Delete draft invoice ${inv.invoice_number}?`)) return;
+                            try {
+                              await pmsStore.deleteInvoice(inv.id);
+                              toast.success("Draft invoice deleted.");
+                            } catch (err: any) {
+                              toast.error(err.message || "Failed to delete draft.");
+                            }
+                          }}
+                          className="h-8 w-8 p-0 rounded-xl text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                          title="Delete Draft"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Section B: Deliverable Task Billing Drafts */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  checked={
+                    filteredDrafts.length > 0 && selectedTaskIds.length === filteredDrafts.length
+                  }
+                  onCheckedChange={handleSelectAllDrafts}
+                  id="select-all-drafts"
+                />
+                <label
+                  htmlFor="select-all-drafts"
+                  className="text-xs font-bold text-slate-700 cursor-pointer select-none"
+                >
+                  Select All Task Drafts ({filteredDrafts.length})
+                </label>
+              </div>
+              <span className="text-xs font-medium text-slate-500">
+                Deliverable tasks with draft billing payloads
+              </span>
+            </div>
+
+            {totalDraftsCount === 0 ? (
+              <Card className="rounded-[24px] border border-slate-200">
+                <CardContent className="py-16 text-center space-y-3">
+                  <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+                    <Receipt className="h-6 w-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-black text-slate-900">No Draft Invoices Available</p>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                      Save an invoice draft directly from Generate Invoice or configure a task's <strong>Billing Overview</strong>.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 pt-2">
+                    <Link to="/invoices/new">
+                      <Button size="sm" className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold">
+                        Create Invoice Draft
+                      </Button>
+                    </Link>
+                    <Link to="/tasks">
+                      <Button size="sm" variant="outline" className="rounded-xl border-slate-300 text-xs font-bold">
+                        View Tasks Directory
+                      </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : filteredDrafts.length === 0 ? (
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 text-center text-xs text-slate-500">
+                No deliverable task billing payloads found for this filter.
+              </div>
+            ) : (
             <div className="space-y-3">
               {filteredDrafts.map(({ task, payload, client }) => {
                 const isSelected = selectedTaskIds.includes(task.id);
@@ -428,7 +560,8 @@ export default function SingleInvoicePage() {
             </div>
           )}
         </div>
-      )}
+      </div>
+    )}
 
       {/* TAB 2: SAVED INVOICES */}
       {activeTab === "saved" && (

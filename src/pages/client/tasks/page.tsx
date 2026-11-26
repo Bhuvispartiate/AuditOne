@@ -38,24 +38,11 @@ export function ClientTasksPage() {
   const [statusComment, setStatusComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Client's projects & tasks
-  const projects = useMemo(() => {
-    if (!clientId) return [];
-    return pmsStore.getProjects().filter((p) => p.client_id === clientId);
-  }, [clientId]);
-
-  const projectMap = useMemo(() => {
-    const map = new Map<string, string>();
-    projects.forEach((p) => map.set(p.id, p.project_name));
-    return map;
-  }, [projects]);
-
-  const projectIds = useMemo(() => new Set(projects.map((p) => p.id)), [projects]);
-
+  // Client's deliverable tasks
   const clientTasks = useMemo(() => {
     if (!clientId) return [];
-    return pmsStore.getTasks().filter((t) => projectIds.has(t.project_id));
-  }, [projectIds, clientId]);
+    return pmsStore.getTasks().filter((t) => t.client_id === clientId);
+  }, [clientId]);
 
   const activities = useMemo(() => {
     if (!clientId) return [];
@@ -198,7 +185,7 @@ export function ClientTasksPage() {
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
                 <th className="py-3 px-4">Task Particulars</th>
-                <th className="py-3 px-4">Project</th>
+                <th className="py-3 px-4">Service / Scope</th>
                 <th className="py-3 px-4">Assigned Member</th>
                 <th className="py-3 px-4">Timeline</th>
                 <th className="py-3 px-4">Priority</th>
@@ -234,10 +221,10 @@ export function ClientTasksPage() {
                         )}
                       </td>
 
-                      {/* Project */}
+                      {/* Service / Scope */}
                       <td className="py-3.5 px-4 text-slate-700">
                         <span className="font-semibold block truncate max-w-[150px]">
-                          {projectMap.get(task.project_id) || task.project_name || "General Engagement"}
+                          {task.service_name || task.category_name || "Deliverable Scope"}
                         </span>
                       </td>
 

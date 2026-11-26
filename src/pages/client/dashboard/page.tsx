@@ -23,17 +23,10 @@ export function ClientDashboardPage() {
   const client = clientId ? pmsStore.getClientById(clientId) : null;
 
   // Filter client data
-  const projects = useMemo(() => {
-    if (!clientId) return [];
-    return pmsStore.getProjects().filter((p) => p.client_id === clientId);
-  }, [clientId]);
-
-  const projectIds = useMemo(() => new Set(projects.map((p) => p.id)), [projects]);
-
   const tasks = useMemo(() => {
     if (!clientId) return [];
-    return pmsStore.getTasks().filter((t) => projectIds.has(t.project_id));
-  }, [projectIds, clientId]);
+    return pmsStore.getTasks().filter((t) => t.client_id === clientId);
+  }, [clientId]);
 
   const invoices = useMemo(() => {
     if (!clientId) return [];
@@ -47,9 +40,9 @@ export function ClientDashboardPage() {
   }, [clientId]);
 
   // Summary Metrics
-  const activeProjectsCount = projects.filter((p) => p.status === "In Progress" || p.status === "Not Started").length;
   const completedTasksCount = tasks.filter((t) => t.status === "DONE" || t.status === "Completed").length;
   const pendingTasksCount = tasks.filter((t) => t.status !== "DONE" && t.status !== "Completed").length;
+  const activeTasksCount = tasks.filter((t) => t.status === "In Progress" || t.status === "Under Review").length;
 
   const totalBilled = invoices.reduce((acc, inv) => acc + (inv.grand_total || 0), 0);
   const totalPaid = invoices.reduce((acc, inv) => acc + (inv.paid_amount || 0), 0);
@@ -82,7 +75,7 @@ export function ClientDashboardPage() {
             Welcome, {client.client_name}
           </h1>
           <p className="text-blue-100 text-sm max-w-2xl leading-relaxed">
-            Monitor real-time progress of your ongoing projects, audit milestones, deliverables, and invoices
+            Monitor real-time progress of your ongoing deliverables, statutory filings, and invoices
             in your centralized client workspace.
           </p>
         </div>
@@ -93,9 +86,9 @@ export function ClientDashboardPage() {
         <Card className="border-slate-200 shadow-sm hover:shadow-md transition-shadow">
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Projects</p>
-              <h3 className="text-2xl font-extrabold text-slate-900">{activeProjectsCount}</h3>
-              <p className="text-[11px] text-slate-400">{projects.length} Total Projects</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Deliverables</p>
+              <h3 className="text-2xl font-extrabold text-slate-900">{activeTasksCount}</h3>
+              <p className="text-[11px] text-slate-400">{tasks.length} Total Deliverables</p>
             </div>
             <div className="h-12 w-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <FolderKanban className="h-6 w-6" />

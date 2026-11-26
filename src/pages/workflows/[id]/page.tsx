@@ -1154,14 +1154,6 @@ export default function WorkflowKanbanPage() {
                                 <span className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md">
                                   {entry.clientCode}
                                 </span>
-                                {entry.project && (
-                                  <Link
-                                    to={`/projects/${entry.project.id}`}
-                                    className="font-mono text-[10px] font-bold text-blue-700 hover:underline truncate"
-                                  >
-                                    {entry.project.project_code}
-                                  </Link>
-                                )}
                               </div>
 
                               {stageTask ? (
@@ -1614,13 +1606,6 @@ export default function WorkflowKanbanPage() {
                         Client 360°
                       </Button>
                     </Link>
-                    {selectedEntry.project && (
-                      <Link to={`/projects/${selectedEntry.project.id}`}>
-                        <Button variant="outline" size="sm" className="h-8 text-xs rounded-xl">
-                          Project Page
-                        </Button>
-                      </Link>
-                    )}
                   </div>
                 </div>
               </DialogHeader>

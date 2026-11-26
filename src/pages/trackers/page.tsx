@@ -24,6 +24,8 @@ import {
   Eye,
   CheckCircle2,
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +75,7 @@ function getDomainFromUrl(url: string): string {
 export default function TrackersPage() {
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("ALL");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -109,6 +112,7 @@ export default function TrackersPage() {
 
   const categories = pmsStore.getTrackerCategories();
   const allTrackers = pmsStore.getTrackerItems();
+  const selectedCategory = categories.find((c) => c.id === selectedCategoryId);
 
   // Filter categories and trackers based on search and active tab
   const filteredCategories = useMemo(() => {
@@ -316,310 +320,386 @@ export default function TrackersPage() {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
-              Practice Trackers
-            </h1>
-            <Badge className="bg-[#272769] hover:bg-[#1f1f54] text-white text-xs px-2.5 py-0.5 rounded-full font-semibold">
-              Live Registers
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Central repository of practice checklists, live Excel trackers, Google Sheets, and compliance registers.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Button
-            onClick={openCreateCategoryModal}
-            variant="outline"
-            className="h-10 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 gap-1.5 shadow-sm"
-          >
-            <FolderPlus className="h-4 w-4 text-[#272769]" />
-            <span>New Category</span>
-          </Button>
-
-          <Button
-            onClick={() => openCreateTrackerModal()}
-            className="h-10 rounded-xl bg-[#272769] hover:bg-[#1e1e54] text-white text-xs font-bold gap-1.5 shadow-md shadow-indigo-950/10"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Tracker</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* KPI & Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-[1.5px] border-slate-200 shadow-sm">
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            type="search"
-            placeholder="Search trackers by name, keyword, or link..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 rounded-xl border-slate-200 text-xs bg-slate-50/50 focus:bg-white"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 overflow-x-auto pb-1 md:pb-0">
-          <Badge
-            variant="outline"
-            onClick={() => setSelectedCategoryFilter("ALL")}
-            className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-              selectedCategoryFilter === "ALL"
-                ? "bg-[#272769] text-white border-[#272769] shadow-sm"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            All Categories ({totalTrackersCount})
-          </Badge>
-
-          {categories.map((cat) => {
-            const count = allTrackers.filter((t) => t.category_id === cat.id).length;
-            const isSelected = selectedCategoryFilter === cat.id;
-            return (
-              <Badge
-                key={cat.id}
-                variant="outline"
-                onClick={() => setSelectedCategoryFilter(cat.id)}
-                className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                  isSelected
-                    ? "bg-[#272769] text-white border-[#272769] shadow-sm"
-                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                }`}
-              >
-                <span
-                  className="w-2 h-2 rounded-full mr-1.5 inline-block"
-                  style={{ backgroundColor: cat.color || "#4F46E5" }}
-                />
-                {cat.name} ({count})
-              </Badge>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main Categories & Tracker Boxes View */}
-      {filteredCategories.length === 0 ? (
-        <Card className="rounded-3xl border-dashed border-2 border-slate-200 p-12 text-center bg-slate-50/50">
-          <CardContent className="space-y-4">
-            <div className="h-14 w-14 rounded-2xl bg-indigo-50 text-indigo-700 mx-auto flex items-center justify-center">
-              <Layers className="h-7 w-7" />
-            </div>
+      {/* VIEW 1: CATEGORIES FIRST (NO CATEGORY SELECTED) */}
+      {!selectedCategory ? (
+        <div className="space-y-6 animate-in fade-in duration-200">
+          {/* Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">No Tracker Categories Found</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                Get started by creating categories (such as Audit, GST, MCA, Operations) and adding your team's spreadsheet links.
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
+                  Practice Trackers
+                </h1>
+                <Badge className="bg-[#272769] hover:bg-[#1f1f54] text-white text-xs px-2.5 py-0.5 rounded-full font-semibold">
+                  Categories
+                </Badge>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Select a practice category to view and manage live spreadsheets, registers, and compliance checklists.
               </p>
             </div>
-            <Button
-              onClick={openCreateCategoryModal}
-              className="h-9 rounded-xl bg-[#272769] hover:bg-[#1e1e54] text-white text-xs font-bold gap-1.5"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Create First Category</span>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-8">
-          {filteredCategories.map((cat) => {
-            const trackers = getFilteredTrackersForCategory(cat.id);
 
-            return (
-              <section key={cat.id} className="space-y-3.5">
-                {/* Category Header Row */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm"
-                      style={{ backgroundColor: cat.color || "#4F46E5" }}
-                    />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
-                          {cat.name}
-                        </h2>
-                        <Badge variant="outline" className="text-[10px] font-bold px-2 py-0.5 rounded-lg border-slate-300 text-slate-600 bg-white">
-                          {trackers.length} {trackers.length === 1 ? "tracker" : "trackers"}
-                        </Badge>
-                      </div>
-                      {cat.description && (
-                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{cat.description}</p>
-                      )}
-                    </div>
-                  </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Button
+                onClick={openCreateCategoryModal}
+                className="h-10 rounded-xl bg-[#272769] hover:bg-[#1e1e54] text-white text-xs font-bold gap-1.5 shadow-md shadow-indigo-950/10 cursor-pointer"
+              >
+                <FolderPlus className="h-4 w-4" />
+                <span>New Category</span>
+              </Button>
+            </div>
+          </div>
 
-                  <div className="flex items-center gap-1.5 self-end sm:self-auto">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openCreateTrackerModal(cat.id)}
-                      className="h-8 px-2.5 text-xs font-bold text-[#272769] hover:bg-indigo-50/70 rounded-lg gap-1"
+          {/* Search Bar for Categories */}
+          <div className="flex items-center gap-3 bg-white p-3.5 rounded-2xl border-[1.5px] border-slate-200 shadow-sm">
+            <div className="relative flex-1">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                type="search"
+                placeholder="Search tracker categories by name or description..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-10 rounded-xl border-slate-200 text-xs bg-slate-50/50 focus:bg-white"
+              />
+            </div>
+            <span className="text-xs font-bold text-slate-500 pr-2">
+              {categories.length} Categories &bull; {totalTrackersCount} Trackers
+            </span>
+          </div>
+
+          {/* Categories Grid */}
+          {categories.length === 0 ? (
+            <Card className="rounded-3xl border-dashed border-2 border-slate-200 p-12 text-center bg-slate-50/50">
+              <CardContent className="space-y-4">
+                <div className="h-14 w-14 rounded-2xl bg-indigo-50 text-indigo-700 mx-auto flex items-center justify-center">
+                  <Layers className="h-7 w-7" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">No Tracker Categories Found</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                    Get started by creating categories (such as Audit, GST, MCA, Operations) and adding your team&apos;s spreadsheet links.
+                  </p>
+                </div>
+                <Button
+                  onClick={openCreateCategoryModal}
+                  className="h-9 rounded-xl bg-[#272769] hover:bg-[#1e1e54] text-white text-xs font-bold gap-1.5"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Create First Category</span>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {categories
+                .filter(
+                  (c) =>
+                    !search.trim() ||
+                    c.name.toLowerCase().includes(search.toLowerCase()) ||
+                    (c.description && c.description.toLowerCase().includes(search.toLowerCase()))
+                )
+                .map((cat) => {
+                  const trackersCount = allTrackers.filter((t) => t.category_id === cat.id).length;
+
+                  return (
+                    <div
+                      key={cat.id}
+                      onClick={() => {
+                        setSelectedCategoryId(cat.id);
+                        setSearch("");
+                      }}
+                      className="group relative cursor-pointer rounded-3xl border-2 border-slate-200 hover:border-[#272769] bg-white p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between gap-5"
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add Tracker</span>
-                    </Button>
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <div
+                            className="h-12 w-12 rounded-2xl flex items-center justify-center text-white shadow-md"
+                            style={{ backgroundColor: cat.color || "#4F46E5" }}
+                          >
+                            <FileSpreadsheet className="h-6 w-6" />
+                          </div>
+                          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                            <Badge
+                              variant="outline"
+                              className="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-50 text-slate-700 border-slate-200"
+                            >
+                              {trackersCount} {trackersCount === 1 ? "Tracker" : "Trackers"}
+                            </Badge>
 
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-600"
+                                >
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-44 rounded-xl">
+                                <DropdownMenuItem
+                                  onClick={(e) => openEditCategoryModal(e, cat)}
+                                  className="text-xs font-medium cursor-pointer gap-2"
+                                >
+                                  <Pencil className="h-3.5 w-3.5 text-slate-500" />
+                                  <span>Edit Category</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      type: "category",
+                                      id: cat.id,
+                                      title: cat.name,
+                                    })
+                                  }
+                                  className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer gap-2"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                                  <span>Delete Category</span>
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </div>
+
+                        <h3 className="text-lg font-black text-slate-900 group-hover:text-[#272769] transition-colors">
+                          {cat.name}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
+                          {cat.description || "Live practice checklists, registers, and spreadsheets."}
+                        </p>
+                      </div>
+
+                      <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-600 group-hover:text-[#272769] transition-colors">
+                          View Trackers
+                        </span>
+                        <div className="flex items-center gap-1 font-extrabold text-xs text-[#272769] group-hover:translate-x-1 transition-transform">
+                          <span>Enter Category</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+              {/* Add Category Card */}
+              <div
+                onClick={openCreateCategoryModal}
+                className="cursor-pointer rounded-3xl border-2 border-dashed border-slate-300 hover:border-[#272769] p-6 text-center bg-slate-50/50 hover:bg-slate-100/60 transition-all flex flex-col items-center justify-center gap-3 min-h-[200px] group"
+              >
+                <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-[#272769] group-hover:bg-[#272769] group-hover:text-white flex items-center justify-center transition-colors shadow-xs">
+                  <FolderPlus className="h-6 w-6" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-slate-800">Add New Category</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">e.g. Audit, GST, Income Tax, Operations</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* VIEW 2: CATEGORY DRILL-DOWN VIEW */
+        <div className="space-y-6 animate-in fade-in duration-200">
+          {/* Breadcrumb Navigation & Back Button */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedCategoryId(null);
+                setSearch("");
+              }}
+              className="h-9 px-3 rounded-xl border-slate-300 text-xs font-bold gap-1.5 shadow-2xs hover:bg-slate-100 cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>All Categories</span>
+            </Button>
+            <span className="text-slate-300 font-bold">/</span>
+            <span className="text-xs font-extrabold text-[#272769]">{selectedCategory.name}</span>
+          </div>
+
+          {/* Selected Category Banner */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border-[1.5px] border-slate-200 shadow-sm">
+            <div className="flex items-center gap-3.5">
+              <div
+                className="h-12 w-12 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-md"
+                style={{ backgroundColor: selectedCategory.color || "#4F46E5" }}
+              >
+                <FileSpreadsheet className="h-6 w-6" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    {selectedCategory.name}
+                  </h1>
+                  <Badge className="bg-[#272769] text-white text-xs px-2.5 py-0.5 rounded-full font-bold">
+                    {getFilteredTrackersForCategory(selectedCategory.id).length} Trackers
+                  </Badge>
+                </div>
+                {selectedCategory.description && (
+                  <p className="text-xs text-slate-500 mt-1 max-w-xl">
+                    {selectedCategory.description}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => openEditCategoryModal(e, selectedCategory)}
+                className="h-9 rounded-xl border-slate-300 text-xs font-bold gap-1.5 shadow-2xs"
+              >
+                <Pencil className="h-3.5 w-3.5 text-slate-600" />
+                <span>Edit Category</span>
+              </Button>
+
+              <Button
+                size="sm"
+                onClick={() => openCreateTrackerModal(selectedCategory.id)}
+                className="h-9 rounded-xl bg-[#272769] hover:bg-[#1e1e54] text-white text-xs font-bold gap-1.5 shadow-md shadow-indigo-950/10 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Tracker</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* Search Bar for Category's Trackers */}
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input
+              type="search"
+              placeholder={`Search ${selectedCategory.name} trackers by name, keyword, or link...`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 h-10 rounded-xl border-slate-200 text-xs bg-white shadow-2xs"
+            />
+          </div>
+
+          {/* Trackers in Selected Category */}
+          {getFilteredTrackersForCategory(selectedCategory.id).length === 0 ? (
+            <div
+              onClick={() => openCreateTrackerModal(selectedCategory.id)}
+              className="cursor-pointer border-2 border-dashed border-slate-200 hover:border-[#272769]/50 rounded-3xl p-12 text-center bg-white hover:bg-slate-50 transition-all flex flex-col items-center justify-center gap-3 group"
+            >
+              <div className="h-12 w-12 rounded-2xl bg-[#272769]/10 text-[#272769] flex items-center justify-center">
+                <Plus className="h-6 w-6" />
+              </div>
+              <div>
+                <h4 className="text-sm font-black text-slate-900">
+                  {search ? `No trackers match "${search}"` : `No trackers in ${selectedCategory.name} yet`}
+                </h4>
+                <p className="text-xs text-slate-500 mt-1">
+                  Click here to add your first Google Sheet, Excel workbook, or live register.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {getFilteredTrackersForCategory(selectedCategory.id).map((item) => {
+                const domain = getDomainFromUrl(item.link);
+                const isCopied = copiedId === item.id;
+
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => handleOpenTracker(item)}
+                    className="group relative cursor-pointer rounded-2xl border-[1.5px] border-slate-200/90 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_24px_rgba(39,39,105,0.08)] hover:border-[#272769]/40 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3"
+                  >
+                    {/* Top Row: Icon + Quick Actions */}
+                    <div className="flex items-start justify-between gap-2">
+                      {renderTrackerIcon(item.icon_type, item.link)}
+
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity"
+                      >
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-600"
+                          title="Copy link"
+                          onClick={(e) => handleCopyLink(e, item)}
+                          className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
                         >
-                          <MoreVertical className="h-4 w-4" />
+                          {isCopied ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
                         </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-44 rounded-xl">
-                        <DropdownMenuItem
-                          onClick={(e) => openEditCategoryModal(e, cat)}
-                          className="text-xs font-medium cursor-pointer gap-2"
-                        >
-                          <Pencil className="h-3.5 w-3.5 text-slate-500" />
-                          <span>Edit Category</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setDeleteTarget({
-                              type: "category",
-                              id: cat.id,
-                              title: cat.name,
-                            })
-                          }
-                          className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer gap-2"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-                          <span>Delete Category</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
 
-                {/* Trackers Boxes Grid */}
-                {trackers.length === 0 ? (
-                  <div
-                    onClick={() => openCreateTrackerModal(cat.id)}
-                    className="cursor-pointer border-[1.5px] border-dashed border-slate-200 hover:border-[#272769]/50 rounded-2xl p-6 text-center bg-white/70 hover:bg-slate-50 transition-all flex flex-col items-center justify-center gap-2 group"
-                  >
-                    <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-400 group-hover:bg-[#272769]/10 group-hover:text-[#272769] flex items-center justify-center transition-colors">
-                      <Plus className="h-4 w-4" />
-                    </div>
-                    <p className="text-xs font-semibold text-slate-600">
-                      {query ? "No trackers match your search in this category" : `No trackers in ${cat.name} yet`}
-                    </p>
-                    <p className="text-[11px] text-slate-400">Click to add a live spreadsheet or external register link</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {trackers.map((item) => {
-                      const domain = getDomainFromUrl(item.link);
-                      const isCopied = copiedId === item.id;
-
-                      return (
-                        <div
-                          key={item.id}
-                          onClick={() => handleOpenTracker(item)}
-                          className="group relative cursor-pointer rounded-2xl border-[1.5px] border-slate-200/90 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_24px_rgba(39,39,105,0.08)] hover:border-[#272769]/40 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3"
-                        >
-                          {/* Top Row: Icon + Quick Actions */}
-                          <div className="flex items-start justify-between gap-2">
-                            {renderTrackerIcon(item.icon_type, item.link)}
-
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity"
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
                             >
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                title="Copy link"
-                                onClick={(e) => handleCopyLink(e, item)}
-                                className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                              >
-                                {isCopied ? (
-                                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                ) : (
-                                  <Copy className="h-3.5 w-3.5" />
-                                )}
-                              </Button>
+                              <MoreVertical className="h-3.5 w-3.5" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-40 rounded-xl">
+                            <DropdownMenuItem
+                              onClick={(e) => openEditTrackerModal(e, item)}
+                              className="text-xs font-medium cursor-pointer gap-2"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-slate-500" />
+                              <span>Edit Tracker</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDeleteTarget({
+                                  type: "tracker",
+                                  id: item.id,
+                                  title: item.name,
+                                })
+                              }
+                              className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer gap-2"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                              <span>Delete Tracker</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
 
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                  >
-                                    <MoreVertical className="h-3.5 w-3.5" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-40 rounded-xl">
-                                  <DropdownMenuItem
-                                    onClick={(e) => openEditTrackerModal(e, item)}
-                                    className="text-xs font-medium cursor-pointer gap-2"
-                                  >
-                                    <Pencil className="h-3.5 w-3.5 text-slate-500" />
-                                    <span>Edit Tracker</span>
-                                  </DropdownMenuItem>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem
-                                    onClick={() =>
-                                      setDeleteTarget({
-                                        type: "tracker",
-                                        id: item.id,
-                                        title: item.name,
-                                      })
-                                    }
-                                    className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer gap-2"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5 text-rose-600" />
-                                    <span>Delete Tracker</span>
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </div>
+                    {/* Middle: Name & Description */}
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#272769] transition-colors line-clamp-2 leading-snug">
+                        {item.name}
+                      </h3>
+                      {item.description ? (
+                        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                          {item.description}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-slate-400 italic">Click box to launch tracker</p>
+                      )}
+                    </div>
 
-                          {/* Middle: Name & Description */}
-                          <div className="space-y-1">
-                            <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#272769] transition-colors line-clamp-2 leading-snug">
-                              {item.name}
-                            </h3>
-                            {item.description ? (
-                              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                                {item.description}
-                              </p>
-                            ) : (
-                              <p className="text-xs text-slate-400 italic">Click box to launch tracker</p>
-                            )}
-                          </div>
+                    {/* Bottom Row: Domain / Destination Preview */}
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="font-mono bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/80 max-w-[170px] truncate">
+                        {domain}
+                      </span>
 
-                          {/* Bottom Row: Domain / Destination Preview */}
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                            <span className="font-mono bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/80 max-w-[170px] truncate">
-                              {domain}
-                            </span>
-
-                            <div className="flex items-center gap-1 font-bold text-[#272769] group-hover:translate-x-0.5 transition-transform">
-                              <span>Open</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                      <div className="flex items-center gap-1 font-bold text-[#272769] group-hover:translate-x-0.5 transition-transform">
+                        <span>Open</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </div>
+                    </div>
                   </div>
-                )}
-              </section>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -666,9 +746,8 @@ export default function TrackersPage() {
                     key={c.value}
                     type="button"
                     onClick={() => setCategoryColor(c.value)}
-                    className={`w-7 h-7 rounded-full transition-all flex items-center justify-center ${
-                      categoryColor === c.value ? "ring-2 ring-offset-2 ring-slate-800 scale-110" : "hover:scale-105"
-                    }`}
+                    className={`w-7 h-7 rounded-full transition-all flex items-center justify-center ${categoryColor === c.value ? "ring-2 ring-offset-2 ring-slate-800 scale-110" : "hover:scale-105"
+                      }`}
                     style={{ backgroundColor: c.value }}
                   >
                     {categoryColor === c.value && <Check className="h-3.5 w-3.5 text-white" />}
@@ -766,11 +845,10 @@ export default function TrackersPage() {
                     key={t.id}
                     type="button"
                     onClick={() => setTrackerType(t.id as any)}
-                    className={`h-8 rounded-xl text-[11px] font-semibold border transition-all ${
-                      trackerType === t.id
-                        ? "border-[#272769] bg-[#272769]/10 text-[#272769]"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
+                    className={`h-8 rounded-xl text-[11px] font-semibold border transition-all ${trackerType === t.id
+                      ? "border-[#272769] bg-[#272769]/10 text-[#272769]"
+                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                      }`}
                   >
                     {t.label}
                   </button>

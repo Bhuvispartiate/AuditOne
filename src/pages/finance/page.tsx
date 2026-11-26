@@ -92,6 +92,7 @@ export default function FinanceCentralPage() {
 
   // Central Store Data
   const clients = pmsStore.getClients();
+  const workflows = pmsStore.getWorkflows();
   const projects = pmsStore.getProjects();
   const tasks = pmsStore.getTasks();
   const invoices = pmsStore.getInvoices();
@@ -133,6 +134,7 @@ export default function FinanceCentralPage() {
   // Recurring Schedule Creation Modal
   const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
   const [recClientId, setRecClientId] = useState(clients[0]?.id || "");
+  const [recWorkflowId, setRecWorkflowId] = useState("");
   const [recTitle, setRecTitle] = useState("");
   const [recFrequency, setRecFrequency] = useState<RecurringFrequency>("Monthly");
   const [recBaseAmount, setRecBaseAmount] = useState<number | "">(15000);
@@ -140,6 +142,15 @@ export default function FinanceCentralPage() {
   const [recStartDate, setRecStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [recEndDate, setRecEndDate] = useState("");
   const [recNotes, setRecNotes] = useState("");
+
+  useEffect(() => {
+    if (!recWorkflowId && workflows.length > 0) {
+      setRecWorkflowId(workflows[0].id);
+      if (!recTitle) {
+        setRecTitle(`${workflows[0].workflow_name} Retainer`);
+      }
+    }
+  }, [workflows, recWorkflowId]);
 
   // Single Invoice Builder State
   const [singleClientId, setSingleClientId] = useState(prefillClientId || clients[0]?.id || "");
@@ -404,10 +415,16 @@ export default function FinanceCentralPage() {
       toast.error("Please complete all required fields.");
       return;
     }
+    const wfId = recWorkflowId || workflows[0]?.id || "";
+    if (!wfId) {
+      toast.error("Every recurring schedule must be linked to a Workflow concept.");
+      return;
+    }
 
     try {
       const schedule = await pmsStore.createRecurringInvoice({
         client_id: recClientId,
+        workflow_id: wfId,
         title: recTitle,
         frequency: recFrequency,
         base_amount: Number(recBaseAmount),
@@ -2157,6 +2174,31 @@ export default function FinanceCentralPage() {
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.client_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                <span>Linked Client Workflow Concept</span>
+                <span className="text-[10px] font-semibold text-indigo-600">Strictly Required</span>
+              </label>
+              <select
+                value={recWorkflowId}
+                onChange={(e) => {
+                  setRecWorkflowId(e.target.value);
+                  const wf = workflows.find((w) => w.id === e.target.value);
+                  if (wf && (!recTitle || recTitle.endsWith("Retainer"))) {
+                    setRecTitle(`${wf.workflow_name} Retainer`);
+                  }
+                }}
+                required
+                className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold mt-1"
+              >
+                {workflows.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.workflow_name} ({w.service_name || "Workflow"})
                   </option>
                 ))}
               </select>

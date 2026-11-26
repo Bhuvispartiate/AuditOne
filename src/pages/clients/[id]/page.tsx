@@ -58,7 +58,6 @@ import { pmsStore } from "@/lib/data/store";
 import {
   isEmployeeRestricted,
   isClientAssignedToEmployee,
-  isProjectAssignedToEmployee,
   isTaskAssignedToEmployee,
   collectTaskIds,
   isDocumentVisibleToEmployee,
@@ -622,35 +621,21 @@ export default function Client360ProfilePage() {
   const empId = currentUser?.id || "";
 
   const allServices = pmsStore.getServices();
-  const allStoreProjects = pmsStore.getProjects();
   const allStoreTasks = pmsStore.getTasks();
   const allStoreEngagements = pmsStore.getAllEngagements();
   const clientEngagementsAll = pmsStore.getEngagementsByClientId(clientId);
 
-  const rawClientProjects = allStoreProjects.filter((p) => p.client_id === clientId);
-  const clientProjects = isEmployee
-    ? rawClientProjects.filter((p) => isProjectAssignedToEmployee(p, empId, allStoreTasks))
-    : rawClientProjects;
+  const rawClientTasks = allStoreTasks.filter((t) => t.client_id === clientId);
   const clientTasks = isEmployee
-    ? allStoreTasks.filter(
-      (t) =>
-        clientProjects.some((p) => p.id === t.project_id) &&
-        (clientProjects.some((p) => p.id === t.project_id && p.project_manager_id === empId) ||
-          isTaskAssignedToEmployee(t, empId))
-    )
-    : allStoreTasks.filter((t) => clientProjects.some((p) => p.id === t.project_id));
+    ? rawClientTasks.filter((t) => isTaskAssignedToEmployee(t, empId))
+    : rawClientTasks;
 
-  const assignedServiceNames = new Set(
-    clientProjects.map((p) => p.service_name).filter((s): s is string => Boolean(s))
-  );
-  const assignedEngagementIds = new Set(
-    clientProjects.map((p) => p.service_engagement_id).filter((id): id is string => Boolean(id))
+  const assignedServiceIds = new Set(
+    clientTasks.map((t) => t.service_engagement_id || t.service_id).filter((s): s is string => Boolean(s))
   );
   const engagements = isEmployee
     ? clientEngagementsAll.filter(
-      (e) =>
-        assignedEngagementIds.has(e.id) ||
-        (e.service_name ? assignedServiceNames.has(e.service_name) : false)
+      (e) => assignedServiceIds.has(e.id) || (e.service_id && assignedServiceIds.has(e.service_id))
     )
     : clientEngagementsAll;
 
@@ -669,22 +654,18 @@ export default function Client360ProfilePage() {
     : pmsStore.getPayments().filter((p) => p.client_id === clientId);
 
   const assignedClientIdSet = new Set([clientId]);
-  const assignedProjectIdSet = new Set(clientProjects.map((p) => p.id));
   const assignedTaskIdSet = collectTaskIds(clientTasks);
   const clientDocuments = pmsStore.getDocuments().filter((d) => {
     if (!isEmployee) return d.entity_id === clientId;
     const entityId = d.entity_id || "";
-    const linked =
-      entityId === clientId ||
-      assignedProjectIdSet.has(entityId) ||
-      assignedTaskIdSet.has(entityId);
+    const linked = entityId === clientId || assignedTaskIdSet.has(entityId);
     return (
       linked &&
       isDocumentVisibleToEmployee(
         d,
         empId,
         assignedClientIdSet,
-        assignedProjectIdSet,
+        new Set<string>(),
         assignedTaskIdSet
       )
     );
@@ -712,7 +693,7 @@ export default function Client360ProfilePage() {
     !isClientAssignedToEmployee(
       client,
       empId,
-      allStoreProjects,
+      [],
       allStoreTasks,
       allStoreEngagements
     )
@@ -721,7 +702,7 @@ export default function Client360ProfilePage() {
       <div className="text-center py-24 space-y-4">
         <h2 className="text-xl font-bold text-slate-900">Access Restricted</h2>
         <p className="text-sm text-slate-500">
-          Employees can only view Client 360° accounts assigned to their projects or tasks.
+          Employees can only view Client 360° accounts assigned to their deliverable tasks.
         </p>
         <Link to="/clients">
           <Button variant="outline">Back to Assigned Clients</Button>
@@ -743,7 +724,7 @@ export default function Client360ProfilePage() {
       return;
     }
 
-    const { project, tasks: createdTasks } = await pmsStore.addServiceEngagementCascade({
+    const { tasks: createdTasks } = await pmsStore.addServiceEngagementCascade({
       client_id: client.id,
       client_name: client.client_name,
       service_id: service.id,
@@ -760,7 +741,7 @@ export default function Client360ProfilePage() {
       remarks: "Subscribed via Client 360°",
     });
 
-    toast.success(`Subscribed to ${service.service_name} — created ${project.project_code} & ${createdTasks.length} task(s).`);
+    toast.success(`Subscribed to ${service.service_name} — created ${createdTasks.length} deliverable task(s).`);
     setRefreshKey((k) => k + 1);
   };
 
@@ -837,7 +818,7 @@ export default function Client360ProfilePage() {
               onClick={async () => {
                 if (
                   !window.confirm(
-                    `Delete client "${client.client_name}" along with all linked engagements, projects & tasks?`
+                    `Delete client "${client.client_name}" along with all linked engagements & deliverable tasks?`
                   )
                 ) {
                   return;
@@ -867,19 +848,18 @@ export default function Client360ProfilePage() {
           <TabsTrigger value="contact-info">3. Contact Information</TabsTrigger>
           <TabsTrigger value="registrations">4. Registrations</TabsTrigger>
           <TabsTrigger value="services">5. Subscribed Services ({engagements.length})</TabsTrigger>
-          <TabsTrigger value="projects">6. Projects ({clientProjects.length})</TabsTrigger>
-          <TabsTrigger value="tasks">7. Tasks ({clientTasks.length})</TabsTrigger>
-          <TabsTrigger value="workflow">8. Workflow</TabsTrigger>
+          <TabsTrigger value="tasks">6. Deliverable Tasks ({clientTasks.length})</TabsTrigger>
+          <TabsTrigger value="workflow">7. Workflow</TabsTrigger>
           {!isEmployee && (
             <>
-              <TabsTrigger value="finance">9. Finance & Payments</TabsTrigger>
-              <TabsTrigger value="invoices">10. Invoices ({clientInvoices.length})</TabsTrigger>
+              <TabsTrigger value="finance">8. Finance & Payments</TabsTrigger>
+              <TabsTrigger value="invoices">9. Invoices ({clientInvoices.length})</TabsTrigger>
             </>
           )}
           <TabsTrigger value="documents">
-            {isEmployee ? `9. Documents (${clientDocuments.length})` : `11. Documents (${clientDocuments.length})`}
+            {isEmployee ? `8. Documents (${clientDocuments.length})` : `10. Documents (${clientDocuments.length})`}
           </TabsTrigger>
-          {!isEmployee && <TabsTrigger value="activity">12. Activity History</TabsTrigger>}
+          {!isEmployee && <TabsTrigger value="activity">11. Activity History</TabsTrigger>}
         </TabsList>
 
         {/* 1. OVERVIEW TAB */}
@@ -901,12 +881,12 @@ export default function Client360ProfilePage() {
             <Card className="border-l-4 border-l-indigo-600">
               <CardContent className="p-4">
                 <span className="text-xs font-semibold text-slate-500">
-                  Projects
+                  Deliverable Tasks
                 </span>
                 <div className="text-2xl font-bold text-slate-900 mt-1">
-                  {clientProjects.length}
+                  {clientTasks.length}
                   <span className="text-xs font-normal text-slate-500 ml-2">
-                    ({clientProjects.filter(p => p.status === "Completed").length} done)
+                    ({clientTasks.filter(t => t.status === "Completed").length} done)
                   </span>
                 </div>
                 <span className="text-[11px] text-emerald-600 font-medium">{clientTasks.filter(t => t.status !== "Completed").length} pending tasks</span>
@@ -981,21 +961,24 @@ export default function Client360ProfilePage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-3">
-                {clientProjects.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-4 text-center">No active project deadlines.</p>
+                {clientTasks.filter((t) => t.status !== "Completed").length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">No active deliverable deadlines.</p>
                 ) : (
-                  clientProjects.map((p) => (
-                    <div key={p.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="font-semibold text-slate-800">{p.project_name}</span>
-                        <Badge variant="outline" className="text-[10px]">{p.priority}</Badge>
+                  clientTasks
+                    .filter((t) => t.status !== "Completed")
+                    .slice(0, 5)
+                    .map((t) => (
+                      <div key={t.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="font-semibold text-slate-800">{t.title}</span>
+                          <Badge variant="outline" className="text-[10px]">{t.priority}</Badge>
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                          <Clock className="h-3 w-3" />
+                          <span>Due: {formatDate(t.due_date)}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                        <Clock className="h-3 w-3" />
-                        <span>Due: {formatDate(p.due_date)}</span>
-                      </div>
-                    </div>
-                  ))
+                    ))
                 )}
               </CardContent>
             </Card>
@@ -1416,7 +1399,7 @@ export default function Client360ProfilePage() {
                               onClick={async () => {
                                 if (
                                   !window.confirm(
-                                    `Remove subscribed service "${eng.service_name}" and its linked project/tasks from ${client.client_name}?`
+                                    `Remove subscribed service "${eng.service_name}" and its linked deliverable tasks from ${client.client_name}?`
                                   )
                                 ) {
                                   return;
@@ -1465,66 +1448,7 @@ export default function Client360ProfilePage() {
           </Card>
         </TabsContent>
 
-        {/* 6. PROJECTS TAB */}
-        <TabsContent value="projects">
-          <Card className="shadow-xs">
-            <CardHeader className="p-4 border-b border-slate-200 flex flex-row items-center justify-between">
-              <CardTitle className="text-base font-semibold">Client Projects ({clientProjects.length})</CardTitle>
-              {!isEmployee && (
-                <Link to={`/projects/new?clientId=${client.id}`}>
-                  <Button size="sm" className="bg-blue-600 text-white gap-1">
-                    <Plus className="h-3.5 w-3.5" /> New Project
-                  </Button>
-                </Link>
-              )}
-            </CardHeader>
-            <CardContent className="p-5">
-              {clientProjects.length === 0 ? (
-                <p className="text-center py-8 text-xs text-slate-500">No projects linked yet.</p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {clientProjects.map((p) => (
-                    <div key={p.id} className="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 space-y-3 hover:border-neutral-900 transition-all">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-lg">
-                          {p.project_code}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant={p.priority === "Urgent" ? "destructive" : "warning"} className="text-[10px]">{p.priority}</Badge>
-                          <Badge variant="outline" className="text-[10px]">{p.status}</Badge>
-                        </div>
-                      </div>
-                      <h4 className="font-bold text-sm text-slate-900">{p.project_name}</h4>
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-500">
-                            {formatDate(p.start_date)} → {formatDate(p.due_date)}
-                          </span>
-                          <span className="font-bold">{p.progress_percentage}%</span>
-                        </div>
-                        <div className="w-full bg-slate-200 h-1.5 rounded-full">
-                          <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${p.progress_percentage}%` }} />
-                        </div>
-                      </div>
-                      <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-slate-600">
-                          {(p.tasks || []).length} Task(s)
-                        </span>
-                        <Link to={`/projects/${p.id}`}>
-                          <Button variant="outline" size="sm" className="h-7 text-xs border-slate-300 font-bold">
-                            Open Workspace
-                          </Button>
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* 7. TASKS TAB */}
+        {/* 6. DELIVERABLE TASKS TAB */}
         <TabsContent value="tasks" className="space-y-5">
           {clientTasks.length > 0 && (
             <ProjectTimeline
@@ -2045,25 +1969,24 @@ export default function Client360ProfilePage() {
                     </div>
                   ))}
 
-                  {/* Project Events */}
-                  {clientProjects.map((proj) => (
+                  {/* Deliverable Task Events */}
+                  {clientTasks.slice(0, 15).map((t) => (
                     <div
-                      key={proj.id}
+                      key={t.id}
                       onClick={() => {
                         setSelectedAuditLog({
-                          id: proj.id,
-                          title: `Project Created: ${proj.project_name}`,
-                          type: "Project Lifecycle",
-                          actor: client.relationship_manager_name || "Admin",
-                          timestamp: proj.created_at || client.created_at,
-                          description: `Operational deliverable project initiated under code ${proj.project_code}.`,
+                          id: t.id,
+                          title: `Task Initiated: ${t.title}`,
+                          type: "Deliverable Lifecycle",
+                          actor: t.assigned_employee_name || client.relationship_manager_name || "Admin",
+                          timestamp: t.created_at || client.created_at,
+                          description: `Operational deliverable task initiated under code ${t.task_code}.`,
                           details: {
-                            "Project Code": proj.project_code,
-                            "Project Name": proj.project_name,
-                            "Status": proj.status,
-                            "Priority": proj.priority,
-                            "Start Date": formatDate(proj.start_date),
-                            "Due Date": formatDate(proj.due_date),
+                            "Task Code": t.task_code,
+                            "Title": t.title,
+                            "Status": t.status,
+                            "Priority": t.priority,
+                            "Due Date": formatDate(t.due_date),
                           },
                         });
                         setIsAuditModalOpen(true);
@@ -2074,10 +1997,10 @@ export default function Client360ProfilePage() {
                         <div className="h-2.5 w-2.5 rounded-full bg-purple-600 mt-1 shrink-0" />
                         <div>
                           <span className="font-bold text-slate-900 group-hover:text-purple-700 transition-colors">
-                            Project Initiated: {proj.project_name} ({proj.project_code})
+                            Deliverable: {t.title} ({t.task_code})
                           </span>
-                          <p className="text-slate-500 text-[11px] mt-0.5">Priority: {proj.priority} • Due: {formatDate(proj.due_date)}</p>
-                          <span className="text-[10px] text-slate-400 mt-1 block">{formatDateTime(proj.created_at || client.created_at)}</span>
+                          <p className="text-slate-500 text-[11px] mt-0.5">Priority: {t.priority} • Due: {formatDate(t.due_date)}</p>
+                          <span className="text-[10px] text-slate-400 mt-1 block">{formatDateTime(t.created_at || client.created_at)}</span>
                         </div>
                       </div>
                       <Badge variant="outline" className="text-[10px] shrink-0 group-hover:border-purple-300">Inspect</Badge>

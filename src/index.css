@@ -117,11 +117,55 @@
   color: #FFFFFF !important;
 }
 
-.bg-navy *:not(.sidebar-task-badge),
-[class*="bg-[#272769]"] *:not(.sidebar-task-badge),
-[class*="bg-[#1E1E4F]"] *:not(.sidebar-task-badge) {
+.bg-navy *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+[class*="bg-[#272769]"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+[class*="bg-[#1E1E4F]"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *) {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
+}
+
+/* Wizard Active Tab Text Visibility Fix */
+.wizard-active-tab,
+.wizard-active-tab *,
+[data-wizard-active="true"],
+[data-wizard-active="true"] *,
+button.wizard-active-tab,
+button.wizard-active-tab *,
+.text-white .wizard-active-tab,
+.text-white .wizard-active-tab *,
+[class*="bg-[#272769]"] .wizard-active-tab,
+[class*="bg-[#272769]"] .wizard-active-tab *,
+[class*="bg-[#1E1E4F]"] .wizard-active-tab,
+[class*="bg-[#1E1E4F]"] .wizard-active-tab *,
+[class*="from-[#1E1E4F]"] .wizard-active-tab,
+[class*="from-[#1E1E4F]"] .wizard-active-tab * {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+
+.wizard-active-tab .wizard-tab-desc,
+[data-wizard-active="true"] .wizard-tab-desc,
+button.wizard-active-tab .wizard-tab-desc,
+.text-white .wizard-active-tab .wizard-tab-desc,
+[class*="bg-[#272769]"] .wizard-active-tab .wizard-tab-desc,
+[class*="bg-[#1E1E4F]"] .wizard-active-tab .wizard-tab-desc,
+[class*="from-[#1E1E4F]"] .wizard-active-tab .wizard-tab-desc {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+}
+
+.wizard-active-tab .wizard-tab-num,
+.wizard-active-tab .wizard-tab-num *,
+[data-wizard-active="true"] .wizard-tab-num,
+[data-wizard-active="true"] .wizard-tab-num *,
+button.wizard-active-tab .wizard-tab-num,
+button.wizard-active-tab .wizard-tab-num *,
+.text-white .wizard-active-tab .wizard-tab-num,
+[class*="bg-[#272769]"] .wizard-active-tab .wizard-tab-num,
+[class*="bg-[#1E1E4F]"] .wizard-active-tab .wizard-tab-num,
+[class*="from-[#1E1E4F]"] .wizard-active-tab .wizard-tab-num {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
 
 /* Headings inside any blue/navy element must never inherit dark blue body text */
@@ -391,13 +435,13 @@ header button[class*="bg-[#272769]"] {
   color: #FFFFFF !important;
 }
 
-[class*="bg-[#272769]"] *:not(.sidebar-task-badge),
-[class*="bg-[#1E1E4F]"] *:not(.sidebar-task-badge),
-[class*="bg-[#32327D]"] *:not(.sidebar-task-badge),
-[class*="bg-[#3B3B88]"] *:not(.sidebar-task-badge),
-[class*="bg-[#444498]"] *:not(.sidebar-task-badge),
-[class*="bg-navy"] *:not(.sidebar-task-badge),
-.bg-navy *:not(.sidebar-task-badge),
+[class*="bg-[#272769]"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+[class*="bg-[#1E1E4F]"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+[class*="bg-[#32327D]"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+[class*="bg-[#3B3B88]"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+[class*="bg-[#444498]"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+[class*="bg-navy"] *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
+.bg-navy *:not(.sidebar-task-badge):not(.wizard-active-tab):not(.wizard-active-tab *),
 aside *:not(.sidebar-task-badge),
 aside nav *:not(.sidebar-task-badge),
 aside a:not(.sidebar-task-badge),
@@ -425,4 +469,37 @@ aside a *.sidebar-task-badge {
 /* Avatar circle in user card */
 aside .relative.flex.h-9.w-9 span {
   color: #FFFFFF !important;
+}
+
+/* ========================================================================== */
+/* WIZARD ACTIVE STEP TEXT VISIBILITY (BULLETPROOF OVERRIDE)                  */
+/* Enforces dark readable text (#0F172A) on white active step pill            */
+/* ========================================================================== */
+.wizard-active-tab,
+.wizard-active-tab *,
+button.wizard-active-tab,
+button.wizard-active-tab *,
+[class*="from-[#1E1E4F]"] .wizard-active-tab,
+[class*="from-[#1E1E4F]"] .wizard-active-tab *,
+[class*="bg-[#272769]"] .wizard-active-tab,
+[class*="bg-[#272769]"] .wizard-active-tab *,
+[class*="bg-[#1E1E4F]"] .wizard-active-tab,
+[class*="bg-[#1E1E4F]"] .wizard-active-tab * {
+  color: #0F172A !important;
+}
+
+.wizard-active-tab .wizard-tab-desc,
+.wizard-active-tab p.wizard-tab-desc,
+button.wizard-active-tab .wizard-tab-desc,
+[class*="from-[#1E1E4F]"] .wizard-active-tab .wizard-tab-desc,
+[class*="bg-[#272769]"] .wizard-active-tab .wizard-tab-desc,
+[class*="bg-[#1E1E4F]"] .wizard-active-tab .wizard-tab-desc {
+  color: #475569 !important;
+}
+
+.wizard-active-tab .wizard-tab-num,
+.wizard-active-tab div.wizard-tab-num,
+button.wizard-active-tab .wizard-tab-num {
+  color: #FFFFFF !important;
+  background-color: #1E1E4F !important;
 }

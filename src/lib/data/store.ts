@@ -74,7 +74,19 @@ import {
   BulkInvoiceTemplate,
   BulkInvoiceClientDraft,
   AccountsReceivableMetrics,
+  DashboardTier,
+  EmployeeDashboardConfig,
+  WorkpaperItem,
+  ReconciliationItem,
 } from "@/types";
+import {
+  isAdminUser,
+  isEmployeeRestricted,
+  isClientUser,
+  getEffectiveEmployeeTier,
+  getEffectiveDashboardConfig,
+  getDefaultConfigForTier,
+} from "@/lib/access";
 import { computeGraphData, getDefaultGraphSlots } from "@/lib/client-portal/graph-engine";
 import { createClient, SUPERADMIN_EMAIL, isSuperAdminEmail, isSupabaseConfigured } from "@/lib/supabase/client";
 import { calculateDistanceMeters } from "@/lib/geo";
@@ -188,10 +200,15 @@ import {
   saveClientAdvanceLedgerEntryToDb,
   fetchBulkInvoiceTemplatesFromDb,
   saveBulkInvoiceTemplatesToDb,
+  fetchEmployeeTierConfigsFromDb,
+  saveEmployeeTierConfigsToDb,
+  fetchWorkpapersFromDb,
+  saveWorkpapersToDb,
+  fetchReconciliationsFromDb,
+  saveReconciliationsToDb,
   ensureUuid,
   isUuid,
 } from "@/lib/supabase/db";
-import { isAdminUser, isEmployeeRestricted, isClientUser } from "@/lib/access";
 
 export const DEFAULT_TRACKER_CATEGORIES: TrackerCategory[] = [
   {
@@ -462,6 +479,9 @@ class PMSDataStore {
   private receipts: Receipt[] = [];
   private clientAdvanceLedger: ClientAdvanceLedgerEntry[] = [];
   private bulkInvoiceTemplates: BulkInvoiceTemplate[] = [];
+  private employeeTierConfigs: Map<string, EmployeeDashboardConfig> = new Map();
+  private workpapers: WorkpaperItem[] = [];
+  private reconciliations: ReconciliationItem[] = [];
   private currentUser: Employee = DEFAULT_SYSTEM_ADMIN;
   private authenticated: boolean = false;
   private listeners: Set<() => void> = new Set();
@@ -512,6 +532,18 @@ class PMSDataStore {
         const savedBulkTemplates = this.loadBulkInvoiceTemplatesFromStorage();
         if (savedBulkTemplates) {
           this.bulkInvoiceTemplates = savedBulkTemplates;
+        }
+        const savedConfigs = this.loadEmployeeTierConfigsFromStorage();
+        if (savedConfigs) {
+          this.employeeTierConfigs = savedConfigs;
+        }
+        const savedWp = this.loadWorkpapersFromStorage();
+        if (savedWp) {
+          this.workpapers = savedWp;
+        }
+        const savedRec = this.loadReconciliationsFromStorage();
+        if (savedRec) {
+          this.reconciliations = savedRec;
         }
       } catch {
         // ignore storage access errors
@@ -591,6 +623,9 @@ class PMSDataStore {
         dbReceipts,
         dbAdvanceLedger,
         dbBulkTemplates,
+        dbTierConfigs,
+        dbWorkpapers,
+        dbReconciliations,
       ] = await Promise.all([
         fetchClientsFromDb().catch((e) => { console.warn("Direct Supabase fetch clients failed:", e); return null; }),
         fetchServicesFromDb().catch((e) => { console.warn("Direct Supabase fetch services failed:", e); return null; }),
@@ -625,6 +660,9 @@ class PMSDataStore {
         isAdmin ? fetchReceiptsFromDb().catch((e) => { console.warn("Direct Supabase fetch receipts failed:", e); return null; }) : Promise.resolve([]),
         isAdmin ? fetchClientAdvanceLedgerFromDb().catch((e) => { console.warn("Direct Supabase fetch client_advance_ledger failed:", e); return null; }) : Promise.resolve([]),
         isAdmin ? fetchBulkInvoiceTemplatesFromDb().catch((e) => { console.warn("Direct Supabase fetch bulk_invoice_templates failed:", e); return null; }) : Promise.resolve([]),
+        fetchEmployeeTierConfigsFromDb().catch((e) => { console.warn("Direct Supabase fetch employee_tier_configs failed:", e); return null; }),
+        fetchWorkpapersFromDb().catch((e) => { console.warn("Direct Supabase fetch workpapers failed:", e); return null; }),
+        fetchReconciliationsFromDb().catch((e) => { console.warn("Direct Supabase fetch reconciliations failed:", e); return null; }),
       ]);
 
       // Direct assignment from Supabase PostgreSQL — authoritative cloud state
@@ -713,6 +751,25 @@ class PMSDataStore {
       if (dbBulkTemplates !== null) {
         this.bulkInvoiceTemplates = dbBulkTemplates;
         this.saveBulkInvoiceTemplatesToStorage();
+      }
+      if (dbTierConfigs !== null && typeof dbTierConfigs === "object") {
+        this.employeeTierConfigs = new Map(Object.entries(dbTierConfigs));
+        this.saveEmployeeTierConfigsToStorage();
+        for (const [empId, cfg] of this.employeeTierConfigs.entries()) {
+          const empIdx = this.employees.findIndex((e) => e.id === empId);
+          if (empIdx !== -1) {
+            this.employees[empIdx].dashboard_tier = cfg.tier;
+            this.employees[empIdx].dashboard_config = cfg;
+          }
+        }
+      }
+      if (dbWorkpapers !== null && Array.isArray(dbWorkpapers) && dbWorkpapers.length > 0) {
+        this.workpapers = dbWorkpapers;
+        this.saveWorkpapersToStorage();
+      }
+      if (dbReconciliations !== null && Array.isArray(dbReconciliations) && dbReconciliations.length > 0) {
+        this.reconciliations = dbReconciliations;
+        this.saveReconciliationsToStorage();
       }
 
       this.isStoreLoaded = true;
@@ -1054,7 +1111,7 @@ class PMSDataStore {
     const clientPayments = this.payments.filter((p) => p.client_id === client.id);
     const projectIds = new Set(clientProjects.map((p) => p.id));
     const pendingTasks = this.tasks.filter(
-      (t) => !t.parent_task_id && projectIds.has(t.project_id) && t.status !== "Completed"
+      (t) => !t.parent_task_id && (t.client_id === client.id || (t.project_id && projectIds.has(t.project_id))) && t.status !== "Completed"
     ).length;
 
     const invoiced = clientInvoices
@@ -1233,13 +1290,13 @@ class PMSDataStore {
       this.projects.filter((p) => p.client_id === id).map((p) => p.id)
     );
     const removedTaskIds = new Set(
-      this.tasks.filter((t) => removedProjectIds.has(t.project_id)).map((t) => t.id)
+      this.tasks.filter((t) => t.client_id === id || (t.project_id && removedProjectIds.has(t.project_id))).map((t) => t.id)
     );
 
     this.clients = this.clients.filter((c) => c.id !== id);
     this.engagements = this.engagements.filter((e) => e.client_id !== id);
     this.projects = this.projects.filter((p) => p.client_id !== id);
-    this.tasks = this.tasks.filter((t) => !removedProjectIds.has(t.project_id));
+    this.tasks = this.tasks.filter((t) => t.client_id !== id && (!t.project_id || !removedProjectIds.has(t.project_id)));
     this.taskComments = this.taskComments.filter((c) => !removedTaskIds.has(c.task_id));
     this.invoices = this.invoices.filter((i) => i.client_id !== id);
     this.payments = this.payments.filter((p) => p.client_id !== id);
@@ -1301,12 +1358,12 @@ class PMSDataStore {
         .map((p) => p.id)
     );
     const linkedTaskIds = new Set(
-      this.tasks.filter((t) => linkedProjectIds.has(t.project_id)).map((t) => t.id)
+      this.tasks.filter((t) => t.service_engagement_id === engagementId || (t.project_id && linkedProjectIds.has(t.project_id))).map((t) => t.id)
     );
 
     this.engagements = this.engagements.filter((e) => e.id !== engagementId);
     this.projects = this.projects.filter((p) => p.service_engagement_id !== engagementId);
-    this.tasks = this.tasks.filter((t) => !linkedProjectIds.has(t.project_id));
+    this.tasks = this.tasks.filter((t) => t.service_engagement_id !== engagementId && (!t.project_id || !linkedProjectIds.has(t.project_id)));
     this.taskComments = this.taskComments.filter((c) => !linkedTaskIds.has(c.task_id));
 
     this.addActivityLog(
@@ -1378,28 +1435,6 @@ class PMSDataStore {
       engagement.end_date ||
       this.addDaysIso(startDate, Math.max(offsetDays, maxTemplateEndOffset));
 
-    const project = await this.addProject(
-      {
-        project_name: `${engagement.client_name || "Client"} — ${engagement.service_name}`,
-        project_type: "Client Project",
-        client_id: engagement.client_id,
-        client_name: engagement.client_name,
-        service_engagement_id: createdEngagement.id,
-        service_name: engagement.service_name,
-        project_manager_id: engagement.relationship_manager_id || this.currentUser.id,
-        project_manager_name: engagement.relationship_manager_name || this.currentUser.full_name,
-        description:
-          matchingWorkflow?.description ||
-          matchedService?.description ||
-          `Service delivery project for ${engagement.service_name} (${engagement.billing_frequency})`,
-        priority: "Medium",
-        start_date: startDate,
-        due_date: computedDueDate,
-        status: "In Progress",
-      },
-      { skipDefaultTask: true }
-    );
-
     const createdTasks: Task[] = [];
     const stages = matchingWorkflow?.versions?.[0]?.stages || [];
 
@@ -1409,8 +1444,11 @@ class PMSDataStore {
         const taskDue = this.addDaysIso(taskStart, Math.max(0, (tplTask.duration_days || 1) - 1));
         const createdTask = await this.addTask({
           title: tplTask.task_name,
-          project_id: project.id,
-          project_name: project.project_name,
+          client_id: engagement.client_id,
+          client_name: engagement.client_name,
+          service_id: engagement.service_id,
+          service_name: engagement.service_name,
+          service_engagement_id: createdEngagement.id,
           assigned_employee_id:
             tplTask.assigned_employee_id || engagement.relationship_manager_id || this.currentUser.id,
           assigned_employee_name:
@@ -1421,7 +1459,7 @@ class PMSDataStore {
           start_date: taskStart,
           due_date: taskDue,
           status: tplTask.status || "To Do",
-          description: tplTask.description || `Workflow deliverable under ${matchingWorkflow?.workflow_name}.`,
+          description: tplTask.description || `Deliverable task under ${engagement.service_name}.`,
           created_by: this.currentUser.id,
           created_by_name: this.currentUser.full_name,
         });
@@ -1470,8 +1508,11 @@ class PMSDataStore {
           for (const stTask of stageTasks) {
             const t = await this.addTask({
               title: `${stTask.task_name} (${engagement.client_name || engagement.service_code})`,
-              project_id: project.id,
-              project_name: project.project_name,
+              client_id: engagement.client_id,
+              client_name: engagement.client_name,
+              service_id: engagement.service_id,
+              service_name: engagement.service_name,
+              service_engagement_id: createdEngagement.id,
               assigned_employee_id: engagement.relationship_manager_id || this.currentUser.id,
               assigned_employee_name:
                 engagement.relationship_manager_name || this.currentUser.full_name,
@@ -1488,8 +1529,11 @@ class PMSDataStore {
         } else {
           const t = await this.addTask({
             title: `${stage.stage_name} — ${engagement.service_name}`,
-            project_id: project.id,
-            project_name: project.project_name,
+            client_id: engagement.client_id,
+            client_name: engagement.client_name,
+            service_id: engagement.service_id,
+            service_name: engagement.service_name,
+            service_engagement_id: createdEngagement.id,
             assigned_employee_id: engagement.relationship_manager_id || this.currentUser.id,
             assigned_employee_name:
               engagement.relationship_manager_name || this.currentUser.full_name,
@@ -1508,8 +1552,11 @@ class PMSDataStore {
     } else {
       const t = await this.addTask({
         title: `${engagement.service_name} — ${engagement.billing_frequency} Execution`,
-        project_id: project.id,
-        project_name: project.project_name,
+        client_id: engagement.client_id,
+        client_name: engagement.client_name,
+        service_id: engagement.service_id,
+        service_name: engagement.service_name,
+        service_engagement_id: createdEngagement.id,
         assigned_employee_id: engagement.relationship_manager_id || this.currentUser.id,
         assigned_employee_name:
           engagement.relationship_manager_name || this.currentUser.full_name,
@@ -1517,14 +1564,14 @@ class PMSDataStore {
         start_date: startDate,
         due_date: computedDueDate,
         status: "To Do",
-        description: `Auto-generated deliverable task for ${engagement.client_name || "client"} under ${engagement.service_code}.`,
+        description: `Deliverable task for ${engagement.client_name || "client"} under ${engagement.service_code}.`,
         created_by: this.currentUser.id,
         created_by_name: this.currentUser.full_name,
       });
       createdTasks.push(t);
     }
 
-    return { engagement: createdEngagement, project, tasks: createdTasks };
+    return { engagement: createdEngagement, project: undefined as any, tasks: createdTasks };
   }
 
   // Projects
@@ -1677,7 +1724,7 @@ class PMSDataStore {
     this.tasks.forEach((t) => {
       if (t.status === oldLabel) {
         t.status = newLabel;
-        affectedProjectIds.add(t.project_id);
+        if (t.project_id) affectedProjectIds.add(t.project_id);
       }
     });
     this.workflows.forEach((wf) => {
@@ -2412,7 +2459,7 @@ class PMSDataStore {
 
     const confirmed = await insertTaskToDb(newTask);
     this.tasks.unshift(confirmed);
-    this.refreshProjectProgress(confirmed.project_id);
+    if (confirmed.project_id) this.refreshProjectProgress(confirmed.project_id);
     this.addActivityLog(`Created task: ${confirmed.title}`, "task", confirmed.id);
     if (finalAssignedEmployees.length > 0) {
       for (const emp of finalAssignedEmployees) {
@@ -2482,7 +2529,7 @@ class PMSDataStore {
 
     const confirmed = await insertTaskToDb(sub);
     this.tasks.push(confirmed);
-    this.refreshProjectProgress(parent.project_id);
+    if (parent.project_id) this.refreshProjectProgress(parent.project_id);
     this.addActivityLog(`Added subtask "${confirmed.title}" to ${parent.task_code}`, "task", parent.id);
     this.notify();
     return this.enrichTask(confirmed);
@@ -2614,7 +2661,7 @@ class PMSDataStore {
       updated_at: mergedUpdates.updated_at,
     };
 
-    this.refreshProjectProgress(this.tasks[index].project_id);
+    if (this.tasks[index].project_id) this.refreshProjectProgress(this.tasks[index].project_id);
     this.addActivityLog(`Updated task ${current.task_code}: ${this.tasks[index].title}`, "task", taskId);
     this.persist();
     return this.enrichTask(this.tasks[index]);
@@ -2742,7 +2789,7 @@ class PMSDataStore {
     task.status = newStatus;
     task.completed_at = completed_at;
 
-    this.refreshProjectProgress(task.project_id);
+    if (task.project_id) this.refreshProjectProgress(task.project_id);
     this.addActivityLog(
       `Changed ${task.parent_task_id ? "subtask" : "task"} ${task.task_code} status from ${oldStatus} to ${newStatus}`,
       "task",
@@ -3029,7 +3076,7 @@ class PMSDataStore {
     this.documents = this.documents.filter(
       (d) => !(d.entity_type === "task" && d.entity_id && removedIds.has(d.entity_id))
     );
-    this.refreshProjectProgress(target.project_id);
+    if (target.project_id) this.refreshProjectProgress(target.project_id);
     this.addActivityLog(
       `Moved ${isParent ? "task" : "subtask"} ${target.task_code} ("${target.title}") to Recycle Bin`,
       "task",
@@ -3808,6 +3855,15 @@ class PMSDataStore {
     return true;
   }
 
+  async updateInvoice(id: string, updates: Partial<Invoice>): Promise<Invoice | null> {
+    const inv = this.invoices.find((i) => i.id === id);
+    if (!inv) return null;
+    await updateInvoiceInDb(id, updates);
+    Object.assign(inv, updates, { updated_at: new Date().toISOString() });
+    this.notify();
+    return inv;
+  }
+
   async finalizeInvoice(invoiceId: string): Promise<Invoice | null> {
     const inv = this.invoices.find(i => i.id === invoiceId);
     if (!inv || inv.status !== "Draft") return null;
@@ -4447,8 +4503,15 @@ class PMSDataStore {
    * Recurring Invoice Template Management:
    * Retainer billing independent of tasks.
    */
+  /**
+   * Recurring Retainer Billing Engine:
+   * Every recurring invoice schedule is strictly linked to an existing client Workflow concept.
+   * Creates recurring schedule, links/creates the workflow deliverable task, and automatically
+   * reflects the billing details in the Task Billing Overview (TaskBillingPayload).
+   */
   async createRecurringInvoice(input: {
     client_id: string;
+    workflow_id: string;
     service_id?: string;
     title: string;
     description?: string;
@@ -4464,6 +4527,14 @@ class PMSDataStore {
     const client = this.clients.find((c) => c.id === input.client_id);
     if (!client) throw new Error("Client not found.");
 
+    if (!input.workflow_id) {
+      throw new Error("Every recurring invoice schedule must be exclusively linked to an existing client Workflow.");
+    }
+    const workflow = this.workflows.find((w) => w.id === input.workflow_id);
+    if (!workflow) {
+      throw new Error("Specified Workflow not found. A valid Workflow must be selected.");
+    }
+
     const service = input.service_id ? this.services.find((s) => s.id === input.service_id) : undefined;
     const base_amount = Number(input.base_amount);
     const gst_rate = input.gst_rate ?? 18;
@@ -4477,11 +4548,87 @@ class PMSDataStore {
     const schedule_code = `REC-${new Date().getFullYear()}-${String(seq).padStart(4, "0")}`;
     const id = ensureUuid();
 
+    // 1. Locate or create the deliverable Task under this client workflow
+    let task = this.tasks.find(
+      (t) => t.workflow_id === workflow.id && t.client_id === client.id && t.status !== "Archived"
+    );
+
+    if (!task) {
+      // Create deliverable task under this client and workflow
+      task = await this.addTask({
+        title: `${workflow.workflow_name} - ${input.title || "Recurring Billing Deliverable"}`,
+        description: input.description || `Retainer deliverable tied to recurring schedule ${schedule_code}`,
+        workflow_id: workflow.id,
+        workflow_name: workflow.workflow_name,
+        client_id: client.id,
+        client_name: client.client_name,
+        category_name: workflow.service_name || "Workflow Retainer",
+        start_date,
+        due_date: input.end_date || this.addDaysIso(start_date, 30),
+        status: "In Progress",
+        priority: "Medium",
+        is_billable: true,
+        billing_amount: total_amount,
+        billing_status: "To Be Billed",
+      });
+    } else {
+      // Update existing task billing amount
+      await this.updateTask(task.id, {
+        is_billable: true,
+        billing_amount: (task.billing_amount && task.billing_amount > 0) ? task.billing_amount : total_amount,
+      });
+    }
+
+    // 2. Build and synchronize TaskBillingPayload on the task
+    const billingPayload: TaskBillingPayload = {
+      id: ensureUuid(),
+      task_id: task.id,
+      task_title: task.title,
+      task_code: task.task_code,
+      client_id: client.id,
+      client_name: client.client_name,
+      category_name: workflow.service_name || "Workflow Retainer",
+      is_billable: true,
+      recurring_schedule_id: id,
+      recurring_schedule_code: schedule_code,
+      recurring_frequency: input.frequency,
+      fee_items: [
+        {
+          id: ensureUuid(),
+          title: `${input.title} (${input.frequency} Retainer Cycle)`,
+          amount: base_amount,
+          tax_rate: gst_rate,
+        },
+      ],
+      advance_adjustment: 0,
+      reimbursements: [],
+      service_subtotal: base_amount,
+      taxable_reimbursement_subtotal: 0,
+      non_taxable_reimbursement_subtotal: 0,
+      taxable_amount: base_amount,
+      gst_rate,
+      cgst_amount: tax_amount / 2,
+      sgst_amount: tax_amount / 2,
+      igst_amount: 0,
+      total_gst: tax_amount,
+      final_payable_amount: total_amount,
+      status: "saved_billing",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    await this.saveTaskBillingPayload(billingPayload);
+
     const recurring: RecurringInvoice = {
       id,
       schedule_code,
       client_id: client.id,
       client_name: client.client_name,
+      workflow_id: workflow.id,
+      workflow_name: workflow.workflow_name,
+      task_id: task.id,
+      task_title: task.title,
+      task_code: task.task_code,
       service_id: service?.id,
       service_name: service?.service_name,
       title: input.title,
@@ -4535,6 +4682,12 @@ class PMSDataStore {
    * Inspects all active schedules due on or before today, generates invoice requests,
    * advances the next billing date, and puts them into the Admin Approval queue.
    */
+  /**
+   * Recurring Invoice Scheduler Trigger:
+   * Inspects all active schedules due on or before today, prevents duplicates,
+   * generates invoice requests linked to the client Workflow and Deliverable Task,
+   * advances the next billing date, and puts them into the Maker-Checker Approval queue.
+   */
   async triggerRecurringScheduler(): Promise<InvoiceRequest[]> {
     const today = new Date().toISOString().slice(0, 10);
     const dueSchedules = this.recurringInvoices.filter((r) => {
@@ -4545,6 +4698,20 @@ class PMSDataStore {
     const createdRequests: InvoiceRequest[] = [];
 
     for (const schedule of dueSchedules) {
+      // PREVENT DUPLICATES:
+      // 1. Skip if there is already a Pending Approval request for this recurring schedule
+      const existingPending = this.invoiceRequests.find(
+        (r) => r.recurring_invoice_id === schedule.id && r.status === "Pending Approval"
+      );
+      if (existingPending) {
+        continue;
+      }
+
+      // 2. Skip if already generated today
+      if (schedule.last_generated_date === today) {
+        continue;
+      }
+
       const client = this.clients.find((c) => c.id === schedule.client_id);
       if (!client) continue;
 
@@ -4553,7 +4720,10 @@ class PMSDataStore {
 
       const item: InvoiceRequestItem = {
         id: ensureUuid(),
-        description: `${schedule.title} (${schedule.frequency} Retainer)`,
+        task_id: schedule.task_id,
+        task_code: schedule.task_code,
+        task_title: schedule.task_title,
+        description: `${schedule.title} (${schedule.frequency} Retainer - ${schedule.workflow_name})`,
         sac_code: "998311",
         amount: schedule.base_amount,
         gst_rate: schedule.gst_rate,
@@ -4568,6 +4738,8 @@ class PMSDataStore {
         request_number: reqNumber,
         request_type: "recurring",
         recurring_invoice_id: schedule.id,
+        workflow_id: schedule.workflow_id,
+        workflow_name: schedule.workflow_name,
         client_id: client.id,
         client_name: client.client_name,
         client_legal_name: client.legal_name || client.client_name,
@@ -4584,7 +4756,7 @@ class PMSDataStore {
         grand_total: schedule.total_amount,
         place_of_supply: "Tamil Nadu",
         is_interstate: false,
-        notes: schedule.notes || `Scheduled ${schedule.frequency} retainer cycle`,
+        notes: schedule.notes || `Scheduled ${schedule.frequency} retainer cycle under Workflow: ${schedule.workflow_name}`,
         status: "Pending Approval",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -4592,6 +4764,19 @@ class PMSDataStore {
       };
 
       await insertInvoiceRequestToDb(req);
+
+      // Reserve pending approval amount on task and set billing_payload status to invoiced
+      if (schedule.task_id) {
+        const tIndex = this.tasks.findIndex((t) => t.id === schedule.task_id);
+        if (tIndex !== -1) {
+          const t = this.tasks[tIndex];
+          t.pending_approval_amount = (t.pending_approval_amount || 0) + schedule.base_amount;
+          if (t.billing_payload) {
+            t.billing_payload.status = "invoiced";
+            t.billing_payload.updated_at = new Date().toISOString();
+          }
+        }
+      }
 
       // Compute next billing date
       const currentDate = new Date(schedule.next_billing_date);
@@ -4613,7 +4798,7 @@ class PMSDataStore {
         invoice_request_id: reqId,
         action: "SUBMITTED",
         actor_name: "Recurring Billing Scheduler",
-        notes: `Automated cycle triggered for retainer schedule ${schedule.schedule_code}. Next cycle: ${nextDateIso}.`,
+        notes: `Automated cycle triggered for retainer schedule ${schedule.schedule_code} (Workflow: ${schedule.workflow_name}). Next cycle: ${nextDateIso}.`,
         created_at: new Date().toISOString(),
       };
       await insertApprovalLogToDb(log);
@@ -5632,6 +5817,18 @@ class PMSDataStore {
     }
   }
 
+  markAllNotificationsAsRead() {
+    let changed = false;
+    this.notifications.forEach(n => {
+      if (!n.is_read) {
+        n.is_read = true;
+        n.read_at = new Date().toISOString();
+        changed = true;
+      }
+    });
+    if (changed) this.persist();
+  }
+
   addNotification(
     recipientEmployeeId: string,
     title: string,
@@ -6614,6 +6811,205 @@ class PMSDataStore {
     }
   }
 
+  private loadEmployeeTierConfigsFromStorage(): Map<string, EmployeeDashboardConfig> | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_employee_tier_configs_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed === "object" && parsed !== null) {
+          if (Array.isArray(parsed)) {
+            return new Map(parsed);
+          } else {
+            return new Map(Object.entries(parsed));
+          }
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  private saveEmployeeTierConfigsToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      const obj = Object.fromEntries(Array.from(this.employeeTierConfigs.entries()));
+      window.localStorage.setItem("pms_employee_tier_configs_v1", JSON.stringify(obj));
+      void saveEmployeeTierConfigsToDb(obj);
+    } catch {}
+  }
+
+  private loadWorkpapersFromStorage(): WorkpaperItem[] | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_workpapers_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return null;
+  }
+
+  private saveWorkpapersToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem("pms_workpapers_v1", JSON.stringify(this.workpapers));
+      void saveWorkpapersToDb(this.workpapers);
+    } catch {}
+  }
+
+  private loadReconciliationsFromStorage(): ReconciliationItem[] | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_reconciliations_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return null;
+  }
+
+  private saveReconciliationsToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem("pms_reconciliations_v1", JSON.stringify(this.reconciliations));
+      void saveReconciliationsToDb(this.reconciliations);
+    } catch {}
+  }
+
+  // --------------------------------------------------------------------------
+  // TIERED DASHBOARD ACCESS & CONFIGURATION METHODS
+  // --------------------------------------------------------------------------
+
+  getEmployeeDashboardConfig(employeeId: string): EmployeeDashboardConfig {
+    const custom = this.employeeTierConfigs.get(employeeId);
+    if (custom) return custom;
+    const emp = this.getEmployeeById(employeeId);
+    return getEffectiveDashboardConfig(emp);
+  }
+
+  async updateEmployeeDashboardTier(
+    employeeId: string,
+    tier: DashboardTier,
+    configUpdates?: Partial<EmployeeDashboardConfig>
+  ): Promise<{ ok: boolean; error?: string }> {
+    const idx = this.employees.findIndex((e) => e.id === employeeId);
+    if (idx === -1) {
+      return { ok: false, error: "Employee not found." };
+    }
+    const target = this.employees[idx];
+    const baseConfig = getDefaultConfigForTier(tier);
+    const existing = this.employeeTierConfigs.get(employeeId) || target.dashboard_config || {};
+    const mergedConfig: EmployeeDashboardConfig = {
+      ...baseConfig,
+      ...existing,
+      ...(configUpdates || {}),
+      tier,
+    };
+
+    let newRole = target.role_code;
+    if (tier === "TIER_2_MANAGEMENT" && target.role_code === "EMPLOYEE") {
+      newRole = "SUPERVISOR";
+    } else if (tier === "TIER_4_TRAINING" && target.role_code === "EMPLOYEE") {
+      newRole = "TRAINEE";
+    } else if (tier === "TIER_3_EXECUTION" && (target.role_code === "SUPERVISOR" || target.role_code === "TRAINEE")) {
+      newRole = "EMPLOYEE";
+    }
+
+    try {
+      const updated: Employee = {
+        ...target,
+        role_code: newRole,
+        dashboard_tier: tier,
+        dashboard_config: mergedConfig,
+      };
+      this.employees[idx] = updated;
+      this.employeeTierConfigs.set(employeeId, mergedConfig);
+      this.saveEmployeeTierConfigsToStorage();
+
+      if (this.currentUser?.id === employeeId) {
+        this.currentUser = updated;
+      }
+
+      this.addActivityLog(
+        `Updated dashboard tier to ${tier} for ${updated.full_name}`,
+        "admin",
+        updated.id
+      );
+      this.notify();
+      return { ok: true };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || "Failed to save dashboard tier." };
+    }
+  }
+
+  getWorkpapers(employeeId?: string): WorkpaperItem[] {
+    if (!employeeId) return this.workpapers;
+    return this.workpapers.filter(
+      (w) => w.prepared_by_id === employeeId || w.reviewed_by_id === employeeId
+    );
+  }
+
+  async addWorkpaper(wp: Omit<WorkpaperItem, "id" | "created_at" | "updated_at">): Promise<WorkpaperItem> {
+    const newWp: WorkpaperItem = {
+      ...wp,
+      id: `wp-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    this.workpapers = [newWp, ...this.workpapers];
+    this.saveWorkpapersToStorage();
+    this.notify();
+    return newWp;
+  }
+
+  async updateWorkpaper(id: string, updates: Partial<WorkpaperItem>): Promise<void> {
+    const idx = this.workpapers.findIndex((w) => w.id === id);
+    if (idx !== -1) {
+      this.workpapers[idx] = {
+        ...this.workpapers[idx],
+        ...updates,
+        updated_at: new Date().toISOString(),
+      };
+      this.saveWorkpapersToStorage();
+      this.notify();
+    }
+  }
+
+  getReconciliations(employeeId?: string): ReconciliationItem[] {
+    if (!employeeId) return this.reconciliations;
+    return this.reconciliations.filter(
+      (r) => r.assigned_to_id === employeeId || r.supervisor_id === employeeId
+    );
+  }
+
+  async addReconciliation(rec: Omit<ReconciliationItem, "id" | "created_at" | "updated_at">): Promise<ReconciliationItem> {
+    const newRec: ReconciliationItem = {
+      ...rec,
+      id: `rec-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    this.reconciliations = [newRec, ...this.reconciliations];
+    this.saveReconciliationsToStorage();
+    this.notify();
+    return newRec;
+  }
+
+  async updateReconciliation(id: string, updates: Partial<ReconciliationItem>): Promise<void> {
+    const idx = this.reconciliations.findIndex((r) => r.id === id);
+    if (idx !== -1) {
+      this.reconciliations[idx] = {
+        ...this.reconciliations[idx],
+        ...updates,
+        updated_at: new Date().toISOString(),
+      };
+      this.saveReconciliationsToStorage();
+      this.notify();
+    }
+  }
+
   // --------------------------------------------------------------------------
   // CLIENT ADVANCE BALANCE & LEDGER
   // --------------------------------------------------------------------------
@@ -6702,10 +7098,9 @@ class PMSDataStore {
     const results: { task: Task; billing: TaskBillingPayload }[] = [];
 
     for (const t of this.tasks) {
-      const isCompleted = this.isCompletedStatus(t.status);
       const billing = t.billing_payload || this.taskBillingPayloads.find((b) => b.task_id === t.id);
 
-      if (isCompleted && billing && billing.status === "saved_billing") {
+      if (billing && (billing.status === "draft" || billing.status === "saved_billing")) {
         results.push({ task: t, billing });
       }
     }

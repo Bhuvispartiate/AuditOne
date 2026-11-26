@@ -173,7 +173,7 @@ export default function WorkflowsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
-            Workflow Project Templates
+            Service Workflow Templates
           </h1>
         </div>
 
@@ -256,7 +256,7 @@ export default function WorkflowsPage() {
             <p className="text-xs text-slate-500 max-w-md mx-auto">
               {workflowSearch.trim()
                 ? `No workflow template matching "${workflowSearch}". Try a different keyword.`
-                : "Create standardized project templates attached to your services. Subscribing a client auto-spawns this structure."}
+                : "Create standardized service workflow templates attached to your services. Subscribing a client auto-spawns this deliverable structure."}
             </p>
             {!isEmployee && !workflowSearch.trim() && (
               <Button
@@ -391,7 +391,7 @@ export default function WorkflowsPage() {
                 Create Service Workflow Template
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Bind a fixed Project template to a Service Name. When a client subscribes to this service, the full Project, Tasks, Subtasks, Timeline & Comments will auto-create.
+                Bind a workflow template to a Service Name. When a client subscribes to this service, the deliverable Tasks, Subtasks, Timeline &amp; Comments will auto-create.
               </DialogDescription>
             </DialogHeader>
 

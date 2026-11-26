@@ -13,6 +13,8 @@ import {
   AlertCircle,
   FileText,
   DollarSign,
+  GitBranch,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +31,7 @@ import {
 import { pmsStore } from "@/lib/data/store";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { RecurringFrequency, RecurringInvoice } from "@/types";
+import { InvoiceScreenNav } from "@/components/invoices/invoice-screen-nav";
 import { toast } from "sonner";
 
 export default function RecurringInvoicePage() {
@@ -37,6 +40,7 @@ export default function RecurringInvoicePage() {
   // Recurring Schedule Creation Modal
   const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
   const [recClientId, setRecClientId] = useState("");
+  const [recWorkflowId, setRecWorkflowId] = useState("");
   const [recTitle, setRecTitle] = useState("");
   const [recFrequency, setRecFrequency] = useState<RecurringFrequency>("Monthly");
   const [recBaseAmount, setRecBaseAmount] = useState<number | "">("");
@@ -51,6 +55,7 @@ export default function RecurringInvoicePage() {
   }, []);
 
   const clients = pmsStore.getClients();
+  const workflows = pmsStore.getWorkflows();
   const recurringInvoices = pmsStore.getRecurringInvoices();
 
   useEffect(() => {
@@ -58,6 +63,15 @@ export default function RecurringInvoicePage() {
       setRecClientId(clients[0].id);
     }
   }, [clients, recClientId]);
+
+  useEffect(() => {
+    if (!recWorkflowId && workflows.length > 0) {
+      setRecWorkflowId(workflows[0].id);
+      if (!recTitle) {
+        setRecTitle(`${workflows[0].workflow_name} Retainer`);
+      }
+    }
+  }, [workflows, recWorkflowId]);
 
   const activeRetainers = recurringInvoices.filter((r) => r.status === "Active");
   const activeRetainersMonthlyValue = activeRetainers.reduce((sum, r) => {
@@ -76,14 +90,23 @@ export default function RecurringInvoicePage() {
 
   const handleCreateRecurring = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recClientId || !recTitle || !recBaseAmount) {
-      toast.error("Please fill in client, retainer title and base amount.");
+    if (!recClientId) {
+      toast.error("Please select a client.");
+      return;
+    }
+    if (!recWorkflowId) {
+      toast.error("Every recurring invoice schedule must be linked to a Workflow concept. Please select a Workflow.");
+      return;
+    }
+    if (!recTitle || !recBaseAmount) {
+      toast.error("Please fill in retainer title and base amount.");
       return;
     }
 
     try {
       await pmsStore.createRecurringInvoice({
         client_id: recClientId,
+        workflow_id: recWorkflowId,
         title: recTitle,
         frequency: recFrequency,
         base_amount: Number(recBaseAmount),
@@ -97,7 +120,7 @@ export default function RecurringInvoicePage() {
       setRecTitle("");
       setRecBaseAmount("");
       setRecNotes("");
-      toast.success("Recurring retainer schedule created.");
+      toast.success("Recurring retainer schedule created and synchronized with Workflow Task Billing!");
     } catch (err: any) {
       toast.error(err.message || "Failed to create retainer schedule.");
     }
@@ -107,9 +130,9 @@ export default function RecurringInvoicePage() {
     try {
       const generated = await pmsStore.triggerRecurringScheduler();
       if (generated && generated.length > 0) {
-        toast.success(`Generated ${generated.length} recurring invoices ready for approval.`);
+        toast.success(`Generated ${generated.length} recurring invoices ready for Maker-Checker approval.`);
       } else {
-        toast.info("Scheduler checked: No retainer cycles due today.");
+        toast.info("Scheduler checked: No pending or unbilled retainer cycles due today.");
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to process recurring scheduler.");
@@ -118,12 +141,15 @@ export default function RecurringInvoicePage() {
 
   return (
     <div className="space-y-6 pb-16">
+      {/* Screen Invoicing Navigation Switcher */}
+      <InvoiceScreenNav />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#E3E2F5] text-[#272769] uppercase tracking-wider">
-              Finance &amp; Billing
+              Billing Hub
             </span>
             <span className="text-xs text-slate-400 font-bold">•</span>
             <span className="text-xs font-bold text-slate-500">Scheduled Billing Cycles</span>
@@ -132,7 +158,7 @@ export default function RecurringInvoicePage() {
             Recurring Invoice
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5 font-medium">
-            Automated recurring retainer billing cycles for ongoing client engagements. Independent of task management.
+            Automated recurring retainer billing cycles seamlessly synchronized with Client Workflows and Task Billing Overviews.
           </p>
         </div>
 
@@ -207,6 +233,7 @@ export default function RecurringInvoicePage() {
               <tr>
                 <th className="py-3 px-4">Schedule Code</th>
                 <th className="py-3 px-4">Client</th>
+                <th className="py-3 px-4">Linked Workflow &amp; Deliverable</th>
                 <th className="py-3 px-4">Retainer Title</th>
                 <th className="py-3 px-4 text-center">Frequency</th>
                 <th className="py-3 px-4 text-right">Base Amount (₹)</th>
@@ -219,7 +246,7 @@ export default function RecurringInvoicePage() {
             <tbody className="divide-y divide-slate-100">
               {recurringInvoices.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={10} className="py-12 text-center text-slate-400">
                     No recurring retainer schedules set up yet. Click "New Retainer Schedule" above.
                   </td>
                 </tr>
@@ -228,6 +255,19 @@ export default function RecurringInvoicePage() {
                   <tr key={rec.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="py-3 px-4 font-mono font-bold text-slate-900">{rec.schedule_code}</td>
                     <td className="py-3 px-4 font-bold text-slate-800">{rec.client_name}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                          <GitBranch className="h-3 w-3 text-indigo-600 shrink-0" />
+                          <span>{rec.workflow_name || "Workflow Deliverable"}</span>
+                        </div>
+                        {rec.task_code && (
+                          <span className="text-[10px] font-mono text-slate-500">
+                            Task: {rec.task_code}
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="py-3 px-4 text-slate-700 font-medium">{rec.title}</td>
                     <td className="py-3 px-4 text-center">
                       <Badge variant="outline" className="text-[10px] font-bold">
@@ -291,7 +331,7 @@ export default function RecurringInvoicePage() {
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900">New Retainer Schedule</DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Create an automated periodic retainer invoice cycle for a client.
+              Create an automated periodic retainer invoice cycle exclusively linked to a Client Workflow.
             </DialogDescription>
           </DialogHeader>
 
@@ -307,6 +347,31 @@ export default function RecurringInvoicePage() {
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.client_name || c.legal_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                <span>Linked Client Workflow Concept *</span>
+                <span className="text-[10px] font-semibold text-indigo-600">Required</span>
+              </label>
+              <select
+                value={recWorkflowId}
+                onChange={(e) => {
+                  setRecWorkflowId(e.target.value);
+                  const wf = workflows.find((w) => w.id === e.target.value);
+                  if (wf && (!recTitle || recTitle.endsWith("Retainer"))) {
+                    setRecTitle(`${wf.workflow_name} Retainer`);
+                  }
+                }}
+                required
+                className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+              >
+                {workflows.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.workflow_name} ({w.service_name || "Workflow"})
                   </option>
                 ))}
               </select>

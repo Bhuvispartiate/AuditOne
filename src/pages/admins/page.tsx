@@ -25,6 +25,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { pmsStore } from "@/lib/data/store";
 import { isSuperAdmin } from "@/lib/access";
 import { formatDateTime } from "@/lib/utils";
+import { ManagementScreenNav } from "@/components/management/management-screen-nav";
 import { toast } from "sonner";
 
 export default function AdminsManagementPage() {
@@ -156,6 +157,9 @@ export default function AdminsManagementPage() {
 
   return (
     <div className="space-y-6 pb-12">
+      {/* Screen Management Navigation Switcher */}
+      <ManagementScreenNav />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

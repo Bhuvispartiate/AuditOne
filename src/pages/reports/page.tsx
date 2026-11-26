@@ -25,7 +25,7 @@ export default function ReportsPage() {
   const clients = pmsStore.getClients();
   const invoices = pmsStore.getInvoices();
   const payments = pmsStore.getPayments();
-  const projects = pmsStore.getProjects();
+  const tasks = pmsStore.getTasks();
   const employees = pmsStore.getEmployees();
   const kpis = pmsStore.getKPIs();
 
@@ -98,8 +98,8 @@ export default function ReportsPage() {
         ["Total Revenue Invoiced", formatCurrency(kpis.totalRevenueInvoiced), "From finalized tax invoices"],
         ["Total Collections Realized", formatCurrency(kpis.totalPaymentsReceived), "Cleared bank transfers"],
         ["Outstanding Receivables", formatCurrency(kpis.outstandingReceivables), "Pending collection"],
-        ["Active Projects", String(kpis.activeProjects), "In Progress & Review"],
-        ["Completed Projects", String(projects.filter(p => p.status === "Completed").length), "Deliverables archived"],
+        ["Active Deliverable Tasks", String(tasks.filter(t => t.status !== "Completed").length), "In Progress & Review"],
+        ["Completed Deliverables", String(tasks.filter(t => t.status === "Completed").length), "Deliverables finalized"],
       ],
       theme: "grid",
       headStyles: { fillColor: [15, 23, 42] },
@@ -146,7 +146,7 @@ export default function ReportsPage() {
         <TabsList className="bg-white border border-[#e5e7eb] p-1 rounded-2xl mb-4 shadow-xs">
           <TabsTrigger value="finance" className="rounded-xl font-bold text-xs">Finance & GST Reports</TabsTrigger>
           <TabsTrigger value="clients" className="rounded-xl font-bold text-xs">Client Master Reports</TabsTrigger>
-          <TabsTrigger value="projects" className="rounded-xl font-bold text-xs">Project Delivery Reports</TabsTrigger>
+          <TabsTrigger value="tasks" className="rounded-xl font-bold text-xs">Deliverable Tasks Reports</TabsTrigger>
           <TabsTrigger value="employees" className="rounded-xl font-bold text-xs">Employee Workload Reports</TabsTrigger>
         </TabsList>
 
@@ -288,41 +288,41 @@ export default function ReportsPage() {
           </Card>
         </TabsContent>
 
-        {/* PROJECT DELIVERY REPORTS */}
-        <TabsContent value="projects" className="space-y-6">
+        {/* DELIVERABLE TASKS REPORTS */}
+        <TabsContent value="tasks" className="space-y-6">
           <Card className="shadow-xs">
             <CardHeader className="p-4 border-b border-slate-200">
-              <CardTitle className="text-base font-semibold">Active Project Delivery Pipeline</CardTitle>
+              <CardTitle className="text-base font-semibold">Deliverable Tasks Pipeline</CardTitle>
             </CardHeader>
             <CardContent className="p-5">
-              {projects.length === 0 ? (
-                <p className="text-center py-8 text-xs text-slate-500">No projects found.</p>
+              {tasks.length === 0 ? (
+                <p className="text-center py-8 text-xs text-slate-500">No deliverable tasks found.</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {projects.map((p) => (
-                    <div key={p.id} className="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 space-y-3 hover:border-neutral-900 transition-all">
+                  {tasks.map((t) => (
+                    <div key={t.id} className="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 space-y-3 hover:border-neutral-900 transition-all">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-lg">
-                          {p.project_code}
+                          {t.task_code}
                         </span>
-                        <Badge variant="outline" className="text-[10px] rounded-full">{p.status}</Badge>
+                        <Badge variant="outline" className="text-[10px] rounded-full">{t.status}</Badge>
                       </div>
                       <div>
-                        <p className="font-bold text-sm text-slate-900 truncate">{p.project_name}</p>
-                        <p className="text-xs text-slate-500 truncate">{p.client_name || "Internal"}</p>
+                        <p className="font-bold text-sm text-slate-900 truncate">{t.title}</p>
+                        <p className="text-xs text-slate-500 truncate">{t.client_name || "Internal Practice"}</p>
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-xs rounded-xl bg-slate-50 border border-slate-300 p-2.5">
                         <div>
-                          <span className="text-[10px] uppercase text-slate-400 block">Manager</span>
-                          <span className="font-semibold text-slate-900 truncate block">{p.project_manager_name}</span>
+                          <span className="text-[10px] uppercase text-slate-400 block">Assignee</span>
+                          <span className="font-semibold text-slate-900 truncate block">{t.assigned_employee_name || "Unassigned"}</span>
                         </div>
                         <div>
                           <span className="text-[10px] uppercase text-slate-400 block">Due Date</span>
-                          <span className="font-semibold text-slate-900">{formatDate(p.due_date)}</span>
+                          <span className="font-semibold text-slate-900">{formatDate(t.due_date)}</span>
                         </div>
                         <div>
-                          <span className="text-[10px] uppercase text-slate-400 block">Progress</span>
-                          <span className="font-bold text-blue-700">{p.progress_percentage}%</span>
+                          <span className="text-[10px] uppercase text-slate-400 block">Priority</span>
+                          <span className="font-bold text-blue-700">{t.priority}</span>
                         </div>
                       </div>
                     </div>
@@ -354,20 +354,20 @@ export default function ReportsPage() {
                       </div>
                       <div>
                         <p className="font-bold text-sm text-slate-900 truncate">{emp.full_name}</p>
-                        <p className="text-xs text-slate-500 truncate">{emp.designation_name || emp.role_code || "Team Member"}</p>
+                        <p className="text-xs text-slate-500 truncate">{emp.designation_name || emp.role_code || "Staff Member"}</p>
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-xs rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-center">
                         <div>
-                          <span className="text-[10px] uppercase text-slate-400 block">Projects</span>
-                          <span className="font-bold text-slate-900">{emp.assigned_projects_count || 3}</span>
+                          <span className="text-[10px] uppercase text-slate-400 block">Supervisor</span>
+                          <span className="font-bold text-slate-900 truncate block">{emp.supervisor_name || "Direct"}</span>
                         </div>
                         <div>
                           <span className="text-[10px] uppercase text-slate-400 block">Pending</span>
-                          <span className="font-bold text-amber-700">{emp.assigned_tasks_count || 4}</span>
+                          <span className="font-bold text-amber-700">{emp.assigned_tasks_count || 0}</span>
                         </div>
                         <div>
                           <span className="text-[10px] uppercase text-slate-400 block">Done</span>
-                          <span className="font-bold text-emerald-700">{emp.completed_tasks_count || 12}</span>
+                          <span className="font-bold text-emerald-700">{emp.completed_tasks_count || 0}</span>
                         </div>
                       </div>
                     </div>

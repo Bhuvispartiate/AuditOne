@@ -51,6 +51,10 @@ import {
   ReceiptAllocation,
   ClientAdvanceLedgerEntry,
   BulkInvoiceTemplate,
+  DashboardTier,
+  EmployeeDashboardConfig,
+  WorkpaperItem,
+  ReconciliationItem,
 } from "@/types";
 
 export function isUuid(id?: string | null): boolean {
@@ -1572,6 +1576,11 @@ export async function fetchRecurringInvoicesFromDb(): Promise<RecurringInvoice[]
       schedule_code: row.schedule_code,
       client_id: row.client_id,
       client_name: row.client_name || "Client",
+      workflow_id: row.workflow_id || "",
+      workflow_name: row.workflow_name || "Client Workflow",
+      task_id: row.task_id || undefined,
+      task_title: row.task_title || undefined,
+      task_code: row.task_code || undefined,
       service_id: row.service_id || undefined,
       service_name: row.service_name || undefined,
       title: row.title,
@@ -2719,6 +2728,90 @@ export async function saveVaultCategoriesToDb(categories: VaultCategoryItem[]): 
     console.error("Supabase save vault_categories error:", error.message || error);
     throw new Error(error.message || "Failed to save vault categories to Supabase.");
   }
+}
+
+// ----------------------------------------------------------------------------
+// EMPLOYEE DASHBOARD TIER & GRANULAR CONFIGS
+// ----------------------------------------------------------------------------
+
+export async function fetchEmployeeTierConfigsFromDb(): Promise<Record<string, EmployeeDashboardConfig>> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("system_settings")
+    .select("setting_value")
+    .eq("setting_key", "pms_employee_tier_configs_v1")
+    .maybeSingle();
+  if (error || !data || typeof data.setting_value !== "object" || data.setting_value === null) {
+    return {};
+  }
+  return data.setting_value as Record<string, EmployeeDashboardConfig>;
+}
+
+export async function saveEmployeeTierConfigsToDb(configs: Record<string, EmployeeDashboardConfig>): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("system_settings").upsert({
+    setting_key: "pms_employee_tier_configs_v1",
+    setting_value: configs,
+    description: "Configured employee dashboard tiers and granular visibility permissions",
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "setting_key" });
+  if (error) {
+    console.warn("Supabase save employee_tier_configs warning:", error.message || error);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// WORKPAPERS & FILINGS (Tier 3: Execution)
+// ----------------------------------------------------------------------------
+
+export async function fetchWorkpapersFromDb(): Promise<WorkpaperItem[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("system_settings")
+    .select("setting_value")
+    .eq("setting_key", "pms_workpapers_v1")
+    .maybeSingle();
+  if (error || !data || !Array.isArray(data.setting_value)) {
+    return [];
+  }
+  return data.setting_value as WorkpaperItem[];
+}
+
+export async function saveWorkpapersToDb(workpapers: WorkpaperItem[]): Promise<void> {
+  const supabase = createClient();
+  await supabase.from("system_settings").upsert({
+    setting_key: "pms_workpapers_v1",
+    setting_value: workpapers,
+    description: "Staff & Senior execution workpapers and filings records",
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "setting_key" });
+}
+
+// ----------------------------------------------------------------------------
+// RECONCILIATIONS (Tier 4: Training / Articled Trainees)
+// ----------------------------------------------------------------------------
+
+export async function fetchReconciliationsFromDb(): Promise<ReconciliationItem[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("system_settings")
+    .select("setting_value")
+    .eq("setting_key", "pms_reconciliations_v1")
+    .maybeSingle();
+  if (error || !data || !Array.isArray(data.setting_value)) {
+    return [];
+  }
+  return data.setting_value as ReconciliationItem[];
+}
+
+export async function saveReconciliationsToDb(reconciliations: ReconciliationItem[]): Promise<void> {
+  const supabase = createClient();
+  await supabase.from("system_settings").upsert({
+    setting_key: "pms_reconciliations_v1",
+    setting_value: reconciliations,
+    description: "Trainee assisted bank & ledger reconciliations",
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "setting_key" });
 }
 
 // ----------------------------------------------------------------------------

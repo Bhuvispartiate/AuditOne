@@ -480,7 +480,6 @@ export default function AdminClientConfigPage() {
                     className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800"
                   >
                     <option value="Tasks">Tasks</option>
-                    <option value="Projects">Projects</option>
                     <option value="Invoices">Invoices</option>
                     <option value="Payments">Payments</option>
                   </select>
@@ -699,7 +698,7 @@ export default function AdminClientConfigPage() {
                 Client Associated Tasks ({allTasks.length})
               </h3>
               <p className="text-[11px] text-slate-500">
-                Deliverable tasks assigned to {client.client_name}'s contracted projects.
+                Deliverable tasks assigned to {client.client_name}.
               </p>
             </div>
             <Link to="/tasks">
@@ -714,7 +713,7 @@ export default function AdminClientConfigPage() {
               <tr>
                 <th className="py-2.5 px-4">Task Code</th>
                 <th className="py-2.5 px-4">Deliverable Title</th>
-                <th className="py-2.5 px-4">Project</th>
+                <th className="py-2.5 px-4">Service / Scope</th>
                 <th className="py-2.5 px-4 text-center">Status</th>
                 <th className="py-2.5 px-4">Priority</th>
                 <th className="py-2.5 px-4">Assignee</th>
@@ -733,7 +732,7 @@ export default function AdminClientConfigPage() {
                   <tr key={t.id} className="hover:bg-slate-50/50">
                     <td className="py-2.5 px-4 font-mono font-bold text-slate-800">{t.task_code}</td>
                     <td className="py-2.5 px-4 font-semibold text-slate-900">{t.title}</td>
-                    <td className="py-2.5 px-4 text-slate-600">{t.project_name || "—"}</td>
+                    <td className="py-2.5 px-4 text-slate-600">{t.service_name || t.category_name || "Deliverable"}</td>
                     <td className="py-2.5 px-4 text-center">
                       <Badge
                         variant="outline"

@@ -42,13 +42,6 @@ export function QuickCreateModal({ open, isOpen, onClose, onOpenChange }: QuickC
       href: "/clients/new",
     },
     {
-      title: "Create Project",
-      description: "Start a client or internal project, assign team and establish milestones",
-      icon: FolderGit2,
-      color: "bg-neutral-100 text-[#111827] border-neutral-200",
-      href: "/projects/new",
-    },
-    {
       title: "Create Task",
       description: "Assign a deliverable with deadline, priority and workflow stage",
       icon: CheckSquare,

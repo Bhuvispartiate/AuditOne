@@ -77,7 +77,7 @@ export function TaskDetailDialog({
 
   const activeId = viewingTaskId || taskId;
   const task = activeId ? pmsStore.getTaskById(activeId) : undefined;
-  const project = task ? pmsStore.getProjectById(task.project_id) : undefined;
+  const project = task && task.project_id ? pmsStore.getProjectById(task.project_id) : undefined;
   const clients = pmsStore.getClients();
   const employees = pmsStore.getEmployees();
   const statusNames = pmsStore.getTaskStatusNames();
@@ -614,7 +614,7 @@ export function TaskDetailDialog({
             </div>
           </div>
 
-          {/* BOX 1B: Finance & Billing Integration */}
+          {/* BOX 1B: Billing Hub Integration */}
           <div className={`rounded-[20px] border-[1.5px] p-4 space-y-3.5 transition-all ${
             task.is_billable
               ? "border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-amber-50/20"
@@ -628,7 +628,7 @@ export function TaskDetailDialog({
                   <Receipt className="h-3.5 w-3.5" />
                 </div>
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                  Finance &amp; Billing Integration
+                  Billing Hub Integration
                 </h4>
                 <Badge
                   variant="outline"

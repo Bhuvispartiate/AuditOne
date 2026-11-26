@@ -86,7 +86,6 @@ export default function NewInvoicePage() {
 
   const clients = pmsStore.getClients();
   const services = pmsStore.getServices();
-  const projects = pmsStore.getProjects();
   const existingInvoices = pmsStore.getInvoices();
 
   const defaultFY = useMemo(() => getCurrentFinancialYear(), []);
@@ -134,16 +133,11 @@ export default function NewInvoicePage() {
     () => (selectedClientId ? pmsStore.getEngagementsByClientId(selectedClientId) : []),
     [selectedClientId, existingInvoices.length]
   );
-  const clientProjects = useMemo(
-    () => (selectedClientId ? projects.filter((p) => p.client_id === selectedClientId) : []),
-    [projects, selectedClientId]
-  );
-
-  // Build unified selectable requirements list from client's subscribed services & projects
+  // Build selectable requirements list from client's subscribed services
   const clientRequirements = useMemo(() => {
     const reqs: Array<{
       key: string;
-      kind: "service" | "project";
+      kind: "service";
       serviceId?: string;
       title: string;
       subtitle: string;
@@ -169,25 +163,8 @@ export default function NewInvoicePage() {
       });
     });
 
-    clientProjects.forEach((proj) => {
-      const matchedSvc = services.find(
-        (s) => s.service_name.toLowerCase() === (proj.service_name || "").toLowerCase()
-      );
-      reqs.push({
-        key: `prj:${proj.id}`,
-        kind: "project",
-        serviceId: matchedSvc?.id,
-        title: proj.project_name,
-        subtitle: `Towards ${proj.service_name || proj.project_name} (${proj.project_code})`,
-        fee: matchedSvc?.default_fee || 5000,
-        gstRate: matchedSvc?.default_gst_rate ?? 18,
-        sacCode: "998224",
-        status: proj.status,
-      });
-    });
-
     return reqs;
-  }, [clientEngagements, clientProjects, services]);
+  }, [clientEngagements, services]);
 
   const handleClientChange = (cid: string) => {
     setSelectedClientId(cid);
@@ -373,7 +350,7 @@ export default function NewInvoicePage() {
 
   const effectivePendingBalance = Math.max(0, calcs.netPayable - effectivePaidNow);
 
-  const handleGenerate = async (e: React.FormEvent) => {
+  const handleGenerate = async (e: React.FormEvent, asDraft: boolean = false) => {
     e.preventDefault();
     if (!selectedClient) {
       toast.error("Please select a client.");
@@ -383,7 +360,7 @@ export default function NewInvoicePage() {
       toast.error("Please provide a title/description for every line item.");
       return;
     }
-    if (calcs.netPayable <= 0 && calcs.grandTotal <= 0) {
+    if (!asDraft && calcs.netPayable <= 0 && calcs.grandTotal <= 0) {
       toast.error("Invoice total must be greater than ₹0.00.");
       return;
     }
@@ -399,8 +376,9 @@ export default function NewInvoicePage() {
           .join("\n")
       : "Registered Office Address";
 
-    const invStatus =
-      paymentChoice === "Paid"
+    const invStatus = asDraft
+      ? "Draft"
+      : paymentChoice === "Paid"
         ? "Paid"
         : paymentChoice === "Partially Paid" && effectivePaidNow > 0
           ? "Partially Paid"
@@ -440,13 +418,18 @@ export default function NewInvoicePage() {
         notes,
         terms_conditions: `Terms: ${termsLabel}. Make payments via UPI (${LMA_SUPPLIER.upiId}) or NEFT/RTGS to ${LMA_SUPPLIER.bank.bankName}.`,
         items: calcs.processedItems,
-        initial_paid_amount: effectivePaidNow,
+        initial_paid_amount: asDraft ? 0 : effectivePaidNow,
         payment_mode: paymentMode,
         transaction_reference: transactionRef.trim(),
       });
 
-      toast.success(`Tax Invoice ${newInvoice.invoice_number} saved directly to Supabase!`);
-      navigate(`/invoices/${newInvoice.id}`);
+      if (asDraft) {
+        toast.success(`Tax Invoice draft ${newInvoice.invoice_number} saved!`);
+        navigate("/invoices/single");
+      } else {
+        toast.success(`Tax Invoice ${newInvoice.invoice_number} saved directly to Supabase!`);
+        navigate(`/invoices/${newInvoice.id}`);
+      }
     } catch (err: any) {
       toast.error(`Database error: ${err.message || "Failed to generate invoice."}`);
     }
@@ -663,7 +646,7 @@ export default function NewInvoicePage() {
                         Client Requirements &amp; Active Services ({clientRequirements.length})
                       </CardTitle>
                       <CardDescription className="text-xs">
-                        Click any service or project to include or remove it from this invoice
+                        Click any active subscribed service to include or remove it from this invoice
                       </CardDescription>
                     </div>
                   </div>
@@ -1164,13 +1147,23 @@ export default function NewInvoicePage() {
                   />
                 </div>
 
-                <Button
-                  type="submit"
-                  className="w-full h-11 rounded-xl bg-[#19196f] hover:bg-[#141458] text-white font-bold text-sm gap-2 mt-2"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  Generate Tax Invoice
-                </Button>
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={(e) => handleGenerate(e, true)}
+                    className="h-11 rounded-xl border-slate-300 font-bold text-slate-700 hover:bg-slate-100 text-xs"
+                  >
+                    Save as Draft
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="h-11 rounded-xl bg-[#19196f] hover:bg-[#141458] text-white font-bold text-xs gap-1.5 shadow-xs"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Generate Invoice</span>
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>

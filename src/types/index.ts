@@ -37,6 +37,90 @@ export interface Designation {
   description?: string;
 }
 
+export type DashboardTier = 
+  | 'TIER_1_ADMIN'
+  | 'TIER_2_MANAGEMENT' 
+  | 'TIER_3_EXECUTION' 
+  | 'TIER_4_TRAINING';
+
+export interface EmployeeDashboardConfig {
+  tier: DashboardTier;
+  // Dashboard Section Visibility (What to show and not show)
+  show_kpi_cards?: boolean;
+  show_workload_chart?: boolean;
+  show_deliverable_assignment?: boolean;
+  show_review_approvals?: boolean;
+  show_workpapers_hub?: boolean;
+  show_filings_calendar?: boolean;
+  show_reconciliation_hub?: boolean;
+  show_training_checklist?: boolean;
+  show_team_overview?: boolean;
+  show_quick_actions?: boolean;
+  show_activity_stream?: boolean;
+
+  // Granular Operational Visibility & Permissions
+  can_view_client_contact_details?: boolean;
+  can_view_client_fees_billing?: boolean;
+  can_assign_deliverables?: boolean;
+  can_approve_deliverables?: boolean;
+  can_export_reports?: boolean;
+  can_access_vault?: boolean;
+  can_view_vault?: boolean;
+  can_edit_vault?: boolean;
+  can_edit_clients?: boolean;
+  can_edit_tasks?: boolean;
+  can_edit_services?: boolean;
+  can_edit_invoices?: boolean;
+  can_edit_documents?: boolean;
+  can_manage_workpapers?: boolean;
+  can_vouch_reconciliations?: boolean;
+  scope_all_team_work?: boolean; // false = strictly assigned only
+}
+
+export interface WorkpaperItem {
+  id: string;
+  reference_no: string;
+  title: string;
+  client_id?: string;
+  client_name?: string;
+  service_category?: string;
+  task_id?: string;
+  task_code?: string;
+  prepared_by_id: string;
+  prepared_by_name: string;
+  reviewed_by_id?: string;
+  reviewed_by_name?: string;
+  status: 'Drafting' | 'In Progress' | 'Ready for Review' | 'Verified & Signed-off';
+  filing_date?: string;
+  filing_form?: string;
+  file_name?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReconciliationItem {
+  id: string;
+  reference_no: string;
+  client_id?: string;
+  client_name?: string;
+  reconciliation_type: 'Bank & Cash' | 'Ledger vs Statement' | 'GST 2B vs Books' | 'TDS 26AS vs Books';
+  task_id?: string;
+  task_code?: string;
+  assigned_to_id: string;
+  assigned_to_name: string;
+  supervisor_id?: string;
+  supervisor_name?: string;
+  total_records?: number;
+  matched_count?: number;
+  discrepancy_count?: number;
+  status: 'In Progress' | 'Vouching Done' | 'Under Review' | 'Reconciled';
+  period?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Employee {
   id: string;
   employee_code: string;
@@ -59,6 +143,8 @@ export interface Employee {
   is_active: boolean;
   role_code?: RoleCode;
   client_id?: string;
+  dashboard_tier?: DashboardTier;
+  dashboard_config?: EmployeeDashboardConfig;
   assigned_projects_count?: number;
   assigned_tasks_count?: number;
   completed_tasks_count?: number;
@@ -318,10 +404,15 @@ export interface TaskCategory {
 export interface Task {
   id: string;
   task_code: string;
-  project_id: string;
+  project_id?: string;
   project_name?: string;
+  workflow_id?: string;
+  workflow_name?: string;
   client_id?: string;
   client_name?: string;
+  service_id?: string;
+  service_name?: string;
+  service_engagement_id?: string;
   parent_task_id?: string;
   category_id?: string;
   category_name?: string;
@@ -695,6 +786,8 @@ export interface InvoiceRequest {
   request_type: InvoiceRequestType;
   bulk_batch_id?: string;
   recurring_invoice_id?: string;
+  workflow_id?: string;
+  workflow_name?: string;
   client_id: string;
   client_name: string;
   client_legal_name?: string;
@@ -732,6 +825,11 @@ export interface RecurringInvoice {
   schedule_code: string;
   client_id: string;
   client_name: string;
+  workflow_id: string;
+  workflow_name: string;
+  task_id?: string;
+  task_title?: string;
+  task_code?: string;
   service_id?: string;
   service_name?: string;
   title: string;
@@ -794,6 +892,9 @@ export interface TaskBillingPayload {
   client_id: string;
   client_name?: string;
   category_name?: string;
+  recurring_schedule_id?: string;
+  recurring_schedule_code?: string;
+  recurring_frequency?: string;
   is_billable: boolean;
   fee_items: TaskBillingFeeItem[];
   advance_adjustment: number;

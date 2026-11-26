@@ -53,6 +53,7 @@ import {
   isClientAssignedToEmployee,
   isDocumentVisibleToEmployee,
   isAdminUser,
+  canEmployeeEditDocuments,
 } from "@/lib/access";
 import { formatBytes, formatDate } from "@/lib/utils";
 import { DocumentCategory, DocumentFolder, FileObject, UniversalRecycleBinItem } from "@/types";
@@ -173,6 +174,7 @@ function DocumentsContent() {
 
   const currentUser = pmsStore.getCurrentUser();
   const isEmployee = isEmployeeRestricted(currentUser);
+  const canEditDocuments = !isEmployee || canEmployeeEditDocuments(currentUser);
   const canAdminRecycleBin = isAdminUser(currentUser) || !isEmployee;
   const empId = currentUser?.id || "";
 
@@ -192,7 +194,7 @@ function DocumentsContent() {
   >("ALL");
 
   // Modals
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(autoUpload && !isEmployee);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(autoUpload && canEditDocuments);
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
 
   // Soft Delete confirmation modal (Move to Recycle Bin)
@@ -269,7 +271,7 @@ function DocumentsContent() {
   const [folderDesc, setFolderDesc] = useState("");
 
   const categories: DocumentCategory[] = isEmployee
-    ? ["Client", "PAN", "GST", "CIN", "Employee", "Project", "Task", "Workflow", "Other"]
+    ? ["Client", "PAN", "GST", "CIN", "Employee", "Task", "Workflow", "Other"]
     : [
         "Client",
         "PAN",
@@ -277,7 +279,6 @@ function DocumentsContent() {
         "CIN",
         "Employee",
         "Bank",
-        "Project",
         "Task",
         "Invoice",
         "Payment Receipt",
@@ -552,7 +553,7 @@ function DocumentsContent() {
             </div>
 
             <div className="flex items-center gap-2">
-              {!isEmployee && (
+              {canEditDocuments && (
                 <>
                   <Button
                     type="button"
@@ -632,7 +633,7 @@ function DocumentsContent() {
                         </div>
                       </div>
 
-                      {!isEmployee && (
+                      {canEditDocuments && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -806,7 +807,7 @@ function DocumentsContent() {
                           <span>Signed URL</span>
                         </Button>
 
-                        {!isEmployee && (
+                        {canEditDocuments && (
                           <Button
                             type="button"
                             variant="ghost"

@@ -23,9 +23,10 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { pmsStore } from "@/lib/data/store";
 import { formatDate } from "@/lib/utils";
-import { isSuperAdmin } from "@/lib/access";
+import { isSuperAdmin, isAdminUser } from "@/lib/access";
 import { toast } from "sonner";
 import { RoleCode } from "@/types";
+import { EmployeeTierConfigCard } from "@/components/dashboard/employee-tier-config-card";
 
 export default function EmployeeProfilePage() {
   const params = useParams();
@@ -139,6 +140,12 @@ export default function EmployeeProfilePage() {
         </Card>
       </div>
 
+      {/* Admin Three-Tier Dashboard & Granular Permissions Control Center */}
+      <EmployeeTierConfigCard
+        employee={employee}
+        canManage={canManageRole || isSuperAdmin(currentUser) || isAdminUser(currentUser)}
+      />
+
       {/* Grid: Personal Info & Bank Info */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="shadow-xs">
@@ -156,11 +163,7 @@ export default function EmployeeProfilePage() {
             </div>
             <div>
               <span className="text-slate-500 font-semibold block uppercase">Reporting Supervisor</span>
-              <span className="text-slate-900 text-sm">{employee.supervisor_name || "Managing Partner"}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 font-semibold block uppercase">Assigned Team</span>
-              <span className="text-slate-900 text-sm">{employee.team_name || "Unassigned"}</span>
+              <span className="text-slate-900 text-sm">{employee.supervisor_name || "Head of Practice / Admin"}</span>
             </div>
             <div>
               <span className="text-slate-500 font-semibold block uppercase">Date of Joining</span>

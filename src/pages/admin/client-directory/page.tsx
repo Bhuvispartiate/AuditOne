@@ -44,7 +44,6 @@ export default function AdminClientDirectoryPage() {
   }, []);
 
   const clients = pmsStore.getClients();
-  const projects = pmsStore.getProjects();
   const tasks = pmsStore.getTasks();
   const invoices = pmsStore.getInvoices();
 
@@ -99,12 +98,12 @@ export default function AdminClientDirectoryPage() {
       "Company (Legal Name)",
       "Primary Email",
       "Primary Phone",
-      "Associated Projects",
+      "Active Deliverables",
       "Portal Access Enabled",
       "Status",
     ];
     const rows = filteredClients.map((c) => {
-      const clientProjects = projects.filter((p) => p.client_id === c.id);
+      const clientTasks = tasks.filter((t) => t.client_id === c.id);
       const isPortalEnabled = pmsStore.isClientPortalAccessEnabled(c.id);
       const contact = c.contacts?.[0] || c.contact;
       return [
@@ -114,7 +113,7 @@ export default function AdminClientDirectoryPage() {
         `"${c.legal_name.replace(/"/g, '""')}"`,
         contact?.email || "",
         contact?.mobile_number || "",
-        clientProjects.length,
+        clientTasks.length,
         isPortalEnabled ? "YES" : "NO",
         c.status,
       ];
@@ -289,7 +288,7 @@ export default function AdminClientDirectoryPage() {
                 <th className="py-3 px-4">Client Name</th>
                 <th className="py-3 px-4">Company Name</th>
                 <th className="py-3 px-4">Primary Contact & Email</th>
-                <th className="py-3 px-4 text-center">Associated Projects</th>
+                <th className="py-3 px-4 text-center">Active Deliverables</th>
                 <th className="py-3 px-4 text-center">Portal Access</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -303,7 +302,7 @@ export default function AdminClientDirectoryPage() {
                 </tr>
               ) : (
                 filteredClients.map((client) => {
-                  const clientProjects = projects.filter((p) => p.client_id === client.id);
+                  const clientTasks = tasks.filter((t) => t.client_id === client.id && t.status !== "Completed");
                   const isPortalEnabled = pmsStore.isClientPortalAccessEnabled(client.id);
                   const contact = client.contacts?.[0] || client.contact;
 
@@ -371,12 +370,12 @@ export default function AdminClientDirectoryPage() {
                         <Badge
                           variant="outline"
                           className={`font-mono font-bold text-xs ${
-                            clientProjects.length > 0
+                            clientTasks.length > 0
                               ? "bg-slate-50 text-slate-800 border-slate-300"
                               : "bg-slate-50 text-slate-400 border-dashed"
                           }`}
                         >
-                          {clientProjects.length} Projects
+                          {clientTasks.length} Tasks
                         </Badge>
                       </td>
 

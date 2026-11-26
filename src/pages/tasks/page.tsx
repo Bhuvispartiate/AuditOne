@@ -63,6 +63,7 @@ import {
   isEmployeeRestricted,
   isTaskAssignedToEmployee,
   isClientAssignedToEmployee,
+  canEmployeeEditTasks,
 } from "@/lib/access";
 import { getStyleForColor } from "@/lib/task-status-styles";
 import { formatDate } from "@/lib/utils";
@@ -178,6 +179,7 @@ function TasksContent() {
 
   const currentUser = pmsStore.getCurrentUser();
   const isEmployee = isEmployeeRestricted(currentUser);
+  const canEditTasks = !isEmployee || canEmployeeEditTasks(currentUser);
   const empId = currentUser?.id || "";
 
   const [tick, setTick] = useState(0);
@@ -583,24 +585,12 @@ function TasksContent() {
     }
 
     const chosenClient = clients.find((c) => c.id === modalClientId);
-    let chosenProjectId = projectId;
 
-    if (chosenClient) {
-      let clientProj = projects.find((p) => p.client_id === chosenClient.id);
-      if (!clientProj) {
-        clientProj = (await pmsStore.ensureClientProject(chosenClient.id)) || undefined;
-      }
-      if (clientProj) {
-        chosenProjectId = clientProj.id;
-      }
-    }
-
-    if (!chosenProjectId) {
-      toast.error("Please select an allotted client or parent project.");
+    if (!chosenClient && !modalClientId) {
+      toast.error("Please select an allotted client for this deliverable task.");
       return;
     }
 
-    const proj = projects.find((p) => p.id === chosenProjectId);
     const selectedEmps = employees.filter((e) => assignedEmployeeIds.includes(e.id));
     const primaryEmp = selectedEmps[0] || employees.find((e) => e.id === assignedEmployeeId);
     const assignedNames = selectedEmps.length > 0
@@ -616,8 +606,6 @@ function TasksContent() {
     try {
       const created = await pmsStore.addTask({
         title: taskTitle.trim(),
-        project_id: chosenProjectId,
-        project_name: proj?.project_name,
         client_id: chosenClient?.id,
         client_name: chosenClient?.client_name,
         category_id: selectedCategory?.id,
@@ -1587,7 +1575,7 @@ function TasksContent() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {!isEmployee && (
+              {canEditTasks && (
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
@@ -2388,7 +2376,7 @@ function TasksContent() {
               </div>
             </div>
 
-            {!isEmployee && (
+            {canEditTasks && (
               <Button
                 type="button"
                 onClick={() => handleOpenCreateTaskForEmployee()}
@@ -2823,7 +2811,7 @@ function TasksContent() {
               </div>
             </div>
 
-            {!isEmployee && (
+            {canEditTasks && (
               <Button
                 type="button"
                 onClick={() => handleOpenCreateTaskForStatus()}
@@ -3319,14 +3307,7 @@ function TasksContent() {
                     </label>
                     <select
                       value={modalClientId}
-                      onChange={(e) => {
-                        const newCId = e.target.value;
-                        setModalClientId(newCId);
-                        const matchedProj = projects.find((p) => p.client_id === newCId);
-                        if (matchedProj) {
-                          setProjectId(matchedProj.id);
-                        }
-                      }}
+                      onChange={(e) => setModalClientId(e.target.value)}
                       className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold focus:border-neutral-900 shadow-xs"
                       required
                     >
@@ -3334,21 +3315,6 @@ function TasksContent() {
                       {clients.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.client_name} ({c.client_code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Parent Project</label>
-                    <select
-                      value={projectId}
-                      onChange={(e) => setProjectId(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold focus:border-neutral-900 shadow-xs"
-                    >
-                      {projects.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.project_name} ({p.project_code})
                         </option>
                       ))}
                     </select>
