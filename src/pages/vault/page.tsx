@@ -270,6 +270,7 @@ export default function VaultPage() {
   const [catCode, setCatCode] = useState("");
   const [catDesc, setCatDesc] = useState("");
   const [catColor, setCatColor] = useState("violet");
+  const [catExtraFields, setCatExtraFields] = useState<Array<{ label: string; default_value: string }>>([]);
 
   // Add Client to Category Modal State
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
@@ -303,6 +304,7 @@ export default function VaultPage() {
   const [formCustomClientName, setFormCustomClientName] = useState("");
   const [formAssignedEmpIds, setFormAssignedEmpIds] = useState<string[]>([]);
   const [formNotes, setFormNotes] = useState("");
+  const [formCustomFields, setFormCustomFields] = useState<Array<{ label: string; value: string }>>([]);
   const [formShowPassword, setFormShowPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -468,6 +470,7 @@ export default function VaultPage() {
     setCatCode("");
     setCatDesc("");
     setCatColor("violet");
+    setCatExtraFields([]);
     setIsCategoryModalOpen(true);
   };
 
@@ -479,6 +482,7 @@ export default function VaultPage() {
     setCatCode(cat.code);
     setCatDesc(cat.description || "");
     setCatColor(cat.color || "violet");
+    setCatExtraFields(cat.custom_fields ? cat.custom_fields.map(f => ({ label: f.label, default_value: f.default_value || "" })) : []);
     setIsCategoryModalOpen(true);
   };
 
@@ -490,6 +494,11 @@ export default function VaultPage() {
       return;
     }
 
+    const cleanExtraFields = catExtraFields.filter(f => f.label.trim()).map(f => ({
+      label: f.label.trim(),
+      default_value: f.default_value.trim() || undefined,
+    }));
+
     try {
       if (editingCategory) {
         await pmsStore.updateVaultCategory(editingCategory.id, {
@@ -497,6 +506,7 @@ export default function VaultPage() {
           code: catCode.trim() || catName.slice(0, 4).toUpperCase(),
           description: catDesc.trim(),
           color: catColor,
+          custom_fields: cleanExtraFields,
         });
         toast.success(`Updated category "${catName}".`);
       } else {
@@ -506,6 +516,7 @@ export default function VaultPage() {
           description: catDesc.trim(),
           color: catColor,
           icon: "KeyRound",
+          custom_fields: cleanExtraFields,
         });
         toast.success(`Created category "${catName}".`);
       }
@@ -750,6 +761,7 @@ export default function VaultPage() {
           assigned_employee_ids: formAssignedEmpIds,
           assigned_employee_names: assignedNames || undefined,
           notes: formNotes.trim() || undefined,
+          custom_fields: formCustomFields.filter((f) => f.label.trim()),
           rotation_reminder_days: 90,
         });
         toast.success(`Updated "${formPortalName}" with AES-256-GCM encryption.`);
@@ -768,6 +780,7 @@ export default function VaultPage() {
           assigned_employee_ids: formAssignedEmpIds,
           assigned_employee_names: assignedNames || undefined,
           notes: formNotes.trim() || undefined,
+          custom_fields: formCustomFields.filter((f) => f.label.trim()),
           last_password_changed_at: new Date().toISOString(),
           rotation_reminder_days: 90,
         });
@@ -872,6 +885,52 @@ export default function VaultPage() {
       toast.success(`Username copied to clipboard!`);
     } catch {
       toast.error("Failed to copy username.");
+    }
+  };
+
+  // Copy Overall Details (Title, Website Link, Username, Password, Custom Fields)
+  const handleCopyOverallDetails = async (cred: VaultCredential) => {
+    if (!canAccessCredential(cred)) {
+      toast.error("Permission denied: You do not have access to copy this credential.");
+      return;
+    }
+    try {
+      let plaintext = "";
+      if (decryptedCache[cred.id]?.plaintext) {
+        plaintext = decryptedCache[cred.id].plaintext;
+      } else {
+        plaintext = await decryptVaultPassword(cred.password_encrypted);
+      }
+
+      const lines = [
+        `Title: ${cred.portal_name || "—"}`,
+        `Website Link: ${cred.login_url || (cred as any).portal_url || "—"}`,
+        `User Name: ${cred.username || "—"}`,
+        `Password: ${plaintext || "—"}`,
+      ];
+
+      if (cred.custom_fields && cred.custom_fields.length > 0) {
+        cred.custom_fields.forEach((cf) => {
+          if (cf.label) lines.push(`${cf.label}: ${cf.value || "—"}`);
+        });
+      }
+
+      await navigator.clipboard.writeText(lines.join("\n"));
+      if (currentUser?.id) {
+        pmsStore.logVaultActivity({
+          credential_id: cred.id,
+          portal_name: cred.portal_name,
+          action: "COPY_PASSWORD",
+          performed_by_id: currentUser.id,
+          performed_by_name: currentUser.full_name,
+          details: `Copied overall details (Title, Website Link, Username, Password) for "${cred.portal_name}"`,
+          client_name: cred.client_name,
+        });
+      }
+
+      toast.success("Copied overall details (Title, Website Link, Username, Password) to clipboard!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to copy credential details.");
     }
   };
 
@@ -1030,9 +1089,8 @@ export default function VaultPage() {
               onClick={() => {
                 setViewMode("drilldown");
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "drilldown" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${viewMode === "drilldown" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
               <span>Category View</span>
@@ -1041,9 +1099,8 @@ export default function VaultPage() {
               onClick={() => {
                 setViewMode("table");
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "table" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${viewMode === "table" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               <TableIcon className="h-3.5 w-3.5" />
               <span>All Credentials</span>
@@ -1309,9 +1366,8 @@ export default function VaultPage() {
                     <button
                       type="button"
                       onClick={() => setCategoriesViewMode("list")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoriesViewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
+                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${categoriesViewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                        }`}
                       title="List View"
                     >
                       <List className="h-4 w-4" />
@@ -1319,9 +1375,8 @@ export default function VaultPage() {
                     <button
                       type="button"
                       onClick={() => setCategoriesViewMode("grid")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoriesViewMode === "grid" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
+                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${categoriesViewMode === "grid" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                        }`}
                       title="Grid View"
                     >
                       <LayoutGrid className="h-4 w-4" />
@@ -1461,85 +1516,118 @@ export default function VaultPage() {
                 /* Category Grid View */
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {filteredCategories.map((cat) => {
-                      const theme = getCategoryColorTheme(cat.color);
-                      const IconComponent = getCategoryIcon(cat.icon || cat.name);
+                    const theme = getCategoryColorTheme(cat.color);
+                    const IconComponent = getCategoryIcon(cat.icon || cat.name);
 
-                      // Count credentials & clients in this category
-                      const credsInCat = credentials.filter((c) => isCredInCategory(c, cat));
-                      const clientCount = new Set(credsInCat.map((c) => c.client_name || c.client_id).filter(Boolean)).size;
+                    // Count credentials & clients in this category
+                    const credsInCat = credentials.filter((c) => isCredInCategory(c, cat));
+                    const clientCount = new Set(credsInCat.map((c) => c.client_name || c.client_id).filter(Boolean)).size;
 
-                      return (
-                        <div
-                          key={cat.id}
-                          onClick={() => {
-                            setSelectedCategoryId(cat.id);
-                            setSelectedClientKey(null);
-                          }}
-                          className={`rounded-2xl border-[1.5px] border-slate-200 bg-white p-5 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between group ${theme.border}`}
-                        >
-                          <div>
-                            {/* Top Row: Icon, Code Badge, Actions */}
-                            <div className="flex items-start justify-between gap-2 mb-3">
-                              <div className="flex items-center gap-2.5">
-                                <div className={`h-10 w-10 rounded-2xl flex items-center justify-center font-bold ${theme.iconBg}`}>
-                                  <IconComponent className="h-5 w-5" />
-                                </div>
-                                <div>
-                                  <Badge variant="outline" className={`text-[10px] font-mono font-bold ${theme.badge}`}>
-                                    {cat.code}
-                                  </Badge>
-                                </div>
+                    return (
+                      <div
+                        key={cat.id}
+                        onClick={() => {
+                          setSelectedCategoryId(cat.id);
+                          setSelectedClientKey(null);
+                        }}
+                        className={`rounded-2xl border-[1.5px] border-slate-200 bg-white p-5 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between group ${theme.border}`}
+                      >
+                        <div>
+                          {/* Top Row: Icon, Code Badge, Actions */}
+                          <div className="flex items-start justify-between gap-2 mb-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className={`h-10 w-10 rounded-2xl flex items-center justify-center font-bold ${theme.iconBg}`}>
+                                <IconComponent className="h-5 w-5" />
                               </div>
-
-                              {/* Category Edit / Delete Actions (Admins can edit/delete ANY category) */}
-                              {isAdmin && (
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <button
-                                    onClick={(e) => handleOpenEditCategoryModal(cat, e)}
-                                    className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                    title="Edit category"
-                                  >
-                                    <Pencil className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    onClick={(e) => handleDeleteCategory(cat, e)}
-                                    className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                                    title="Delete category"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              )}
+                              <div>
+                                <Badge variant="outline" className={`text-[10px] font-mono font-bold ${theme.badge}`}>
+                                  {cat.code}
+                                </Badge>
+                              </div>
                             </div>
 
-                            {/* Category Title & Description */}
-                            <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                              {cat.name}
-                            </h3>
-                            <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                              {cat.description || "Secure portals and client logins"}
-                            </p>
+                            {/* Category Edit / Delete Actions (Admins can edit/delete ANY category) */}
+                            {isAdmin && (
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button
+                                  onClick={(e) => handleOpenEditCategoryModal(cat, e)}
+                                  className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                                  title="Edit category"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </button>
+                                <button
+                                  onClick={(e) => handleDeleteCategory(cat, e)}
+                                  className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                  title="Delete category"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            )}
                           </div>
 
-                          {/* Bottom Stats Footer */}
-                          <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-3">
-                              <span className="font-semibold text-slate-700">
-                                {clientCount} {clientCount === 1 ? "Client" : "Clients"}
-                              </span>
-                              <span className="text-slate-300">•</span>
-                              <span className="text-slate-500 font-medium">
-                                {credsInCat.length} {credsInCat.length === 1 ? "Login" : "Logins"}
-                              </span>
-                            </div>
+                          {/* Category Title & Description */}
+                          <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                            {cat.name}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                            {cat.description || "Secure portals and client logins"}
+                          </p>
+                        </div>
 
-                            <div className="flex items-center text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all">
-                              <ChevronRight className="h-4 w-4" />
-                            </div>
+                        {/* Bottom Stats Footer */}
+                        <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-3">
+                            <span className="font-semibold text-slate-700">
+                              {clientCount} {clientCount === 1 ? "Client" : "Clients"}
+                            </span>
+                            <span className="text-slate-300">•</span>
+                            <span className="text-slate-500 font-medium">
+                              {credsInCat.length} {credsInCat.length === 1 ? "Login" : "Logins"}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all">
+                            <ChevronRight className="h-4 w-4" />
                           </div>
                         </div>
-                      );
-                    })}
+
+                        {/* Extra Custom Category Fields */}
+                        {cat.custom_fields && cat.custom_fields.length > 0 && (
+                          <div className="space-y-2 pt-1 border-t border-slate-100">
+                            {cat.custom_fields.map((cf: { label: string; default_value?: string }, cIdx: number) => (
+                              <div
+                                key={cIdx}
+                                className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs"
+                              >
+                                <div className="min-w-0 flex-1 mr-2">
+                                  <span className="text-[10px] text-slate-400 block font-semibold">{cf.label}</span>
+                                  <span className="font-mono font-bold text-slate-900 truncate block mt-0.5">
+                                    {cf.default_value || "—"}
+                                  </span>
+                                </div>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigator.clipboard.writeText(cf.default_value || "");
+                                    toast.success(`Copied ${cf.label} to clipboard!`);
+                                  }}
+                                  className="h-7 px-2 text-xs rounded-lg gap-1 border-slate-300"
+                                  title={`Copy ${cf.label}`}
+                                >
+                                  <Copy className="h-3 w-3" />
+                                  <span>Copy</span>
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1633,9 +1721,8 @@ export default function VaultPage() {
                     <button
                       type="button"
                       onClick={() => setCategoryViewMode("list")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoryViewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
+                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${categoryViewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                        }`}
                       title="List View"
                     >
                       <List className="h-4 w-4" />
@@ -1643,9 +1730,8 @@ export default function VaultPage() {
                     <button
                       type="button"
                       onClick={() => setCategoryViewMode("grid")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoryViewMode === "grid" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
+                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${categoryViewMode === "grid" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                        }`}
                       title="Grid View"
                     >
                       <LayoutGrid className="h-4 w-4" />
@@ -1759,20 +1845,6 @@ export default function VaultPage() {
                                 <Button
                                   type="button"
                                   size="sm"
-                                  variant="outline"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenCreateModal(cl.client_id, cl.client_name);
-                                  }}
-                                  className="h-7 text-xs rounded-xl gap-1 text-slate-600 hover:text-slate-900"
-                                  title="Add Login"
-                                >
-                                  <Plus className="h-3 w-3" />
-                                  <span>Add Login</span>
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setSelectedClientKey(cl.key);
@@ -1865,16 +1937,6 @@ export default function VaultPage() {
                               <ShieldCheck className="h-3.5 w-3.5" />
                             </button>
                           )}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenCreateModal(cl.client_id, cl.client_name);
-                            }}
-                            className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md"
-                            title="Add Login for this client"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
                           <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all" />
                         </div>
                       </div>
@@ -2025,6 +2087,17 @@ export default function VaultPage() {
                           </div>
 
                           <div className="flex items-center gap-1 shrink-0">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleCopyOverallDetails(cred)}
+                              className="h-7 px-2 text-[11px] font-bold rounded-lg gap-1 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 shadow-2xs"
+                              title="Copy Title, Website Link, Username & Password in one click"
+                            >
+                              <Copy className="h-3 w-3 text-indigo-600" />
+                              <span>Overall Copy</span>
+                            </Button>
                             {cred.password_history && cred.password_history.length > 0 && (
                               <button
                                 onClick={() => {
@@ -2107,6 +2180,38 @@ export default function VaultPage() {
                               </Button>
                             </div>
                           </div>
+
+                          {/* Extra Custom Category Fields */}
+                          {cred.custom_fields && cred.custom_fields.length > 0 && (
+                            <div className="space-y-2 pt-1 border-t border-slate-100">
+                              {cred.custom_fields.map((cf: { label: string; value: string }, cIdx: number) => (
+                                <div
+                                  key={cIdx}
+                                  className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs"
+                                >
+                                  <div className="min-w-0 flex-1 mr-2">
+                                    <span className="text-[10px] text-slate-400 block font-semibold">{cf.label}</span>
+                                    <span className="font-mono font-bold text-slate-900 truncate block mt-0.5">
+                                      {cf.value || "—"}
+                                    </span>
+                                  </div>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(cf.value || "");
+                                      toast.success(`Copied ${cf.label} to clipboard!`);
+                                    }}
+                                    className="h-7 px-2 text-xs rounded-lg gap-1 border-slate-300"
+                                    title={`Copy ${cf.label}`}
+                                  >
+                                    <Copy className="h-3 w-3" />
+                                    <span>Copy</span>
+                                  </Button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
 
                           {/* Extra info (email, mobile, rotation) */}
                           <div className="space-y-1 text-[11px] text-slate-500 pt-1">
@@ -2201,14 +2306,73 @@ export default function VaultPage() {
                     key={col}
                     type="button"
                     onClick={() => setCatColor(col)}
-                    className={`h-7 px-3 rounded-lg text-xs font-bold capitalize transition-all border ${
-                      catColor === col ? "border-slate-900 shadow-xs ring-1 ring-slate-900" : "border-slate-200"
-                    }`}
+                    className={`h-7 px-3 rounded-lg text-xs font-bold capitalize transition-all border ${catColor === col ? "border-slate-900 shadow-xs ring-1 ring-slate-900" : "border-slate-200"
+                      }`}
                   >
                     {col}
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Custom Extra Fields for Category */}
+            <div className="space-y-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-slate-700">
+                  Custom Category Fields (Extra Fields &amp; Values)
+                </label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCatExtraFields((prev) => [...prev, { label: "", default_value: "" }])}
+                  className="h-6 text-[10px] font-bold rounded-lg border-slate-300"
+                >
+                  <Plus className="h-3 w-3 mr-1" /> Add Field
+                </Button>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Define extra fields (e.g. PIN, Customer ID, Security Key) that will be displayed alongside Username &amp; Password.
+              </p>
+              {catExtraFields.map((field, fIdx) => (
+                <div key={fIdx} className="grid grid-cols-12 gap-2 items-center">
+                  <div className="col-span-5">
+                    <Input
+                      placeholder="Field Name (e.g. PIN)"
+                      value={field.label}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCatExtraFields((prev) =>
+                          prev.map((f, i) => (i === fIdx ? { ...f, label: val } : f))
+                        );
+                      }}
+                      className="text-xs h-8"
+                    />
+                  </div>
+                  <div className="col-span-6">
+                    <Input
+                      placeholder="Default Value (Optional)"
+                      value={field.default_value}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCatExtraFields((prev) =>
+                          prev.map((f, i) => (i === fIdx ? { ...f, default_value: val } : f))
+                        );
+                      }}
+                      className="text-xs h-8"
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <button
+                      type="button"
+                      onClick={() => setCatExtraFields((prev) => prev.filter((_, i) => i !== fIdx))}
+                      className="text-rose-500 hover:text-rose-700 p-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
 
             <DialogFooter className="pt-2">
@@ -2311,6 +2475,66 @@ export default function VaultPage() {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Custom Extra Fields for Category */}
+            <div className="space-y-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-slate-700">
+                  Custom Category Fields (Extra Fields &amp; Values)
+                </label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCatExtraFields((prev) => [...prev, { label: "", default_value: "" }])}
+                  className="h-6 text-[10px] font-bold rounded-lg border-slate-300"
+                >
+                  <Plus className="h-3 w-3 mr-1" /> Add Field
+                </Button>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Define extra fields (e.g. PIN, Customer ID, Security Key) that will be displayed alongside Username &amp; Password.
+              </p>
+              {catExtraFields.map((field, fIdx) => (
+                <div key={fIdx} className="grid grid-cols-12 gap-2 items-center">
+                  <div className="col-span-5">
+                    <Input
+                      placeholder="Field Name (e.g. PIN)"
+                      value={field.label}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCatExtraFields((prev) =>
+                          prev.map((f, i) => (i === fIdx ? { ...f, label: val } : f))
+                        );
+                      }}
+                      className="text-xs h-8"
+                    />
+                  </div>
+                  <div className="col-span-6">
+                    <Input
+                      placeholder="Default Value (Optional)"
+                      value={field.default_value}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCatExtraFields((prev) =>
+                          prev.map((f, i) => (i === fIdx ? { ...f, default_value: val } : f))
+                        );
+                      }}
+                      className="text-xs h-8"
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <button
+                      type="button"
+                      onClick={() => setCatExtraFields((prev) => prev.filter((_, i) => i !== fIdx))}
+                      className="text-rose-500 hover:text-rose-700 p-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
 
             <DialogFooter className="pt-2">
@@ -2484,6 +2708,67 @@ export default function VaultPage() {
               </div>
             </div>
 
+            {/* Custom Category Fields */}
+            <div className="space-y-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex items-center justify-between">
+                <label className="font-semibold text-slate-800 text-xs">
+                  Category Specific Fields (Extra Fields &amp; Values)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setFormCustomFields((prev) => [...prev, { label: "", value: "" }])}
+                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800"
+                >
+                  + Add Extra Field
+                </button>
+              </div>
+              {formCustomFields.length === 0 ? (
+                <p className="text-[11px] text-slate-400 italic">No extra custom fields for this category yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {formCustomFields.map((cf, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                      <div className="col-span-5">
+                        <Input
+                          placeholder="Field Name (e.g. PIN)"
+                          value={cf.label}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormCustomFields((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, label: val } : item))
+                            );
+                          }}
+                          className="text-xs h-8 bg-white"
+                        />
+                      </div>
+                      <div className="col-span-6">
+                        <Input
+                          placeholder="Field Value"
+                          value={cf.value}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormCustomFields((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, value: val } : item))
+                            );
+                          }}
+                          className="text-xs h-8 bg-white"
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        <button
+                          type="button"
+                          onClick={() => setFormCustomFields((prev) => prev.filter((_, i) => i !== idx))}
+                          className="text-rose-500 hover:text-rose-700 p-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Access Permissions: Authorized Employees (Admin only) */}
             {isAdmin && (
               <div className="space-y-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -2636,13 +2921,12 @@ export default function VaultPage() {
                       <div className="flex items-center gap-2">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] ${
-                            log.action === "VIEW"
-                              ? "bg-amber-50 text-amber-800 border-amber-300"
-                              : log.action === "DELETE"
+                          className={`text-[10px] ${log.action === "VIEW"
+                            ? "bg-amber-50 text-amber-800 border-amber-300"
+                            : log.action === "DELETE"
                               ? "bg-rose-50 text-rose-800 border-rose-300"
                               : "bg-blue-50 text-blue-800 border-blue-300"
-                          }`}
+                            }`}
                         >
                           {log.action}
                         </Badge>

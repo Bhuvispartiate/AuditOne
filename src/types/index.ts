@@ -1167,6 +1167,8 @@ export interface AttendanceRecord {
   status: AttendanceStatus;
   matched: boolean;
   location_name?: string;
+  face_verified?: boolean;
+  blinks_count?: number;
   created_at: string;
 }
 
@@ -1218,6 +1220,7 @@ export interface VaultCategoryItem {
   description?: string;
   color?: string;
   icon?: string;
+  custom_fields?: Array<{ label: string; default_value?: string }>;
   created_at: string;
   updated_at?: string;
   is_system?: boolean;
@@ -1246,6 +1249,7 @@ export interface VaultCredential {
   assigned_employee_ids?: string[];
   assigned_employee_names?: string;
   notes?: string;
+  custom_fields?: Array<{ label: string; value: string }>;
   password_history?: VaultPasswordHistoryEntry[];
   last_password_changed_at: string;
   rotation_reminder_days: number;

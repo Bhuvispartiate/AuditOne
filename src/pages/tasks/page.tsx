@@ -1593,16 +1593,6 @@ function TasksContent() {
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add Sub-group</span>
                   </Button>
-
-                  <Button
-                    type="button"
-                    onClick={() => handleOpenCreateTaskForSubGroup()}
-                    size="sm"
-                    className="h-9 bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-xl shadow-xs text-xs font-bold"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Create Task</span>
-                  </Button>
                 </div>
               )}
             </div>
@@ -1865,6 +1855,19 @@ function TasksContent() {
                                       <Badge variant="secondary" className="rounded-full text-[10px] font-bold">
                                         {subTasks.length} {subTasks.length === 1 ? "Task" : "Tasks"}
                                       </Badge>
+                                      {!isEmployee && (
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => handleOpenCreateTaskForSubGroup(sub.id)}
+                                          className="h-6 px-2 text-[10px] font-bold rounded-lg gap-1 border-slate-300 bg-white hover:bg-slate-100 text-slate-800"
+                                          title={`Add Task to ${sub.name}`}
+                                        >
+                                          <Plus className="h-3 w-3" />
+                                          <span>Add Task</span>
+                                        </Button>
+                                      )}
                                       {!isEmployee && subTasks.length > 0 && (
                                         <Button
                                           type="button"

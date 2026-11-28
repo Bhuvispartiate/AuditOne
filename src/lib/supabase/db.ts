@@ -1207,67 +1207,113 @@ export async function fetchInvoicesFromDb(): Promise<Invoice[]> {
 export async function insertInvoiceToDb(invoice: Invoice): Promise<Invoice> {
   const supabase = createClient();
   const id = ensureUuid(invoice.id);
+  const fy = invoice.financial_year || "2026-27";
 
-  const { error } = await supabase.from("invoices").insert({
-    id,
-    invoice_number: invoice.invoice_number,
-    financial_year: invoice.financial_year || "2026-27",
-    client_id: ensureUuid(invoice.client_id),
-    service_engagement_id: isUuid(invoice.service_engagement_id) ? invoice.service_engagement_id : null,
-    invoice_date: invoice.invoice_date || new Date().toISOString().slice(0, 10),
-    due_date: invoice.due_date,
-    place_of_supply: invoice.place_of_supply || "Tamil Nadu",
-    is_interstate: Boolean(invoice.is_interstate),
-    reverse_charge: Boolean(invoice.reverse_charge),
-    client_legal_name: invoice.client_legal_name || invoice.client_name,
-    client_address: invoice.client_address || "",
-    client_pan: invoice.client_pan || null,
-    client_gstin: invoice.client_gstin || null,
-    client_state: invoice.client_state || null,
-    client_contact: invoice.client_contact || null,
-    subtotal: invoice.subtotal || 0,
-    discount_amount: invoice.discount_amount || 0,
-    taxable_amount: invoice.taxable_amount || 0,
-    cgst_amount: invoice.cgst_amount || 0,
-    sgst_amount: invoice.sgst_amount || 0,
-    igst_amount: invoice.igst_amount || 0,
-    total_gst: invoice.total_gst || 0,
-    grand_total: invoice.grand_total || 0,
-    paid_amount: invoice.paid_amount || 0,
-    outstanding_balance: invoice.outstanding_balance || invoice.grand_total || 0,
-    status: invoice.status || "Draft",
-    notes: invoice.notes || null,
-    terms_conditions: invoice.terms_conditions || null,
-    created_at: invoice.created_at || new Date().toISOString(),
-  });
+  let currentInvoiceNumber = (invoice.invoice_number || "").trim();
+  let attempts = 0;
+  const maxAttempts = 5;
 
-  if (error) {
+  while (attempts < maxAttempts) {
+    attempts++;
+    const { error } = await supabase.from("invoices").insert({
+      id,
+      invoice_number: currentInvoiceNumber,
+      financial_year: fy,
+      client_id: ensureUuid(invoice.client_id),
+      service_engagement_id: isUuid(invoice.service_engagement_id) ? invoice.service_engagement_id : null,
+      invoice_date: invoice.invoice_date || new Date().toISOString().slice(0, 10),
+      due_date: invoice.due_date,
+      place_of_supply: invoice.place_of_supply || "Tamil Nadu",
+      is_interstate: Boolean(invoice.is_interstate),
+      reverse_charge: Boolean(invoice.reverse_charge),
+      client_legal_name: invoice.client_legal_name || invoice.client_name,
+      client_address: invoice.client_address || "",
+      client_pan: invoice.client_pan || null,
+      client_gstin: invoice.client_gstin || null,
+      client_state: invoice.client_state || null,
+      client_contact: invoice.client_contact || null,
+      subtotal: invoice.subtotal || 0,
+      discount_amount: invoice.discount_amount || 0,
+      taxable_amount: invoice.taxable_amount || 0,
+      cgst_amount: invoice.cgst_amount || 0,
+      sgst_amount: invoice.sgst_amount || 0,
+      igst_amount: invoice.igst_amount || 0,
+      total_gst: invoice.total_gst || 0,
+      grand_total: invoice.grand_total || 0,
+      paid_amount: invoice.paid_amount || 0,
+      outstanding_balance: invoice.outstanding_balance || invoice.grand_total || 0,
+      status: invoice.status || "Draft",
+      notes: invoice.notes || null,
+      terms_conditions: invoice.terms_conditions || null,
+      created_at: invoice.created_at || new Date().toISOString(),
+    });
+
+    if (!error) {
+      // Insert items
+      if (invoice.items && invoice.items.length > 0) {
+        const itemRows = invoice.items.map((item) => ({
+          id: ensureUuid(item.id),
+          invoice_id: id,
+          description: item.description,
+          sac_code: item.sac_code || null,
+          quantity: item.quantity || 1,
+          rate: item.rate || 0,
+          discount_amount: item.discount_amount || 0,
+          taxable_amount: item.taxable_amount || 0,
+          gst_rate: item.gst_rate || 18,
+          cgst_amount: item.cgst_amount || 0,
+          sgst_amount: item.sgst_amount || 0,
+          igst_amount: item.igst_amount || 0,
+          total_amount: item.total_amount || 0,
+        }));
+        const { error: itErr } = await supabase.from("invoice_items").insert(itemRows);
+        if (itErr) console.warn("Supabase insert invoice_items error:", itErr);
+      }
+
+      return { ...invoice, id, invoice_number: currentInvoiceNumber };
+    }
+
+    const isUniqueViolation =
+      error.message?.includes("invoices_invoice_number_key") ||
+      error.message?.includes("duplicate key value violates unique constraint") ||
+      error.code === "23505";
+
+    if (isUniqueViolation) {
+      console.warn(`[insertInvoiceToDb] Collision on '${currentInvoiceNumber}'. Recovering with next sequence...`);
+      try {
+        const { data: dbInvoices } = await supabase
+          .from("invoices")
+          .select("invoice_number")
+          .order("created_at", { ascending: false })
+          .limit(100);
+
+        let maxSeq = 754;
+        if (dbInvoices) {
+          for (const row of dbInvoices) {
+            const m = (row.invoice_number || "").match(/(\d+)$/);
+            if (m) {
+              const val = parseInt(m[1], 10);
+              if (!isNaN(val) && val > maxSeq) {
+                maxSeq = val;
+              }
+            }
+          }
+        }
+        currentInvoiceNumber = `LMA/${fy}/${String(maxSeq + attempts).padStart(4, "0")}`;
+        continue;
+      } catch {
+        const m = currentInvoiceNumber.match(/(\d+)$/);
+        const nextVal = m ? parseInt(m[1], 10) + attempts : 800 + attempts;
+        currentInvoiceNumber = `LMA/${fy}/${String(nextVal).padStart(4, "0")}`;
+        continue;
+      }
+    }
+
     console.error("Supabase insert invoice error:", error);
     throw new Error(error.message);
   }
 
-  // Insert items
-  if (invoice.items && invoice.items.length > 0) {
-    const itemRows = invoice.items.map((item) => ({
-      id: ensureUuid(item.id),
-      invoice_id: id,
-      description: item.description,
-      sac_code: item.sac_code || null,
-      quantity: item.quantity || 1,
-      rate: item.rate || 0,
-      discount_amount: item.discount_amount || 0,
-      taxable_amount: item.taxable_amount || 0,
-      gst_rate: item.gst_rate || 18,
-      cgst_amount: item.cgst_amount || 0,
-      sgst_amount: item.sgst_amount || 0,
-      igst_amount: item.igst_amount || 0,
-      total_amount: item.total_amount || 0,
-    }));
-    const { error: itErr } = await supabase.from("invoice_items").insert(itemRows);
-    if (itErr) console.warn("Supabase insert invoice_items error:", itErr);
-  }
-
-  return { ...invoice, id };
+  throw new Error("Failed to insert invoice after sequence retry attempts.");
 }
 
 export async function deleteInvoiceFromDb(id: string): Promise<void> {

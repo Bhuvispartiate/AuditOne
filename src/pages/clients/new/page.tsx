@@ -14,7 +14,11 @@ import {
   Trash2,
   Check,
   X,
-  Sparkles
+  Sparkles,
+  Calendar,
+  Download,
+  Upload,
+  FileSpreadsheet
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +30,7 @@ import { pmsStore } from "@/lib/data/store";
 import { BillingFrequency, ClientConstitution, ClientStatus } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
+import { ClientExcelImportDialog } from "@/components/clients/client-excel-import-dialog";
 
 interface SelectedRetainerDraft {
   id: string;
@@ -55,6 +60,8 @@ export default function NewClientOnboardingPage() {
   const availableServices = pmsStore.getServices().filter((s) => s.status === "Active");
   const previewClientCode = pmsStore.getNextClientCode();
 
+  const [isExcelImportOpen, setIsExcelImportOpen] = useState(false);
+
   // Multi-step popup wizard state
   const [currentStep, setCurrentStep] = useState<number>(1);
   const totalSteps = 6;
@@ -69,7 +76,7 @@ export default function NewClientOnboardingPage() {
   const [referenceName, setReferenceName] = useState("");
   const [constitution, setConstitution] = useState<ClientConstitution>("Private Limited");
   const [category, setCategory] = useState("Information Technology & ITES");
-  const [natureOfIncome, setNatureOfIncome] = useState("Professional Services & Consulting");
+  const [natureOfIncome, setNatureOfIncome] = useState("Business");
 
   // Section B: Contacts
   const [contactPerson, setContactPerson] = useState("");
@@ -88,7 +95,7 @@ export default function NewClientOnboardingPage() {
   >([]);
 
   // Section B: Addresses
-  const [addressType, setAddressType] = useState<"Registration" | "Communication" | "Other">("Registration");
+  const [addressType, setAddressType] = useState<"Registered" | "Communication" | "Other">("Registered");
   const [streetAddress, setStreetAddress] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
@@ -96,7 +103,7 @@ export default function NewClientOnboardingPage() {
   const [addressesList, setAddressesList] = useState<
     Array<{
       id: string;
-      address_type: "Registration" | "Communication" | "Other" | string;
+      address_type: "Registered" | "Communication" | "Other" | string;
       street_address: string;
       city: string;
       state: string;
@@ -108,6 +115,8 @@ export default function NewClientOnboardingPage() {
 
   // Section C: Tax & Registrations
   const [pan, setPan] = useState("");
+  const [gstin, setGstin] = useState("");
+  const [cin, setCin] = useState("");
   const [dobOrDoi, setDobOrDoi] = useState("");
   const [extraRegistrations, setExtraRegistrations] = useState<
     Array<{
@@ -284,11 +293,20 @@ export default function NewClientOnboardingPage() {
       toast.error("Please enter both Identifier Field (e.g. TAN) and Register Number.");
       return;
     }
+    const trimmedType = extraType.trim();
+    const trimmedVal = extraValue.trim();
+    if (trimmedType.toUpperCase().includes("GST") && !gstin) {
+      setGstin(trimmedVal.toUpperCase());
+    }
+    if (trimmedType.toUpperCase().includes("CIN") && !cin) {
+      setCin(trimmedVal.toUpperCase());
+    }
+
     setExtraRegistrations((prev) => [
       ...prev,
       {
-        type: extraType.trim(),
-        value: extraValue.trim(),
+        type: trimmedType,
+        value: trimmedVal,
         date_of_registration: extraRegDate || undefined,
         status: extraStatus,
         remarks: extraRemarks.trim() || undefined,
@@ -491,6 +509,15 @@ export default function NewClientOnboardingPage() {
       });
     }
 
+    const effectiveGstin =
+      gstin.trim().toUpperCase() ||
+      finalExtraRegistrations.find((r) => r.type.toUpperCase().includes("GST"))?.value.trim().toUpperCase() ||
+      undefined;
+    const effectiveCin =
+      cin.trim().toUpperCase() ||
+      finalExtraRegistrations.find((r) => r.type.toUpperCase().includes("CIN"))?.value.trim().toUpperCase() ||
+      undefined;
+
     const finalBankAccounts = [...bankAccountsList];
     if (bankName.trim() || accountNumber.trim() || ifscCode.trim()) {
       if (!bankName.trim() || !accountNumber.trim() || !ifscCode.trim()) {
@@ -573,6 +600,8 @@ export default function NewClientOnboardingPage() {
             id: `reg-${Date.now()}`,
             client_id: "",
             pan: pan.trim().toUpperCase(),
+            gstin: effectiveGstin,
+            cin: effectiveCin,
             dob_or_doi: dobOrDoi || undefined,
             additional_registrations: finalExtraRegistrations,
           },
@@ -643,13 +672,26 @@ export default function NewClientOnboardingPage() {
               </div>
             </div>
 
-            <Link
-              to="/clients"
-              className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
-              title="Close Wizard"
-            >
-              <X className="h-4 w-4" />
-            </Link>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsExcelImportOpen(true)}
+                className="bg-white/10 hover:bg-white/20 text-white border-white/20 rounded-xl gap-1.5 text-xs font-semibold backdrop-blur-xs h-8 px-3"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Import Excel</span>
+              </Button>
+
+              <Link
+                to="/clients"
+                className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
+                title="Close Wizard"
+              >
+                <X className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
 
           {/* Stepper Tabs Bar */}
@@ -960,7 +1002,7 @@ export default function NewClientOnboardingPage() {
                       onChange={(e) => setAddressType(e.target.value as any)}
                       className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none"
                     >
-                      <option value="Registration">Registration</option>
+                      <option value="Registered">Registered</option>
                       <option value="Communication">Communication</option>
                       <option value="Other">Other</option>
                     </select>
@@ -1031,7 +1073,7 @@ export default function NewClientOnboardingPage() {
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge
-                              variant={addr.address_type === "Registration" ? "default" : "secondary"}
+                              variant={addr.address_type === "Registered" ? "default" : "secondary"}
                               className="text-[10px]"
                             >
                               {addr.address_type}
@@ -1063,7 +1105,7 @@ export default function NewClientOnboardingPage() {
 
           {/* SECTION C — Tax & Statutory Registrations */}
           {currentStep === 3 && (
-            <div className="space-y-4 animate-in fade-in duration-200">
+            <div className="space-y-4 pb-28 min-h-[360px] animate-in fade-in duration-200">
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <FileCheck className="h-4 w-4 text-violet-600" />
                 <h3 className="text-sm font-bold text-slate-900">
@@ -1087,12 +1129,58 @@ export default function NewClientOnboardingPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">DOB / Date of Incorporation</Label>
+                  <Label className="text-xs font-semibold">GSTIN</Label>
                   <Input
-                    type="date"
-                    value={dobOrDoi}
-                    onChange={(e) => setDobOrDoi(e.target.value)}
+                    placeholder="e.g. 33AAAAA0000A1Z5"
+                    value={gstin}
+                    onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                    maxLength={15}
+                    className="uppercase font-mono"
                   />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">CIN / LLPIN</Label>
+                  <Input
+                    placeholder="e.g. U74999TN2020PTC123456"
+                    value={cin}
+                    onChange={(e) => setCin(e.target.value.toUpperCase())}
+                    maxLength={21}
+                    className="uppercase font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">DOB / Date of Incorporation</Label>
+                  <div className="relative flex items-center">
+                    <Input
+                      id="dob-or-doi-input"
+                      type="date"
+                      value={dobOrDoi}
+                      onChange={(e) => setDobOrDoi(e.target.value)}
+                      onClick={(e) => {
+                        try {
+                          (e.currentTarget as any).showPicker?.();
+                        } catch {}
+                      }}
+                      className="h-10 bg-white pr-9 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const el = document.getElementById("dob-or-doi-input") as any;
+                        try {
+                          el?.showPicker?.();
+                        } catch {
+                          el?.focus();
+                        }
+                      }}
+                      className="absolute right-2 p-1.5 text-slate-400 hover:text-slate-700"
+                      title="Click to select Date of Incorporation / DOB"
+                    >
+                      <Calendar className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1753,6 +1841,12 @@ export default function NewClientOnboardingPage() {
           </div>
         </div>
       </Card>
+
+      <ClientExcelImportDialog
+        open={isExcelImportOpen}
+        onOpenChange={setIsExcelImportOpen}
+        onSuccess={() => navigate("/clients")}
+      />
     </div>
   );
 }

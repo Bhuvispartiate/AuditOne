@@ -5,6 +5,7 @@ import {
   Plus,
   Search,
   Download,
+  Upload,
   Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
 import { isEmployeeRestricted, isClientAssignedToEmployee, canEmployeeEditClients } from "@/lib/access";
 import { toast } from "sonner";
+import { ClientExcelImportDialog } from "@/components/clients/client-excel-import-dialog";
 
 export default function ClientsListPage() {
   const currentUser = pmsStore.getCurrentUser();
@@ -29,6 +31,7 @@ export default function ClientsListPage() {
   const [search, setSearch] = useState(initialSearch);
   const [constitutionFilter, setConstitutionFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("Active");
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   useEffect(() => {
     const unsub = pmsStore.subscribe(() => setTick((t) => t + 1));
@@ -117,6 +120,15 @@ export default function ClientsListPage() {
           </Badge>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              onClick={() => setIsImportOpen(true)}
+              variant="outline"
+              size="sm"
+              className="border-[#e5e7eb] rounded-2xl gap-1.5 shadow-xs font-bold"
+            >
+              <Upload className="h-4 w-4 text-[#6b7280]" />
+              <span>Import Excel</span>
+            </Button>
             <Button
               onClick={exportToExcel}
               variant="outline"
@@ -283,6 +295,8 @@ export default function ClientsListPage() {
           })}
         </div>
       )}
+
+      <ClientExcelImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} />
     </div>
   );
 }

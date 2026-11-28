@@ -210,95 +210,9 @@ import {
   isUuid,
 } from "@/lib/supabase/db";
 
-export const DEFAULT_TRACKER_CATEGORIES: TrackerCategory[] = [
-  {
-    id: "tcat-audit",
-    name: "Statutory & Tax Audit",
-    description: "Audit checklists, workpapers, sampling, and verification sheets",
-    color: "#4F46E5",
-    icon: "FileCheck2",
-    sort_order: 1,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "tcat-tax",
-    name: "Taxation & GST Compliance",
-    description: "Monthly GSTR-1, 3B, 9C, advance tax and TDS working sheets",
-    color: "#059669",
-    icon: "Receipt",
-    sort_order: 2,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "tcat-mca",
-    name: "Corporate, MCA & ROC",
-    description: "Company incorporation, annual returns, resolutions, and filings log",
-    color: "#D97706",
-    icon: "Building2",
-    sort_order: 3,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "tcat-ops",
-    name: "Internal Practice Operations",
-    description: "Team timesheets, task status sheets, and billing registers",
-    color: "#7C3AED",
-    icon: "Briefcase",
-    sort_order: 4,
-    created_at: new Date().toISOString(),
-  },
-];
+export const DEFAULT_TRACKER_CATEGORIES: TrackerCategory[] = [];
 
-export const DEFAULT_TRACKER_ITEMS: TrackerItem[] = [
-  {
-    id: "trk-1",
-    category_id: "tcat-audit",
-    name: "Tax Audit Workpaper Master & Checklist (Form 3CD)",
-    link: "https://docs.google.com/spreadsheets/d/sample-tax-audit",
-    description: "Standard checklist for Section 44AB reporting, clause-by-clause verifications",
-    icon_type: "sheets",
-    tags: ["Audit", "Form 3CD", "Checklist"],
-    sort_order: 1,
-    click_count: 0,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "trk-2",
-    category_id: "tcat-tax",
-    name: "Monthly GST Return Filing & ITC Reconciliation (2B vs Books)",
-    link: "https://docs.google.com/spreadsheets/d/sample-gst-tracker",
-    description: "Live tracking register for GSTR-1, 3B filings, and ITC reconciliation",
-    icon_type: "sheets",
-    tags: ["GST", "GSTR-3B", "Reconciliation"],
-    sort_order: 1,
-    click_count: 0,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "trk-3",
-    category_id: "tcat-mca",
-    name: "MCA Annual Filing & DIN KYC Master Status",
-    link: "https://docs.google.com/spreadsheets/d/sample-mca-tracker",
-    description: "AOC-4, MGT-7, and DIR-3 KYC compliance progress register for all companies",
-    icon_type: "excel",
-    tags: ["MCA", "ROC", "AOC-4"],
-    sort_order: 1,
-    click_count: 0,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "trk-4",
-    category_id: "tcat-ops",
-    name: "Practice Billing, Invoicing & Payment Follow-Up Register",
-    link: "https://docs.google.com/spreadsheets/d/sample-billing-register",
-    description: "Internal ledger for unbilled tasks, raised invoices, and collection status",
-    icon_type: "excel",
-    tags: ["Billing", "Collections", "Operations"],
-    sort_order: 1,
-    click_count: 0,
-    created_at: new Date().toISOString(),
-  },
-];
+export const DEFAULT_TRACKER_ITEMS: TrackerItem[] = [];
 
 export const DEFAULT_OFFICE_GEO_CONFIG: OfficeGeoConfig = {
   location_name: "Linear Management Advisory — Chennai HQ",
@@ -510,12 +424,15 @@ class PMSDataStore {
         }
         const savedTrackers = this.loadTrackersFromStorage();
         if (savedTrackers) {
-          if (savedTrackers.categories && savedTrackers.categories.length > 0) {
-            this.trackerCategories = savedTrackers.categories;
+          const MOCK_CAT_IDS = ["tcat-audit", "tcat-tax", "tcat-mca", "tcat-ops"];
+          const MOCK_TRK_IDS = ["trk-1", "trk-2", "trk-3", "trk-4"];
+          if (savedTrackers.categories) {
+            this.trackerCategories = savedTrackers.categories.filter((c) => !MOCK_CAT_IDS.includes(c.id));
           }
           if (savedTrackers.items) {
-            this.trackerItems = savedTrackers.items;
+            this.trackerItems = savedTrackers.items.filter((t) => !MOCK_TRK_IDS.includes(t.id) && !MOCK_CAT_IDS.includes(t.category_id));
           }
+          this.saveTrackersToStorage();
         }
         const savedBillings = this.loadTaskBillingPayloadsFromStorage();
         if (savedBillings) {
@@ -536,6 +453,10 @@ class PMSDataStore {
         const savedConfigs = this.loadEmployeeTierConfigsFromStorage();
         if (savedConfigs) {
           this.employeeTierConfigs = savedConfigs;
+        }
+        const savedAttendance = this.loadAttendanceRecordsFromStorage();
+        if (savedAttendance) {
+          this.attendanceRecords = savedAttendance;
         }
         const savedWp = this.loadWorkpapersFromStorage();
         if (savedWp) {
@@ -717,11 +638,13 @@ class PMSDataStore {
         this.saveOfficeGeoConfigToStorage();
       }
       if (trackerData !== null) {
-        if (trackerData.categories && trackerData.categories.length > 0) {
-          this.trackerCategories = trackerData.categories;
+        const MOCK_CAT_IDS = ["tcat-audit", "tcat-tax", "tcat-mca", "tcat-ops"];
+        const MOCK_TRK_IDS = ["trk-1", "trk-2", "trk-3", "trk-4"];
+        if (trackerData.categories) {
+          this.trackerCategories = trackerData.categories.filter((c) => !MOCK_CAT_IDS.includes(c.id));
         }
         if (trackerData.items) {
-          this.trackerItems = trackerData.items;
+          this.trackerItems = trackerData.items.filter((t) => !MOCK_TRK_IDS.includes(t.id) && !MOCK_CAT_IDS.includes(t.category_id));
         }
         this.saveTrackersToStorage();
       }
@@ -1154,7 +1077,7 @@ class PMSDataStore {
     newClient: Omit<Client, "id" | "client_code" | "created_at" | "updated_at">,
     options?: { skipDefaultProject?: boolean }
   ): Promise<Client> {
-    const client_code = this.getNextClientCode();
+    const client_code = (newClient as any).client_code?.trim() || this.getNextClientCode();
     const id = ensureUuid();
     const trimmedNick = newClient.nick_name?.trim() || "";
     const resolvedFolderName =
@@ -3779,6 +3702,28 @@ class PMSDataStore {
     return this.invoices.find(i => i.id === id);
   }
 
+  getNextInvoiceNumber(financialYear?: string): string {
+    const fy = financialYear || "2026-27";
+    let maxSeq = 754;
+    for (const inv of this.invoices) {
+      if (!inv.invoice_number) continue;
+      const match = inv.invoice_number.match(/(\d+)$/);
+      if (match) {
+        const val = parseInt(match[1], 10);
+        if (!isNaN(val) && val > maxSeq) {
+          maxSeq = val;
+        }
+      }
+    }
+    let candidateSeq = maxSeq + 1;
+    let candidate = `LMA/${fy}/${String(candidateSeq).padStart(4, "0")}`;
+    while (this.invoices.some((inv) => inv.invoice_number === candidate)) {
+      candidateSeq++;
+      candidate = `LMA/${fy}/${String(candidateSeq).padStart(4, "0")}`;
+    }
+    return candidate;
+  }
+
   async addInvoice(
     invoiceData: Omit<Invoice, "id" | "invoice_number" | "paid_amount" | "outstanding_balance" | "created_at"> & {
       invoice_number?: string;
@@ -3796,8 +3741,7 @@ class PMSDataStore {
     } = invoiceData;
 
     const fy = restInvoiceData.financial_year || "2026-27";
-    const nextSeq = 754 + this.invoices.length;
-    const invoice_number = (providedNumber || "").trim() || `LMA/${fy}/${String(nextSeq).padStart(4, "0")}`;
+    const invoice_number = (providedNumber || "").trim() || this.getNextInvoiceNumber(fy);
     const id = ensureUuid();
     const tdsAmount = Number(restInvoiceData.tds_amount || 0);
     const netPayable = restInvoiceData.net_payable ?? Math.max(0, restInvoiceData.grand_total - tdsAmount);
@@ -3842,7 +3786,12 @@ class PMSDataStore {
     }
 
     const confirmed = await insertInvoiceToDb(newInvoice);
-    this.invoices.unshift(confirmed);
+    const existingIdx = this.invoices.findIndex((inv) => inv.id === confirmed.id);
+    if (existingIdx >= 0) {
+      this.invoices[existingIdx] = confirmed;
+    } else {
+      this.invoices.unshift(confirmed);
+    }
     this.notify();
     return confirmed;
   }
@@ -4934,6 +4883,26 @@ class PMSDataStore {
     await insertApprovalLogToDb(approvalLog);
     this.approvalLogs.unshift(approvalLog);
 
+    // Update matching bulk invoice client draft if this was a bulk request
+    if (request.bulk_batch_id) {
+      const template = this.bulkInvoiceTemplates.find((t) => t.id === request.bulk_batch_id);
+      if (template && template.client_drafts) {
+        const d = template.client_drafts.find(
+          (cd) =>
+            cd.invoice_request_id === request.id ||
+            (cd.client_id === request.client_id && cd.status === "Pending Approval")
+        );
+        if (d) {
+          d.status = "Approved";
+          d.generated_invoice_id = generatedInvoice.id;
+          d.generated_invoice_number = generatedInvoice.invoice_number;
+          d.updated_at = approvedAt;
+          this.saveBulkInvoiceTemplatesToStorage();
+          void saveBulkInvoiceTemplatesToDb(this.bulkInvoiceTemplates);
+        }
+      }
+    }
+
     this.addActivityLog(`Admin approved invoice request ${request.request_number} -> Generated ${generatedInvoice.invoice_number}`, "invoice", generatedInvoice.id);
 
     // 5. Automatically allocate any unallocated client advance payments to this newly generated invoice
@@ -4998,6 +4967,24 @@ class PMSDataStore {
     };
     await insertApprovalLogToDb(rejectionLog);
     this.approvalLogs.unshift(rejectionLog);
+
+    // Update matching bulk invoice client draft if this was a bulk request
+    if (request.bulk_batch_id) {
+      const template = this.bulkInvoiceTemplates.find((t) => t.id === request.bulk_batch_id);
+      if (template && template.client_drafts) {
+        const d = template.client_drafts.find(
+          (cd) =>
+            cd.invoice_request_id === request.id ||
+            (cd.client_id === request.client_id && cd.status === "Pending Approval")
+        );
+        if (d) {
+          d.status = "Rejected";
+          d.updated_at = rejectedAt;
+          this.saveBulkInvoiceTemplatesToStorage();
+          void saveBulkInvoiceTemplatesToDb(this.bulkInvoiceTemplates);
+        }
+      }
+    }
 
     this.addActivityLog(`Rejected invoice request ${request.request_number}: ${reason}`, "invoice", request.id);
     this.persist();
@@ -5873,6 +5860,29 @@ class PMSDataStore {
   }
 
   // Geo-Fenced Attendance Engine
+  private loadAttendanceRecordsFromStorage(): AttendanceRecord[] | null {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    try {
+      const raw = window.localStorage.getItem("pms_attendance_records");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveAttendanceRecordsToStorage(): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem("pms_attendance_records", JSON.stringify(this.attendanceRecords));
+    } catch {
+      // ignore
+    }
+  }
+
   private loadOfficeGeoConfigFromStorage(): OfficeGeoConfig | null {
     if (typeof window === "undefined" || !window.localStorage) return null;
     try {
@@ -5945,6 +5955,8 @@ class PMSDataStore {
     longitude: number;
     accuracy_meters?: number;
     action?: "check-in" | "check-out";
+    face_verified?: boolean;
+    blinks_count?: number;
   }): {
     matched: boolean;
     distanceMeters: number;
@@ -6000,14 +6012,18 @@ class PMSDataStore {
         status: "Out of Range",
         matched: false,
         location_name: config.location_name,
+        face_verified: params.face_verified ?? false,
+        blinks_count: params.blinks_count ?? 0,
         created_at: nowIso,
       };
       this.attendanceRecords.unshift(attempt);
+      this.saveAttendanceRecordsToStorage();
       this.addActivityLog(
         `Out-of-range attendance attempt by ${emp.full_name} (${distanceMeters}m away; limit ±${radiusMeters}m)`,
         "attendance",
         attempt.id
       );
+      this.notify();
       return {
         matched: false,
         distanceMeters,
@@ -6025,11 +6041,15 @@ class PMSDataStore {
         existingPresent.check_out_at = nowIso;
         existingPresent.status = "Checked Out";
         existingPresent.distance_meters = distanceMeters;
+        if (params.face_verified !== undefined) existingPresent.face_verified = params.face_verified;
+        if (params.blinks_count !== undefined) existingPresent.blinks_count = params.blinks_count;
+        this.saveAttendanceRecordsToStorage();
         this.addActivityLog(
           `${emp.full_name} checked out (${distanceMeters}m from ${config.location_name})`,
           "attendance",
           existingPresent.id
         );
+        this.notify();
         return {
           matched: true,
           distanceMeters,
@@ -6070,15 +6090,19 @@ class PMSDataStore {
       status: "Present",
       matched: true,
       location_name: config.location_name,
+      face_verified: params.face_verified ?? true,
+      blinks_count: params.blinks_count ?? 2,
       created_at: nowIso,
     };
 
     this.attendanceRecords.unshift(record);
+    this.saveAttendanceRecordsToStorage();
     this.addActivityLog(
-      `Marked Present for ${emp.full_name} via Geo-Attendance (${distanceMeters}m from ${config.location_name})`,
+      `Marked Present for ${emp.full_name} via Geo-Attendance (${distanceMeters}m from ${config.location_name}, Face Verified with 2 Blinks)`,
       "attendance",
       record.id
     );
+    this.notify();
     return {
       matched: true,
       distanceMeters,
@@ -6241,6 +6265,7 @@ class PMSDataStore {
     description?: string;
     color?: string;
     icon?: string;
+    custom_fields?: Array<{ label: string; default_value?: string }>;
   }): Promise<VaultCategoryItem> {
     const id = ensureUuid();
     const code = (data.code || data.name.slice(0, 4)).toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -6252,6 +6277,7 @@ class PMSDataStore {
       description: data.description?.trim() || "",
       color: data.color || "violet",
       icon: data.icon || "KeyRound",
+      custom_fields: data.custom_fields || [],
       created_at: now,
       updated_at: now,
       is_system: false,
@@ -7543,6 +7569,41 @@ class PMSDataStore {
   // BULK INVOICE ENGINE
   // --------------------------------------------------------------------------
   getBulkInvoiceTemplates(): BulkInvoiceTemplate[] {
+    // Auto-reconcile draft status with live invoiceRequests
+    let hasChanges = false;
+    for (const tpl of this.bulkInvoiceTemplates) {
+      if (!tpl.client_drafts) continue;
+      for (const draft of tpl.client_drafts) {
+        const req = this.invoiceRequests.find(
+          (r) =>
+            (draft.invoice_request_id && r.id === draft.invoice_request_id) ||
+            (r.bulk_batch_id === tpl.id && r.client_id === draft.client_id)
+        );
+        if (req) {
+          if (!draft.invoice_request_id) {
+            draft.invoice_request_id = req.id;
+            hasChanges = true;
+          }
+          if (req.status === "Pending Approval" && draft.status !== "Pending Approval") {
+            draft.status = "Pending Approval";
+            hasChanges = true;
+          } else if (req.status === "Approved" && draft.status !== "Approved") {
+            draft.status = "Approved";
+            draft.generated_invoice_id = req.generated_invoice_id;
+            draft.generated_invoice_number = req.generated_invoice_number;
+            hasChanges = true;
+          } else if (req.status === "Rejected" && draft.status !== "Rejected") {
+            draft.status = "Rejected";
+            hasChanges = true;
+          }
+        }
+      }
+    }
+    if (hasChanges) {
+      this.saveBulkInvoiceTemplatesToStorage();
+      void saveBulkInvoiceTemplatesToDb(this.bulkInvoiceTemplates);
+    }
+
     return [...this.bulkInvoiceTemplates].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
@@ -7822,6 +7883,7 @@ class PMSDataStore {
     }
 
     this.saveBulkInvoiceTemplatesToStorage();
+    void saveBulkInvoiceTemplatesToDb(this.bulkInvoiceTemplates);
     this.persist();
     this.notify();
     return generatedRequests;

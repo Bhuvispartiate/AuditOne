@@ -37,12 +37,17 @@ import { formatDistance, getBrowserCoordinates } from "@/lib/geo";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { Employee, AttendanceRecord } from "@/types";
 import { toast } from "sonner";
+import { FaceCaptchaDialog } from "./face-captcha-dialog";
 
 export default function AttendancePage() {
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
   const [markingEmployeeId, setMarkingEmployeeId] = useState<string | null>(null);
+  const [faceCaptchaTarget, setFaceCaptchaTarget] = useState<{
+    employee: Employee;
+    action: "check-in" | "check-out";
+  } | null>(null);
   const [lastGeoResultByEmp, setLastGeoResultByEmp] = useState<
     Record<string, { matched: boolean; distanceMeters: number; radiusMeters: number; msg: string }>
   >({});
@@ -134,7 +139,7 @@ export default function AttendancePage() {
     return logs.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }, [selectedEmployeeForLog, rawRecords, logFilterDate, todayStr]);
 
-  const handleClickAttendance = async (
+  const handleClickAttendance = (
     employeeId: string,
     employeeName: string,
     action: "check-in" | "check-out" = "check-in"
@@ -144,46 +149,13 @@ export default function AttendancePage() {
       return;
     }
 
-    setMarkingEmployeeId(employeeId);
-    try {
-      const coords = await getBrowserCoordinates();
-      const result = pmsStore.markAttendanceByGeo({
-        employee_id: employeeId,
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-        accuracy_meters: coords.accuracy,
-        action,
-      });
-
-      setLastGeoResultByEmp((prev) => ({
-        ...prev,
-        [employeeId]: {
-          matched: result.matched,
-          distanceMeters: result.distanceMeters,
-          radiusMeters: result.radiusMeters,
-          msg: result.matched
-            ? `Matched ${formatDistance(result.distanceMeters)} from office (±${result.radiusMeters}m)`
-            : result.error || `Outside ±${result.radiusMeters}m limit`,
-        },
-      }));
-
-      if (result.matched) {
-        toast.success(
-          action === "check-out"
-            ? `${employeeName} checked out (${formatDistance(result.distanceMeters)} from office).`
-            : `${employeeName} marked Present! (${formatDistance(result.distanceMeters)} from office — within ±${result.radiusMeters}m)`
-        );
-      } else {
-        toast.error(
-          result.error ||
-            `${employeeName}: ${result.distanceMeters}m away (allowed within ±${result.radiusMeters}m).`
-        );
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to verify GPS location.");
-    } finally {
-      setMarkingEmployeeId(null);
+    const emp = rawEmployees.find((e) => e.id === employeeId);
+    if (!emp) {
+      toast.error("Employee record not found.");
+      return;
     }
+
+    setFaceCaptchaTarget({ employee: emp, action });
   };
 
   const handleUseCurrentLocationAndSave = async () => {
@@ -927,18 +899,28 @@ export default function AttendancePage() {
                           {log.latitude.toFixed(5)}, {log.longitude.toFixed(5)}
                         </td>
                         <td className="py-2.5 px-3">
-                          <Badge
-                            variant="outline"
-                            className={`text-[9px] font-bold px-2 py-0.5 rounded border-none ${
-                              log.status === "Present"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : log.status === "Checked Out"
-                                ? "bg-slate-200 text-slate-800"
-                                : "bg-rose-100 text-rose-800"
-                            }`}
-                          >
-                            {log.status}
-                          </Badge>
+                          <div className="flex flex-col gap-1 items-start">
+                            <Badge
+                              variant="outline"
+                              className={`text-[9px] font-bold px-2 py-0.5 rounded border-none ${
+                                log.status === "Present"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : log.status === "Checked Out"
+                                  ? "bg-slate-200 text-slate-800"
+                                  : "bg-rose-100 text-rose-800"
+                              }`}
+                            >
+                              {log.status}
+                            </Badge>
+                            {log.face_verified && (
+                              <Badge
+                                variant="outline"
+                                className="text-[8px] font-bold px-1.5 py-0 bg-indigo-50 text-indigo-700 border-indigo-200"
+                              >
+                                ✓ Face Verified ({log.blinks_count || 2} blinks)
+                              </Badge>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -969,6 +951,23 @@ export default function AttendancePage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      )}
+
+      {/* Face Captcha & Geo-Fence Biometric Dialog */}
+      {faceCaptchaTarget && geoConfig && (
+        <FaceCaptchaDialog
+          open={Boolean(faceCaptchaTarget)}
+          onOpenChange={(open) => {
+            if (!open) setFaceCaptchaTarget(null);
+          }}
+          employee={faceCaptchaTarget.employee}
+          action={faceCaptchaTarget.action}
+          officeGeo={geoConfig}
+          onSuccess={() => {
+            setFaceCaptchaTarget(null);
+            setTick((t) => t + 1);
+          }}
+        />
       )}
     </div>
   );

@@ -17,6 +17,9 @@ import {
   Check,
   X,
   FileSpreadsheet,
+  ArrowRight,
+  ExternalLink,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +75,7 @@ export default function BulkInvoicePage() {
   // Draft Selection for submission
   const [selectedDraftIds, setSelectedDraftIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"Draft" | "Pending Approval" | "Approved" | "ALL">("Draft");
 
   // Edit Single Client Draft Modal
   const [editingDraft, setEditingDraft] = useState<BulkInvoiceClientDraft | null>(null);
@@ -88,6 +92,27 @@ export default function BulkInvoicePage() {
     if (!templates.length) return null;
     return templates.find((t) => t.id === selectedBatchId) || templates[0];
   }, [templates, selectedBatchId]);
+
+  const allClientDrafts = activeBatch?.client_drafts || [];
+  const draftItems = useMemo(
+    () => allClientDrafts.filter((d) => d.status === "Draft" || !d.status),
+    [allClientDrafts]
+  );
+  const pendingApprovalItems = useMemo(
+    () => allClientDrafts.filter((d) => d.status === "Pending Approval"),
+    [allClientDrafts]
+  );
+  const approvedItems = useMemo(
+    () => allClientDrafts.filter((d) => d.status === "Approved" || d.status === "Finalized"),
+    [allClientDrafts]
+  );
+
+  const displayedDrafts = useMemo(() => {
+    if (statusFilter === "Draft") return draftItems;
+    if (statusFilter === "Pending Approval") return pendingApprovalItems;
+    if (statusFilter === "Approved") return approvedItems;
+    return allClientDrafts;
+  }, [statusFilter, draftItems, pendingApprovalItems, approvedItems, allClientDrafts]);
 
   // Clients available for cloning (excluding already cloned in activeBatch if needed, or allow all)
   const filteredClients = useMemo(() => {
@@ -170,11 +195,11 @@ export default function BulkInvoicePage() {
 
   const handleSelectAllDrafts = () => {
     if (!activeBatch) return;
-    const pendingDrafts = activeBatch.client_drafts.filter((d) => d.status === "Draft");
-    if (selectedDraftIds.length === pendingDrafts.length) {
+    const currentUnsubmitted = activeBatch.client_drafts.filter((d) => d.status === "Draft" || !d.status);
+    if (selectedDraftIds.length === currentUnsubmitted.length) {
       setSelectedDraftIds([]);
     } else {
-      setSelectedDraftIds(pendingDrafts.map((d) => d.id));
+      setSelectedDraftIds(currentUnsubmitted.map((d) => d.id));
     }
   };
 
@@ -185,13 +210,21 @@ export default function BulkInvoicePage() {
     }
 
     setIsSubmitting(true);
+    const count = selectedDraftIds.length;
     try {
       await pmsStore.submitBulkClientDraftsForApproval(
         activeBatch.id,
         selectedDraftIds
       );
-      toast.success(`${selectedDraftIds.length} client invoices submitted for central approval.`);
+      toast.success(`${count} client invoice(s) submitted for central approval and moved to Pending Approval.`);
       setSelectedDraftIds([]);
+      // If no unsubmitted drafts remain in Drafts, auto switch tab to Pending Approval
+      const remainingDrafts = (activeBatch.client_drafts || []).filter(
+        (d) => (d.status === "Draft" || !d.status) && !selectedDraftIds.includes(d.id)
+      );
+      if (remainingDrafts.length === 0) {
+        setStatusFilter("Pending Approval");
+      }
     } catch (err: any) {
       toast.error(err.message || "Failed to submit drafts for approval.");
     } finally {
@@ -329,8 +362,21 @@ export default function BulkInvoicePage() {
                         <h3 className="text-sm font-black text-slate-900">{tpl.title}</h3>
                         <p className="text-xs text-slate-500 line-clamp-1">{tpl.description || tpl.notes || "No description"}</p>
                       </div>
-                      <Badge variant="outline" className="text-[10px] font-bold">
-                        {draftCount} Client{draftCount !== 1 ? "s" : ""}
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-bold ${
+                          pendingCount > 0
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                            : draftCount > 0
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            : "bg-slate-50 text-slate-700 border-slate-200"
+                        }`}
+                      >
+                        {pendingCount > 0
+                          ? `${pendingCount} Draft${pendingCount !== 1 ? "s" : ""}`
+                          : draftCount > 0
+                          ? `${draftCount} Submitted`
+                          : "Empty"}
                       </Badge>
                     </div>
 
@@ -361,11 +407,26 @@ export default function BulkInvoicePage() {
               <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-[22px] border border-slate-200 shadow-2xs">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-black text-slate-900">{activeBatch.title}</h2>
                       <Badge variant="outline" className="text-xs font-bold bg-slate-50">
-                        {(activeBatch.client_drafts || []).length} Cloned Draft(s)
+                        {allClientDrafts.length} Client{allClientDrafts.length !== 1 ? "s" : ""}
                       </Badge>
+                      {draftItems.length > 0 && (
+                        <Badge className="text-[10px] font-bold bg-[#272769] text-white border-none">
+                          {draftItems.length} to Submit
+                        </Badge>
+                      )}
+                      {pendingApprovalItems.length > 0 && (
+                        <Badge className="text-[10px] font-bold bg-amber-100 text-amber-800 border-amber-300">
+                          {pendingApprovalItems.length} In Approval
+                        </Badge>
+                      )}
+                      {approvedItems.length > 0 && (
+                        <Badge className="text-[10px] font-bold bg-emerald-100 text-emerald-800 border-emerald-300">
+                          {approvedItems.length} Invoiced
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
                       {activeBatch.fee_items?.length || 0} Base Fee Items • Independent client customizations enabled
@@ -397,8 +458,95 @@ export default function BulkInvoicePage() {
                   </div>
                 </div>
 
-                {/* Drafts List */}
-                {(activeBatch.client_drafts || []).length === 0 ? (
+                {/* Filter Tabs for Batch Client Invoices */}
+                <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("Draft");
+                      setSelectedDraftIds([]);
+                    }}
+                    className={`flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      statusFilter === "Draft"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <span>Drafts to Submit</span>
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] px-1.5 py-0 border-none font-extrabold ${
+                        statusFilter === "Draft" ? "bg-[#272769] text-white" : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {draftItems.length}
+                    </Badge>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("Pending Approval");
+                      setSelectedDraftIds([]);
+                    }}
+                    className={`flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      statusFilter === "Pending Approval"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <span>Submitted for Approval</span>
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] px-1.5 py-0 border-none font-extrabold ${
+                        statusFilter === "Pending Approval" ? "bg-amber-500 text-white" : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {pendingApprovalItems.length}
+                    </Badge>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("Approved");
+                      setSelectedDraftIds([]);
+                    }}
+                    className={`flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      statusFilter === "Approved"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <span>Approved &amp; Invoiced</span>
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] px-1.5 py-0 border-none font-extrabold ${
+                        statusFilter === "Approved" ? "bg-emerald-600 text-white" : "bg-emerald-100 text-emerald-800"
+                      }`}
+                    >
+                      {approvedItems.length}
+                    </Badge>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("ALL");
+                      setSelectedDraftIds([]);
+                    }}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      statusFilter === "ALL"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <span>All ({allClientDrafts.length})</span>
+                  </button>
+                </div>
+
+                {/* Drafts Content List */}
+                {allClientDrafts.length === 0 ? (
                   <Card className="rounded-[22px] border border-slate-200">
                     <CardContent className="py-12 text-center space-y-3">
                       <Users2 className="h-8 w-8 mx-auto text-slate-400" />
@@ -416,33 +564,94 @@ export default function BulkInvoicePage() {
                       </Button>
                     </CardContent>
                   </Card>
+                ) : displayedDrafts.length === 0 ? (
+                  <Card className="rounded-[22px] border border-dashed border-slate-300 bg-slate-50/50">
+                    <CardContent className="py-12 text-center space-y-3">
+                      {statusFilter === "Draft" ? (
+                        <>
+                          <div className="h-12 w-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-2xs">
+                            <CheckCircle2 className="h-6 w-6" />
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-sm font-black text-slate-900">
+                              All client invoices in this batch have been submitted!
+                            </p>
+                            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                              There are no unsubmitted drafts remaining. {pendingApprovalItems.length} invoice(s) are currently under review in the approval queue.
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-center gap-2 pt-2">
+                            {pendingApprovalItems.length > 0 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setStatusFilter("Pending Approval")}
+                                className="rounded-xl border-slate-300 text-xs font-bold gap-1.5"
+                              >
+                                <Clock className="h-3.5 w-3.5 text-amber-600" />
+                                <span>View Submitted ({pendingApprovalItems.length})</span>
+                              </Button>
+                            )}
+                            <Link to="/invoices/approval">
+                              <Button
+                                size="sm"
+                                className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5"
+                              >
+                                <span>Open Central Approval Queue</span>
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </Button>
+                            </Link>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-sm font-bold text-slate-700">
+                            No invoices found in {statusFilter === "Pending Approval" ? "Approval" : statusFilter} status.
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setStatusFilter("ALL")}
+                            className="rounded-xl text-xs font-bold mt-1"
+                          >
+                            View All Batch Invoices ({allClientDrafts.length})
+                          </Button>
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
                 ) : (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between px-1">
-                      <div className="flex items-center gap-3">
-                        <Checkbox
-                          checked={
-                            (activeBatch.client_drafts || []).filter((d) => d.status === "Draft").length > 0 &&
-                            selectedDraftIds.length ===
-                              (activeBatch.client_drafts || []).filter((d) => d.status === "Draft").length
-                          }
-                          onCheckedChange={handleSelectAllDrafts}
-                          id="select-all-bulk-drafts"
-                        />
-                        <label
-                          htmlFor="select-all-bulk-drafts"
-                          className="text-xs font-bold text-slate-700 cursor-pointer select-none"
-                        >
-                          Select All Drafts
-                        </label>
+                    {statusFilter === "Draft" && (
+                      <div className="flex items-center justify-between px-1">
+                        <div className="flex items-center gap-3">
+                          <Checkbox
+                            checked={
+                              draftItems.length > 0 &&
+                              selectedDraftIds.length === draftItems.length
+                            }
+                            onCheckedChange={handleSelectAllDrafts}
+                            id="select-all-bulk-drafts"
+                          />
+                          <label
+                            htmlFor="select-all-bulk-drafts"
+                            className="text-xs font-bold text-slate-700 cursor-pointer select-none"
+                          >
+                            Select All Drafts ({draftItems.length})
+                          </label>
+                        </div>
+                        <span className="text-xs text-slate-400">
+                          {pendingApprovalItems.length} already submitted for approval
+                        </span>
                       </div>
-                      <span className="text-xs text-slate-400">
-                        {(activeBatch.client_drafts || []).filter((d) => d.status === "Pending Approval").length} submitted for approval
-                      </span>
-                    </div>
+                    )}
 
-                    {(activeBatch.client_drafts || []).map((draft) => {
+                    {displayedDrafts.map((draft) => {
                       const isSelected = selectedDraftIds.includes(draft.id);
+                      const isDraft = draft.status === "Draft" || !draft.status;
+                      const isPending = draft.status === "Pending Approval";
+                      const isApproved = draft.status === "Approved" || draft.status === "Finalized";
+
                       return (
                         <Card
                           key={draft.id}
@@ -454,13 +663,19 @@ export default function BulkInvoicePage() {
                         >
                           <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="flex items-center gap-3">
-                              {draft.status === "Draft" ? (
+                              {isDraft ? (
                                 <Checkbox
                                   checked={isSelected}
                                   onCheckedChange={() => handleToggleSelectDraft(draft.id)}
                                 />
+                              ) : isPending ? (
+                                <div className="h-6 w-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
+                                  <Clock className="h-3.5 w-3.5" />
+                                </div>
                               ) : (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                                <div className="h-6 w-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200">
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                </div>
                               )}
 
                               <div>
@@ -469,18 +684,23 @@ export default function BulkInvoicePage() {
                                   <Badge
                                     variant="outline"
                                     className={`text-[10px] font-bold ${
-                                      draft.status === "Pending Approval"
+                                      isPending
                                         ? "bg-amber-50 text-amber-800 border-amber-200"
-                                        : draft.status === "Approved"
+                                        : isApproved
                                         ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                                         : "bg-slate-50 text-slate-700 border-slate-200"
                                     }`}
                                   >
-                                    {draft.status}
+                                    {isPending ? "Pending Approval" : isApproved ? "Approved" : "Draft"}
                                   </Badge>
                                 </div>
                                 <p className="text-xs text-slate-400 mt-0.5">
                                   {draft.fee_items?.length || 0} Items • GST: {formatCurrency(draft.total_gst)}
+                                  {draft.generated_invoice_number && (
+                                    <span className="font-mono text-emerald-700 font-bold ml-2">
+                                      • Invoice #{draft.generated_invoice_number}
+                                    </span>
+                                  )}
                                 </p>
                               </div>
                             </div>
@@ -493,15 +713,45 @@ export default function BulkInvoicePage() {
                                 </span>
                               </div>
 
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setEditingDraft(JSON.parse(JSON.stringify(draft)))}
-                                className="h-8 rounded-xl border-slate-300 text-xs font-bold gap-1"
-                              >
-                                <Edit className="h-3.5 w-3.5 text-slate-600" />
-                                <span>Edit Draft</span>
-                              </Button>
+                              {isDraft && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setEditingDraft(JSON.parse(JSON.stringify(draft)))}
+                                  className="h-8 rounded-xl border-slate-300 text-xs font-bold gap-1"
+                                >
+                                  <Edit className="h-3.5 w-3.5 text-slate-600" />
+                                  <span>Edit Draft</span>
+                                </Button>
+                              )}
+
+                              {isPending && (
+                                <Link to="/invoices/approval">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 rounded-xl border-amber-300 bg-amber-50/50 hover:bg-amber-100 text-amber-900 text-xs font-bold gap-1"
+                                  >
+                                    <Clock className="h-3.5 w-3.5 text-amber-600" />
+                                    <span>In Approval</span>
+                                    <ArrowRight className="h-3 w-3 text-amber-600" />
+                                  </Button>
+                                </Link>
+                              )}
+
+                              {isApproved && (
+                                <Link to={draft.generated_invoice_id ? `/invoices/${draft.generated_invoice_id}` : "/invoices"}>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 rounded-xl border-emerald-300 bg-emerald-50/50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold gap-1"
+                                  >
+                                    <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                                    <span>View Invoice</span>
+                                    <ArrowRight className="h-3 w-3 text-emerald-600" />
+                                  </Button>
+                                </Link>
+                              )}
                             </div>
                           </CardContent>
                         </Card>

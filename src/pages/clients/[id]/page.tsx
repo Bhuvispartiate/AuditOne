@@ -942,9 +942,26 @@ export default function Client360ProfilePage() {
                   <p className="font-mono text-slate-800 text-sm font-semibold mt-0.5">{client.registration?.pan || "—"}</p>
                 </div>
                 <div>
-                  <span className="font-semibold text-slate-500 block">DOI</span>
-                  <p className="text-slate-800 text-sm font-semibold mt-0.5">{client.registration?.dob_or_doi ? formatDate(client.registration.dob_or_doi) : "—"}</p>
+                  <span className="font-semibold text-slate-500 block">DOB / DOI</span>
+                  <p className="text-slate-800 text-sm font-semibold mt-0.5">
+                    {client.registration?.dob_or_doi ? formatDate(client.registration.dob_or_doi) : "—"}
+                  </p>
                 </div>
+                {(client as any).father_name && (
+                  <div>
+                    <span className="font-semibold text-slate-500 block">Father's Name</span>
+                    <p className="text-slate-800 text-sm font-semibold mt-0.5">{(client as any).father_name}</p>
+                  </div>
+                )}
+                {((client as any).aadhaar_no || (client as any).aadhar_no || client.registration?.additional_registrations?.find((r) => r.type === "Aadhaar")?.value) && (
+                  <div>
+                    <span className="font-semibold text-slate-500 block">Aadhaar Number</span>
+                    <p className="font-mono text-slate-800 text-sm font-semibold mt-0.5">
+                      {(client as any).aadhaar_no || (client as any).aadhar_no || client.registration?.additional_registrations?.find((r) => r.type === "Aadhaar")?.value}
+                      {(client as any).name_as_per_aadhar ? ` (${(client as any).name_as_per_aadhar})` : ""}
+                    </p>
+                  </div>
+                )}
                 <div className="sm:col-span-2 pt-2 border-t border-slate-100">
                   <span className="font-semibold text-slate-500 block">Internal Instructions & Remarks</span>
                   <p className="text-slate-700 text-xs mt-1 leading-relaxed">{client.remarks || "No specific instructions recorded."}</p>
