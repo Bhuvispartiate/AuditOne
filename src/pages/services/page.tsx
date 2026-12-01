@@ -36,7 +36,6 @@ export default function ServicesPage() {
   const services = pmsStore.getServices();
 
   // Form State for Adding / Editing Service
-  const [serviceCode, setServiceCode] = useState("");
   const [serviceName, setServiceName] = useState("");
   const [description, setDescription] = useState("");
   const [defaultFee, setDefaultFee] = useState(10000);
@@ -46,7 +45,6 @@ export default function ServicesPage() {
 
   const openCreateModal = () => {
     setEditingService(null);
-    setServiceCode("");
     setServiceName("");
     setDescription("");
     setDefaultFee(10000);
@@ -58,7 +56,6 @@ export default function ServicesPage() {
 
   const openEditModal = (srv: Service) => {
     setEditingService(srv);
-    setServiceCode(srv.service_code);
     setServiceName(srv.service_name);
     setDescription(srv.description || "");
     setDefaultFee(srv.default_fee);
@@ -71,8 +68,7 @@ export default function ServicesPage() {
   const filteredServices = services.filter((s) => {
     const matchesSearch =
       s.service_name.toLowerCase().includes(search.toLowerCase()) ||
-      s.service_code.toLowerCase().includes(search.toLowerCase()) ||
-      s.description.toLowerCase().includes(search.toLowerCase());
+      (s.description || "").toLowerCase().includes(search.toLowerCase());
 
     const matchesType = typeFilter === "ALL" || s.billing_type === typeFilter;
     return matchesSearch && matchesType;
@@ -80,15 +76,14 @@ export default function ServicesPage() {
 
   const handleSaveService = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!serviceCode.trim() || !serviceName.trim()) {
-      toast.error("Please provide both Service Code and Service Name.");
+    if (!serviceName.trim()) {
+      toast.error("Please provide a Service Name.");
       return;
     }
 
     try {
       if (editingService) {
         await pmsStore.updateService(editingService.id, {
-          service_code: serviceCode.toUpperCase(),
           service_name: serviceName,
           description,
           default_fee: Number(defaultFee),
@@ -99,7 +94,6 @@ export default function ServicesPage() {
         toast.success(`Service "${serviceName}" updated in database.`);
       } else {
         await pmsStore.addService({
-          service_code: serviceCode.toUpperCase(),
           service_name: serviceName,
           description,
           default_fee: Number(defaultFee),
@@ -112,7 +106,6 @@ export default function ServicesPage() {
 
       setIsModalOpen(false);
       setEditingService(null);
-      setServiceCode("");
       setServiceName("");
       setDescription("");
     } catch (err: any) {
@@ -187,7 +180,7 @@ export default function ServicesPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
             <Input
               type="search"
-              placeholder="Search by service code, title, or scope description..."
+              placeholder="Search by service name or scope description..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10 h-10 rounded-2xl border-[#e5e7eb] text-xs font-medium"
@@ -227,9 +220,6 @@ export default function ServicesPage() {
                 {/* Top Badges */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[11px] font-bold text-[#111827] bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-xl">
-                      {srv.service_code}
-                    </span>
                     <Badge
                       variant={srv.billing_type === "Recurring" ? "info" : "secondary"}
                       className="text-[10px] font-semibold rounded-full px-2.5 py-0.5"
@@ -325,13 +315,13 @@ export default function ServicesPage() {
           </DialogHeader>
 
           <form onSubmit={handleSaveService} className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Service Code</label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Service Name</label>
                 <Input
-                  placeholder="e.g. SRV-FEMA-01"
-                  value={serviceCode}
-                  onChange={(e) => setServiceCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. FEMA FC-GPR Annual Return Filing"
+                  value={serviceName}
+                  onChange={(e) => setServiceName(e.target.value)}
                   required
                 />
               </div>
@@ -346,16 +336,6 @@ export default function ServicesPage() {
                   <option value="One-time">One-time</option>
                 </select>
               </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Service Name</label>
-              <Input
-                placeholder="e.g. FEMA FC-GPR Annual Return Filing"
-                value={serviceName}
-                onChange={(e) => setServiceName(e.target.value)}
-                required
-              />
             </div>
 
             <div className="space-y-1">

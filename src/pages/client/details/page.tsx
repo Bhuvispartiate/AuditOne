@@ -208,7 +208,7 @@ export function ClientDetailsPage() {
                       <div className="flex items-center gap-2">
                         <span className="font-extrabold text-slate-800 text-xs">{eng.service_name}</span>
                         <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-mono">
-                          {eng.service_code || eng.billing_frequency}
+                          {eng.billing_frequency}
                         </Badge>
                       </div>
                       <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">

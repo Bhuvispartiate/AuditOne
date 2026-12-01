@@ -1,247 +1,241 @@
-# Workflow, Recurring Invoice & Approval Architecture Guide
+# Complete End-to-End Guide: Workflow Creation, Task Management, Billing, Recurring Invoices & Maker–Checker Approval
 
-This document provides a factual, end-to-end breakdown of how **Workflows**, **Deliverable Task Billings**, **Recurring Invoices**, and the **Invoice Approval & Permission Engine** operate within the PMS application, based directly on the actual codebase implementation (`src/lib/data/store.ts`, `src/pages/workflows/`, `src/pages/invoices/recurring/page.tsx`, and `src/pages/invoices/approval/page.tsx`).
-
----
-
-## Table of Contents
-1. [Core Architectural Overview](#1-core-architectural-overview)
-2. [How Workflows Are Created & Cascaded](#2-how-workflows-are-created--cascaded)
-3. [How Workflow Tasks Connect to Deliverable Invoicing](#3-how-workflow-tasks-connect-to-deliverable-invoicing)
-4. [How Recurring Invoices Work (Retainer Engine)](#4-how-recurring-invoices-work-retainer-engine)
-5. [The Permission & Approval Workflow (Maker-Checker Engine)](#5-the-permission--approval-workflow-maker-checker-engine)
-6. [Complete Step-by-Step Data Flow Diagram](#6-complete-step-by-step-data-flow-diagram)
+This document provides a comprehensive, step-by-step technical and operational breakdown of the entire lifecycle within the Linear Audit PMS application:
+1. **Creating the Workflow Template**
+2. **Instantiating Workflows & Adding Deliverable Tasks**
+3. **Configuring Deliverable Task Billing (Fee Items, OPE, Taxes & Advances)**
+4. **Creating Recurring Retainer Invoices (Exclusively Linked to Workflows)**
+5. **Running the Automated Recurring Scheduler (With Anti-Duplicate Protection)**
+6. **Central Maker–Checker Invoice Authorization & Accounting Reconciliation**
 
 ---
 
-## 1. Core Architectural Overview
+## Complete Lifecycle Flowchart
 
-The application separates billable financial generation into distinct pipelines:
-- **Pipeline A: Service Workflows & Deliverables**: Service delivery templates broken into Milestones, Stages, Sub-Stages, and Tasks. Billing is derived from completed task deliverables and fee overviews.
-- **Pipeline B: Recurring Retainers (`RecurringInvoice`)**: Periodic, scheduled retainer contracts (Monthly, Quarterly, Half-Yearly, Yearly, Weekly) independent of task completion or tied to ongoing advisory engagements.
-- **Pipeline C: Central Invoice Approval Engine (`InvoiceRequest` & `InvoiceApprovalLog`)**: The gatekeeper. No invoice is issued directly with an official GST number. Every invoice (single deliverable, recurring cycle, or bulk batch) must pass through a strict **maker-checker authorization system** before it becomes a finalized legal tax document.
+```
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        STAGE 1: CREATE WORKFLOW TEMPLATE                               │
+│  - Location: /workflows -> "Create Workflow"                                           │
+│  - Define Milestones -> Stages -> Sub-Stages -> Template Tasks                         │
+│  - Set Start Day Offsets (start_day_offset), Duration (duration_days), & Checklists    │
+│  - Bind to Service Catalog (e.g., "Corporate Statutory Audit & GST Retainer")          │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                   STAGE 2: INSTANTIATE WORKFLOW & ADD TASKS TO CLIENT                  │
+│  - Trigger A: Client Onboarding Cascade (addServiceEngagementCascade)                  │
+│  - Trigger B: Template Sync (syncWorkflowTasksToSubscribedClients)                     │
+│  - Trigger C: Direct Task Creation under Workflow (addTask)                            │
+│  - Result: Active deliverables with computed calendar due dates & assigned staff      │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                      STAGE 3: CONFIGURE TASK BILLING OVERVIEW                          │
+│  - Staff executes tasks and marks deliverables as "Completed"                          │
+│  - Configure TaskBillingPayload on the task:                                           │
+│      * Agreed Professional Fee Items (Base amounts)                                    │
+│      * Out-of-Pocket Expenses: Taxable Reimbursements vs. Pure Agent Exempt            │
+│      * GST Tax Splitting: CGST (9%) + SGST (9%) or IGST (18%)                           │
+│      * Automatic Deduction against Client Advance Ledger Balance                       │
+│  - Status progression: "draft" -> "saved_billing" -> "invoiced"                        │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│               STAGE 4: CREATE RECURRING INVOICE (RETAINER SCHEDULE)                    │
+│  - Location: /invoices/recurring -> "Create Recurring Invoice"                         │
+│  - MANDATORY ANCHOR: Must select Client AND linked Workflow Concept                    │
+│  - Choose Frequency: Weekly (+7d), Monthly (+1m), Quarterly (+3m), Yearly (+1y)        │
+│  - STRICT INTEGRITY GUARANTEES:                                                        │
+│      1. Zero orphan retainers (throws error if workflow_id is missing)                 │
+│      2. Auto-provisions deliverable task under workflow if not already present         │
+│      3. Automatically injects & syncs TaskBillingPayload with schedule details         │
+│      4. Assigns Schedule Code: REC-2026-XXXX                                           │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                STAGE 5: RUN RECURRING SCHEDULER & ANTI-DUPLICATE ENGINE                │
+│  - Automated firm cron or Manual Run: triggerRecurringScheduler()                      │
+│  - Scans active schedules where next_billing_date <= today                             │
+│  - DUAL IDEMPOTENCY LOCKS (PREVENT DUPLICATES):                                        │
+│      * Lock 1: Skips if an InvoiceRequest is already "Pending Approval" for schedule   │
+│      * Lock 2: Skips if invoice was already generated for schedule today               │
+│  - Generates InvoiceRequest linked to Workflow Task (SAC Code 998311, GST split)       │
+│  - Pushes next_billing_date forward by frequency (+1 month, +3 months, etc.)           │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                 STAGE 6: CENTRAL MAKER–CHECKER APPROVAL GATEKEEPER                     │
+│  - Location: /invoices/approval                                                        │
+│  - Maker Role: Staff / Managers submit requests                                        │
+│  - Checker Role: Managing Partner / Finance Head holds exclusive authority             │
+│                                                                                        │
+│       ┌────────────────────────────────┴────────────────────────────────┐              │
+│       ▼                                                                 ▼              │
+│  [ REJECT ]                                                        [ APPROVE ]         │
+│  - Mandatory rejection reason recorded                             - Issues Official   │
+│  - Request status -> "Rejected"                                      Invoice Number    │
+│  - Reserved billing lock & advances                                  (INV-2026-XXXX)   │
+│    released back to "draft"                                        - RECONCILES        │
+│  - Audit Log: action="REJECTED"                                      Workflow Task     │
+│                                                                      Billing to "Billed│
+│                                                                    - Posts to Accounts │
+│                                                                      Receivable Ledger │
+│                                                                    - Syncs to Client   │
+│                                                                      Portal Download   │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
-## 2. How Workflows Are Created & Cascaded
+## Detailed Step-by-Step Breakdown
 
-### A. Creation of Workflow Templates
-* **Location**: `src/pages/workflows/page.tsx` & `src/pages/workflows/[id]/page.tsx`
+### STAGE 1: Creating the Workflow Template
+* **Where**: Workflow Master (`/workflows`) or Workflow Detail (`/workflows/[id]`)
+* **Underlying Model**: `WorkflowTemplate` in `src/lib/data/store.ts`
 * **Hierarchy**:
   ```text
-  WorkflowTemplate
-    └── Milestones (e.g., Planning, Execution, Sign-off)
-          └── Stages (e.g., Data Ingestion, Verification)
-                └── Sub-Stages (e.g., Bank Reconciliation, Ledger Audit)
+  WorkflowTemplate (e.g. WF-STAT-001 "Corporate Statutory Audit & Tax Retainer")
+    └── Milestones (e.g. Planning & Risk Assessment, Substantive Vouching, Audit Sign-off)
+          └── Stages (e.g. Ledger Audit, Bank Reconciliation, Tax Compliance)
+                └── Sub-Stages (e.g. GSTR-2B vs Books, TDS 26AS Matching)
                       └── Template Tasks (Deliverables)
-                            ├── Subtasks (Checklist items)
-                            └── Document Attachments (Workpapers, forms)
+                            ├── Checklist Subtasks (Specific action items)
+                            └── Document Templates (Required workpapers & statutory forms)
   ```
-* **Key Properties of a Workflow**:
-  - `workflow_code`: Unique identifier (e.g., `WF-STAT-001`).
-  - `service_id` & `service_name`: Linked to a service in the Services Catalog (e.g., "Statutory Audit", "Monthly GST Retainer").
-  - `template_tasks`: Deliverables containing relative start offsets (`start_day_offset`), expected duration (`duration_days`), assigned roles, priority, checklist subtasks, and document templates.
+* **Key Properties**:
+  - `workflow_code`: Unique identifier (e.g., `WF-2026-001`).
+  - `service_id` & `service_name`: Bound to a service in the Services Catalog.
+  - `start_day_offset`: Relative start date offset from engagement start (e.g. Day 0, Day 15).
+  - `duration_days`: Expected working days to complete the deliverable.
+  - `assigned_role`: Role responsible (Senior Consultant, Audit Senior, Practice Admin).
 
-### B. Instantiating a Workflow for a Client
-Workflows become active deliverables through two mechanisms:
-1. **Client Onboarding Engagement Cascade (`addServiceEngagementCascade`)**:
-   - When a client subscribes to a service (e.g., during New Client Onboarding), the system matches the service to the published `WorkflowTemplate`.
-   - It automatically generates the client service engagement, calculates milestone deadlines from offsets, and creates the deliverables and subtasks assigned to the designated Relationship Manager or staff.
+---
+
+### STAGE 2: Instantiating the Workflow & Adding Tasks to Client
+Workflows become actionable deliverables for clients via three pathways:
+1. **Client Onboarding Cascade (`addServiceEngagementCascade`)**:
+   - During New Client Onboarding, selecting a service automatically matches the published `WorkflowTemplate`.
+   - The store creates the client service engagement, calculates milestone deadlines from offsets:
+     $$\text{due\_date} = \text{engagement\_start\_date} + \text{start\_day\_offset} + \text{duration\_days}$$
+   - Assigns deliverable tasks and subtasks to the Relationship Manager or staff.
 2. **Bulk Workflow Synchronization (`syncWorkflowTasksToSubscribedClients`)**:
-   - If an administrator modifies or publishes an updated workflow template, they can trigger synchronization. The system scans all active client engagements linked to that service and injects newly added template tasks without duplicating existing deliverables.
+   - If administrators update a workflow template (e.g. new tax checklist item), clicking sync injects newly added tasks across all active subscribed client engagements without duplicating work.
+3. **Direct Task Creation (`addTask`)**:
+   - Team members or automated modules create tasks directly linked to `workflow_id` and `client_id`.
 
 ---
 
-## 3. How Workflow Tasks Connect to Deliverable Invoicing
-
-Once workflow tasks are created and assigned to team members:
-
-1. **Task Execution & Completion**:
-   - Senior staff and managers execute the deliverable tasks (vouching, drafting workpapers, statutory filings).
-   - Once work is complete, the task status is marked as `Completed`.
-
-2. **Task Billing Overview Configuration (`TaskBillingPayload`)**:
-   - For every task, a billing overview can be configured containing:
-     - **Agreed Fee Items**: Line items describing the professional service rendered and base amount.
-     - **Reimbursements**: Segregated into Taxable Reimbursements or Pure Agent (exempt) out-of-pocket expenses.
-     - **GST & Taxes**: CGST + SGST (Intrastate) or IGST (Interstate) at 18% (or custom rate).
-     - **Advance Adjustment**: Automatic deduction against client advance ledger balances.
-   - Status progression:
-     - `draft` / `saved_billing` → Editable by team members.
-     - `invoiced` → Locked when submitted for formal invoice authorization.
-
-3. **Submitting Deliverable for Invoice Approval (`submitTaskBillingForApproval`)**:
-   - The user clicks **Submit for Approval** on the task or from the **Single Invoice** screen.
-   - The system validates that the task is linked to a client and has billing line items.
-   - An `InvoiceRequest` record is generated with:
-     - `request_type: "single"`
-     - SAC Code `998311` (Legal and Accounting Services)
-     - Full tax breakdown (CGST, SGST, IGST)
-     - `status: "Pending Approval"`
-   - An audit trail entry (`InvoiceApprovalLog`) is recorded with `action: "SUBMITTED"`.
+### STAGE 3: Configuring Deliverable Task Billing Overview
+Once tasks are executed:
+1. **Task Execution**: Senior staff and managers vouch records, complete workpapers, and mark task status as `Completed`.
+2. **Task Billing Configuration (`TaskBillingPayload`)**:
+   - Accessed from the Task modal or Single Invoice generator.
+   - **Agreed Fee Items**: Specific line items describing services rendered and professional fees.
+   - **Reimbursements**: Segregated into **Taxable Reimbursements** (18% GST applies) and **Pure Agent Expenses** (exempt government statutory fees).
+   - **Taxes**: Automatically splits taxes based on client place of supply (Intrastate: CGST 9% + SGST 9%; Interstate: IGST 18%).
+   - **Advance Set-Off**: Automatically checks client advance balance and sets off the invoice total.
+3. **Status Progression**:
+   - `draft` &rarr; Editable by staff.
+   - `saved_billing` &rarr; Confirmed locally.
+   - `invoiced` &rarr; Locked upon submission to approval queue.
 
 ---
 
-## 4. How Recurring Invoices Work (Retainer Engine)
+### STAGE 4: Creating the Recurring Retainer (Exclusively Linked to Workflow)
+* **Where**: Recurring Invoices Screen (`/invoices/recurring`) &rarr; **"Create Recurring Invoice"**
+* **Method**: `pmsStore.createRecurringInvoice()`
 
-### A. Purpose & Independence
-* **Location**: `src/pages/invoices/recurring/page.tsx`
-* **Underlying Model**: `RecurringInvoice` in `src/lib/data/store.ts`
-* Recurring invoices represent **scheduled periodic retainers** (e.g., Monthly GST Retainer, Quarterly Audit Advisory) where billing occurs on a calendar cycle regardless of whether tasks are open or closed.
+#### Mandatory Integrity Rules:
+1. **Workflow Selection is Required**:
+   ```ts
+   if (!input.workflow_id) {
+     throw new Error("Every recurring invoice schedule must be exclusively linked to an existing client Workflow.");
+   }
+   ```
+2. **Automatic Deliverable Task Linking**:
+   - The store checks if a task exists under this client and workflow.
+   - If not found, it **automatically creates a Deliverable Task** under the workflow (`addTask`).
+3. **Task Billing Overview Synchronization**:
+   - The store immediately constructs and attaches a `TaskBillingPayload` to the deliverable task.
+   - Sets `recurring_schedule_id: id` and `recurring_schedule_code: schedule_code` (e.g., `REC-2026-0001`).
+   - Populates fee line items with the recurring retainer title and base amount.
+4. **Schedule Configuration**:
+   - **Frequency**: Choice of `Weekly`, `Monthly`, `Quarterly`, `Half-Yearly`, `Yearly`.
+   - **Base Amount & GST**: Fixed contractual fee + 18% GST.
+   - **Status**: Set to `Active`.
+   - `next_billing_date` initialized to start date.
+   - `auto_submit_for_approval` set to `true`.
 
-### B. Creating a Recurring Retainer Schedule (`createRecurringInvoice`)
-Administrators configure a retainer schedule by providing:
-- **Client**: Target client entity.
-- **Retainer Title**: Descriptive service title (e.g., *"Monthly Corporate Retainer & GST Compliance"*).
-- **Billing Frequency**: Choice of:
-  - `Weekly` (+7 days)
-  - `Monthly` (+1 month)
-  - `Quarterly` (+3 months)
-  - `Half-Yearly` (+6 months)
-  - `Yearly` (+1 year)
-- **Base Amount (₹)**: Taxable fee before taxes.
-- **GST Rate**: Default 18% (or custom).
-- **Start Date & End Date**: Duration of the retainer contract.
-- **Notes / Terms**: Custom terms for payment.
+---
 
-**Resulting Record**:
-- System generates code: `REC-YYYY-XXXX` (e.g., `REC-2026-0001`).
-- Status set to `Active`.
-- `next_billing_date` initialized to the start date.
-- `invoices_generated_count` initialized to `0`.
-- `auto_submit_for_approval` set to `true`.
+### STAGE 5: Running the Recurring Scheduler & Anti-Duplicate Engine
+* **Method**: `pmsStore.triggerRecurringScheduler()`
+* Can be run on an automated firm schedule or manually triggered by clicking **"Run Scheduler Check"**.
 
-### C. The Recurring Scheduler Trigger (`triggerRecurringScheduler`)
-Billing cycles can be checked either on an automated firm schedule or on demand via the **Run Scheduler Check** button:
-
-1. **Due Schedule Inspection**:
-   - The scheduler scans all `RecurringInvoice` records where:
+#### Step-by-Step Scheduler Execution & Anti-Duplicate Locks:
+1. **Due Schedule Detection**:
+   - Scans all `RecurringInvoice` records where:
      $$\text{status} = \text{"Active"} \quad \text{AND} \quad \text{next\_billing\_date} \le \text{today}$$
-2. **Invoice Request Generation**:
-   - For every due schedule, the scheduler creates an `InvoiceRequest`:
+2. **Guardrail 1 (Pending Approval Lock)**:
+   - Skips schedule if an `InvoiceRequest` is already in the approval queue with `status: "Pending Approval"`. This prevents duplicate requests if the scheduler is run multiple times before the checker acts.
+3. **Guardrail 2 (Daily Generation Lock)**:
+   - Skips schedule if an invoice was already generated today (`schedule.last_generated_date === today`).
+4. **InvoiceRequest Generation**:
+   - Emits an `InvoiceRequest` containing:
      - `request_type: "recurring"`
      - `recurring_invoice_id: schedule.id`
-     - Description: `"{Title} ({Frequency} Retainer)"`
-     - SAC Code: `998311`
-     - Base Amount + Tax Calculation (CGST/SGST or IGST)
+     - `workflow_id: schedule.workflow_id`
+     - `task_id: task.id`
+     - SAC Code: `998311` (Legal & Accounting Services)
+     - Full tax breakdown (CGST/SGST/IGST)
      - `status: "Pending Approval"`
-3. **Advancing the Billing Cycle**:
-   - The schedule's `next_billing_date` is automatically pushed forward by its frequency:
-     - If Monthly on Nov 26 → Next date becomes Dec 26.
-   - `last_generated_date` is stamped with today's date.
-   - `invoices_generated_count` is incremented by 1.
-4. **Audit Trail Logging**:
-   - An `InvoiceApprovalLog` entry is inserted:
-     - `action: "SUBMITTED"`
-     - `actor_name: "Recurring Billing Scheduler"`
-     - Note: *"Automated cycle triggered for retainer schedule REC-2026-XXXX. Next cycle: YYYY-MM-DD."*
+5. **Cycle Advancement**:
+   - Automatically pushes `next_billing_date` forward by its frequency:
+     - Monthly: +1 month
+     - Quarterly: +3 months
+     - Yearly: +1 year
+   - Increments `invoices_generated_count` by 1.
+   - Stamps `last_generated_date` with today's date.
+   - Records `SUBMITTED` audit trail in `InvoiceApprovalLog`.
 
 ---
 
-## 5. The Permission & Approval Workflow (Maker-Checker Engine)
+### STAGE 6: Central Maker–Checker Approval Gatekeeper & Reconciliation
+* **Where**: Invoice Approval Hub (`/invoices/approval`)
+* **Maker Role**: Senior staff, task managers, and the automated scheduler submit requests.
+* **Checker Role**: Managing Partner and Finance Head hold exclusive authorization authority.
 
-To protect the firm against unauthorized tax document generation, **all invoices must be authorized** through the Invoice Approval screen (`/invoices/approval`).
+#### Decision Pathways:
+1. **IF REJECTED (`rejectInvoiceRequest`)**:
+   - Checker must provide a mandatory rejection reason (e.g., *"Adjust out-of-pocket reimbursements; tax rate incorrect"*).
+   - Request status set to `Rejected`.
+   - Reserved task billing lock and advance holds are released back to `draft`.
+   - Immutable audit trail recorded with `action: "REJECTED"`.
 
-```
-[Employee / Task Manager]
-   or [Automated Scheduler]
-              │
-              ▼
-   (Creates InvoiceRequest)
-   Status: "Pending Approval"
-              │
-              ▼
-    [Invoice Approval Hub]  ◄── Admin / Partner / Finance Head
-              │
-      ┌───────┴───────┐
-      ▼               ▼
-  [APPROVE]       [REJECT]
-```
-
-### A. Role Permissions
-- **Staff / Trainees / Managers (Makers)**:
-  - Can draft billing overviews on tasks.
-  - Can configure recurring retainer schedules.
-  - Can submit requests for approval.
-  - *Cannot* assign an official GST invoice number or finalize tax documents.
-- **Admin / Managing Partner / Finance Head (Checkers)**:
-  - Can access `/invoices/approval`.
-  - Can inspect line items, client GSTIN, SAC codes, place of supply, and advance set-offs.
-  - Holds exclusive authority to execute **Approve** or **Reject**.
-
-### B. What Happens When an Invoice Request is Approved (`approveInvoiceRequest`)
-1. **Official GST Invoice Issuance (`addInvoice`)**:
-   - System assigns an official sequential invoice number (`INV-2026-XXXX`).
-   - Copies client legal address, GSTIN, and line items.
-   - Sets status to `Finalized`.
-2. **Financial Register & Accounts Receivable**:
-   - The invoice is placed into the central Invoice Register (`/invoices`) and **Accounts Receivable** (`/accounts-receivable`).
-   - The client portal immediately displays the finalized invoice with full print and PDF download capabilities.
-3. **Deliverable Task Reconciliation**:
-   - If the request originated from a deliverable task, the billed amount is credited, pending amounts are cleared, and the task billing status moves to `Billed` or `Partially Billed`.
-4. **Request & Audit Update**:
-   - The `InvoiceRequest` status is updated to `Approved` with references to `generated_invoice_id` and `generated_invoice_number`.
-   - Immutable audit log logged: `APPROVED` with `actor_name`, `approved_at`, and approval remarks.
-
-### C. What Happens When an Invoice Request is Rejected (`rejectInvoiceRequest`)
-1. The approver must provide a mandatory rejection reason (e.g., *"Incorrect GST rate applied; please adjust out-of-pocket reimbursements"*).
-2. The `InvoiceRequest` status is set to `Rejected`.
-3. If linked to a deliverable task, reserved pending amounts are released so the staff member can correct the draft and resubmit.
-4. An immutable audit log entry is recorded with `action: "REJECTED"` and the admin's explanation.
+2. **IF APPROVED (`approveInvoiceRequest`)**:
+   - **Official GST Tax Invoice Issuance**: System generates sequential tax number: `INV-2026-XXXX`.
+   - **Accounts Receivable Posting**: Placed into central Invoice Register and `/accounts-receivable`.
+   - **Client Portal Sync**: Downloadable PDF immediately available to client.
+   - **Workflow Reconciliation**: The associated Deliverable Task billing status is automatically updated to **`Billed`** and billed amounts are locked.
+   - **Audit Trail**: Logs `action: "APPROVED"` with approver name, timestamp, and remarks.
 
 ---
 
-## 6. Complete Step-by-Step Data Flow Diagram
+## Technical Data Model Integrity Matrix
 
-```
-+-----------------------------------------------------------------------------------------+
-|                                1. SERVICE WORKFLOW SETUP                                |
-|  - Define Template: Milestones -> Stages -> Sub-Stages -> Deliverable Tasks             |
-|  - Published to Service Catalog (e.g., Corporate Retainer, Statutory Audit)            |
-+-----------------------------------------------------------------------------------------+
-                                             |
-                                             v
-+-----------------------------------------------------------------------------------------+
-|                               2. CLIENT SUBSCRIPTION / CONTRACT                         |
-|  - Client Onboarded & Subscribed to Service Engagement                                  |
-|  - Workflows auto-cascade tasks OR Admin creates Recurring Retainer Schedule            |
-+-----------------------------------------------------------------------------------------+
-                     |                                              |
-                     | [Deliverable Path]                           | [Retainer Path]
-                     v                                              v
-+-----------------------------------------+    +------------------------------------------+
-|          TASK BILLING OVERVIEW          |    |        RECURRING INVOICE SCHEDULE        |
-| - Staff finishes deliverable tasks      |    | - Schedule: REC-2026-0001 (Monthly)      |
-| - Fee items & reimbursements added      |    | - Base fee: Rs. 25,000 + 18% GST         |
-| - Advance adjustments calculated        |    | - Auto-checks next_billing_date <= today |
-| - Submitter clicks "Submit for Approval"|    | - Scheduler generates InvoiceRequest     |
-+-----------------------------------------+    +------------------------------------------+
-                     \                                              /
-                      \                                            /
-                       v                                          v
-+-----------------------------------------------------------------------------------------+
-|                           3. INVOICE REQUEST QUEUE (CENTRAL HUB)                        |
-|  - Status: "Pending Approval"                                                           |
-|  - Contains SAC 998311, GST tax split (CGST+SGST/IGST), Client GSTIN                    |
-|  - Recorded in Audit Trail as "SUBMITTED"                                               |
-+-----------------------------------------------------------------------------------------+
-                                             |
-                                             v
-+-----------------------------------------------------------------------------------------+
-|                          4. CHECKER AUTHORIZATION (/invoices/approval)                  |
-|  - Partner / Finance Admin reviews request and checks tax legality                     |
-|                                                                                         |
-|       [ REJECT ]                                              [ APPROVE ]               |
-|            |                                                       |                    |
-|            v                                                       v                    |
-|  - Mandatory reason recorded                          - Generates Official Invoice      |
-|  - Status -> "Rejected"                                 (e.g., INV-2026-0142)           |
-|  - Released back to draft                             - Moves to Accounts Receivable    |
-|                                                       - Updates Task Billing to Billed  |
-|                                                       - Next billing date advanced      |
-+-----------------------------------------------------------------------------------------+
-```
+| Field | Source Table | Target Entity | Integrity Purpose |
+| :--- | :--- | :--- | :--- |
+| `workflow_id` | `WorkflowTemplate` | `RecurringInvoice` | Permanently anchors retainer to parent workflow |
+| `task_id` | `Task` | `InvoiceRequest` | Links recurring billing to actionable deliverable work |
+| `recurring_schedule_id` | `RecurringInvoice` | `TaskBillingPayload` | Mirrors retainer details directly into Task Billing Overview |
+| `billing_status` | Approval Engine | `Task.billing_status` | Automatically updates workflow deliverable to "Billed" |
+| `next_billing_date` | Scheduler Engine | `RecurringInvoice` | Advances cycle date and prevents duplicate billing |
 
 ---
 
-*File generated directly from Linear Audit PMS production logic.*
+*This architecture guarantees complete transparency, zero orphan billing records, full statutory auditability, and synchronized accounting integrity.*

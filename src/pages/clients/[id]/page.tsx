@@ -1361,7 +1361,7 @@ export default function Client360ProfilePage() {
                       ) : (
                         availableCatalogServices.map((srv) => (
                           <option key={srv.id} value={srv.id}>
-                            {srv.service_name} ({srv.service_code}) — Default: ₹{srv.default_fee}
+                            {srv.service_name} — Default: ₹{srv.default_fee}
                           </option>
                         ))
                       )}
@@ -1404,10 +1404,8 @@ export default function Client360ProfilePage() {
                   {engagements.map((eng) => (
                     <div key={eng.id} className="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 space-y-3 hover:border-neutral-900 transition-all">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-lg">
-                          {eng.service_code}
-                        </span>
-                        <div className="flex items-center gap-1.5">
+                        <h4 className="font-bold text-sm text-slate-900 truncate">{eng.service_name}</h4>
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <Badge variant="secondary" className="text-[10px]">{eng.billing_frequency}</Badge>
                           <Badge variant="success" className="text-[10px]">{eng.status}</Badge>
                           {!isEmployee && (
@@ -1436,7 +1434,6 @@ export default function Client360ProfilePage() {
                           )}
                         </div>
                       </div>
-                      <h4 className="font-bold text-sm text-slate-900">{eng.service_name}</h4>
                       <div className={`grid ${isEmployee ? "grid-cols-2" : "grid-cols-3"} gap-2 text-xs rounded-xl bg-slate-50 border border-slate-300 p-2.5`}>
                         {!isEmployee && (
                           <div>
@@ -1959,7 +1956,6 @@ export default function Client360ProfilePage() {
                           description: `Subscribed client to service catalog engagement: ${eng.service_name}.`,
                           details: {
                             "Service Name": eng.service_name,
-                            "Service Code": eng.service_code,
                             "Agreed Fee": formatCurrency(eng.agreed_fee),
                             "Billing Frequency": eng.billing_frequency,
                             "Payment Terms": eng.payment_terms || "15 Days Net",

@@ -135,10 +135,8 @@ export default function DashboardPage() {
     };
   });
 
-  const filteredServiceStats = serviceClientStats.filter(
-    (item) =>
-      item.service.service_name.toLowerCase().includes(serviceSearch.toLowerCase()) ||
-      item.service.service_code.toLowerCase().includes(serviceSearch.toLowerCase())
+  const filteredServiceStats = serviceClientStats.filter((item) =>
+    item.service.service_name.toLowerCase().includes(serviceSearch.toLowerCase())
   );
 
   // 4. Trailing 6-Month Performance Series from Real Tasks
@@ -815,9 +813,6 @@ export default function DashboardPage() {
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[11px] font-bold text-[#272769] bg-[#E3E2F5] px-2.5 py-0.5 rounded-lg border border-[#E6E4F0]">
-                      {item.service.service_code}
-                    </span>
                     <span className="text-[10px] font-semibold text-[#55557A] uppercase tracking-wider">
                       {item.service.billing_type}
                     </span>

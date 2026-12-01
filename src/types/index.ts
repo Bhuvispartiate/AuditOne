@@ -291,7 +291,7 @@ export interface ClientBankAccount {
 
 export interface Service {
   id: string;
-  service_code: string;
+  service_code?: string;
   service_name: string;
   description: string;
   default_fee: number;

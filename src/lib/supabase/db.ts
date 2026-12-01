@@ -523,14 +523,14 @@ export async function deleteClientContactFromDb(contactId: string): Promise<void
 
 export async function fetchServicesFromDb(): Promise<Service[]> {
   const supabase = createClient();
-  const { data, error } = await supabase.from("services").select("*").order("service_code");
+  const { data, error } = await supabase.from("services").select("*").order("service_name");
   if (error) {
     console.error("Supabase fetch services error:", error);
     throw new Error(error.message);
   }
   return (data || []).map((row: any): Service => ({
     id: row.id,
-    service_code: row.service_code,
+    service_code: row.service_code || "",
     service_name: row.service_name,
     description: row.description || "",
     default_fee: Number(row.default_fee) || 0,
@@ -544,9 +544,12 @@ export async function fetchServicesFromDb(): Promise<Service[]> {
 export async function insertServiceToDb(service: Service): Promise<Service> {
   const supabase = createClient();
   const id = ensureUuid(service.id);
+  const generatedCode =
+    service.service_code?.trim() ||
+    `SRV-${Date.now().toString(36).toUpperCase().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
   const { error } = await supabase.from("services").insert({
     id,
-    service_code: service.service_code,
+    service_code: generatedCode,
     service_name: service.service_name,
     description: service.description || null,
     default_fee: service.default_fee || 0,
@@ -556,7 +559,7 @@ export async function insertServiceToDb(service: Service): Promise<Service> {
     created_at: service.created_at || new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
-  return { ...service, id };
+  return { ...service, id, service_code: generatedCode };
 }
 
 export async function updateServiceInDb(id: string, updates: Partial<Service>): Promise<void> {
@@ -828,13 +831,85 @@ export async function fetchTasksFromDb(): Promise<Task[]> {
   })) as Task[];
 }
 
+async function resolveValidProjectIdForTask(
+  supabase: ReturnType<typeof createClient>,
+  task: Pick<Task, "project_id" | "client_id">
+): Promise<string | null> {
+  if (isUuid(task.project_id)) {
+    const { data: existingProj } = await supabase
+      .from("projects")
+      .select("id")
+      .eq("id", task.project_id)
+      .maybeSingle();
+    if (existingProj?.id) return existingProj.id;
+  }
+
+  if (isUuid(task.client_id)) {
+    const { data: clientProj } = await supabase
+      .from("projects")
+      .select("id")
+      .eq("client_id", task.client_id)
+      .limit(1)
+      .maybeSingle();
+    if (clientProj?.id) return clientProj.id;
+  }
+
+  const { data: generalByCode } = await supabase
+    .from("projects")
+    .select("id")
+    .eq("project_code", "PRJ-GENERAL")
+    .maybeSingle();
+  if (generalByCode?.id) return generalByCode.id;
+
+  const { data: generalByType } = await supabase
+    .from("projects")
+    .select("id")
+    .eq("project_type", "General Project")
+    .limit(1)
+    .maybeSingle();
+  if (generalByType?.id) return generalByType.id;
+
+  const fallbackId = ensureUuid();
+  const today = new Date().toISOString().slice(0, 10);
+  const nextYear = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  const { error: insertProjErr } = await supabase.from("projects").insert({
+    id: fallbackId,
+    project_code: "PRJ-GENERAL",
+    project_name: "General Tasks & Deliverables",
+    project_type: "General Project",
+    priority: "Medium",
+    start_date: today,
+    due_date: nextYear,
+    status: "In Progress",
+    progress_percentage: 0,
+  });
+
+  if (!insertProjErr) return fallbackId;
+
+  const { data: concurrentGeneral } = await supabase
+    .from("projects")
+    .select("id")
+    .eq("project_code", "PRJ-GENERAL")
+    .maybeSingle();
+  if (concurrentGeneral?.id) return concurrentGeneral.id;
+
+  const { data: anyProj } = await supabase
+    .from("projects")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+  return anyProj?.id || null;
+}
+
 export async function insertTaskToDb(task: Task): Promise<Task> {
   const supabase = createClient();
   const id = ensureUuid(task.id);
+  const resolvedProjectId = await resolveValidProjectIdForTask(supabase, task);
   const payload: Record<string, any> = {
     id,
     task_code: task.task_code,
-    project_id: ensureUuid(task.project_id),
+    project_id: resolvedProjectId,
     parent_task_id: task.parent_task_id && isUuid(task.parent_task_id) ? task.parent_task_id : null,
     title: task.title,
     description: task.description || null,
@@ -875,7 +950,7 @@ export async function insertTaskToDb(task: Task): Promise<Task> {
     throw new Error(error.message);
   }
 
-  return { ...task, id };
+  return { ...task, id, ...(resolvedProjectId ? { project_id: resolvedProjectId } : {}) };
 }
 
 export async function updateTaskInDb(id: string, updates: Partial<Task>): Promise<void> {
@@ -914,7 +989,14 @@ export async function updateTaskInDb(id: string, updates: Partial<Task>): Promis
     dbUpdates.assigned_employee_id = isUuid(updates.assigned_employee_id) ? updates.assigned_employee_id : null;
   }
   if (updates.project_id !== undefined && isUuid(updates.project_id)) {
-    dbUpdates.project_id = updates.project_id;
+    const { data: projExists } = await supabase
+      .from("projects")
+      .select("id")
+      .eq("id", updates.project_id)
+      .maybeSingle();
+    if (projExists?.id) {
+      dbUpdates.project_id = projExists.id;
+    }
   }
   if (updates.client_id !== undefined) {
     dbUpdates.client_id = isUuid(updates.client_id) ? updates.client_id : null;

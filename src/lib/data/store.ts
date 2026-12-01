@@ -1430,7 +1430,7 @@ class PMSDataStore {
         if (stageTasks.length > 0) {
           for (const stTask of stageTasks) {
             const t = await this.addTask({
-              title: `${stTask.task_name} (${engagement.client_name || engagement.service_code})`,
+              title: `${stTask.task_name} (${engagement.client_name || engagement.service_name || "Client"})`,
               client_id: engagement.client_id,
               client_name: engagement.client_name,
               service_id: engagement.service_id,
@@ -1487,7 +1487,7 @@ class PMSDataStore {
         start_date: startDate,
         due_date: computedDueDate,
         status: "To Do",
-        description: `Deliverable task for ${engagement.client_name || "client"} under ${engagement.service_code}.`,
+        description: `Deliverable task for ${engagement.client_name || "client"} under ${engagement.service_name || "service"}.`,
         created_by: this.currentUser.id,
         created_by_name: this.currentUser.full_name,
       });
@@ -1522,9 +1522,14 @@ class PMSDataStore {
     },
     options?: { skipDefaultTask?: boolean }
   ): Promise<Project> {
-    const nextNum = this.projects.length + 1;
+    const existingCodes = new Set(this.projects.map((p) => p.project_code));
+    let nextNum = this.projects.length + 1;
     const year = new Date().getFullYear();
-    const project_code = `PRJ-${year}-${String(nextNum).padStart(3, "0")}`;
+    let project_code = `PRJ-${year}-${String(nextNum).padStart(3, "0")}`;
+    while (existingCodes.has(project_code)) {
+      nextNum++;
+      project_code = `PRJ-${year}-${String(nextNum).padStart(3, "0")}`;
+    }
     const id = ensureUuid();
     const today = new Date().toISOString().slice(0, 10);
 
@@ -2318,7 +2323,14 @@ class PMSDataStore {
     }
     const id = ensureUuid();
     const today = new Date().toISOString().slice(0, 10);
-    const parentProject = this.projects.find((p) => p.id === taskData.project_id);
+    const parentProject =
+      (taskData.project_id ? this.projects.find((p) => p.id === taskData.project_id) : undefined) ||
+      (taskData.service_engagement_id
+        ? this.projects.find((p) => p.service_engagement_id === taskData.service_engagement_id)
+        : undefined) ||
+      (taskData.client_id ? this.projects.find((p) => p.client_id === taskData.client_id) : undefined) ||
+      this.projects.find((p) => p.project_code === "PRJ-GENERAL" || p.project_type === "General Project");
+    const resolvedProjectId = parentProject?.id;
     const resolvedClientId = taskData.client_id || parentProject?.client_id;
     const resolvedClient = resolvedClientId ? this.clients.find((c) => c.id === resolvedClientId) : undefined;
     const resolvedClientName = taskData.client_name || resolvedClient?.client_name || parentProject?.client_name;
@@ -2356,6 +2368,7 @@ class PMSDataStore {
 
     const newTask: Task = {
       ...taskData,
+      project_id: resolvedProjectId,
       client_id: resolvedClientId,
       client_name: resolvedClientName,
       project_name: taskData.project_name || parentProject?.project_name,

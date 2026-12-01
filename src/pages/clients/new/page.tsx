@@ -35,7 +35,7 @@ import { ClientExcelImportDialog } from "@/components/clients/client-excel-impor
 interface SelectedRetainerDraft {
   id: string;
   service_id: string;
-  service_code: string;
+  service_code?: string;
   service_name: string;
   default_gst_rate: number;
   billing_frequency: BillingFrequency;
@@ -1522,7 +1522,7 @@ export default function NewClientOnboardingPage() {
                             .filter((srv) => !selectedRetainers.some((r) => r.service_id === srv.id))
                             .map((srv) => (
                               <option key={srv.id} value={srv.id}>
-                                {srv.service_name} ({srv.service_code})
+                                {srv.service_name}
                               </option>
                             ))}
                         </>
@@ -1630,9 +1630,6 @@ export default function NewClientOnboardingPage() {
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                              {ret.service_code}
-                            </span>
                             <span className="text-sm font-bold text-slate-900">
                               {ret.service_name}
                             </span>

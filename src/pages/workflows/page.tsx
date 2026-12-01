@@ -92,6 +92,15 @@ export default function WorkflowsPage() {
     );
   }, [workflows, workflowSearch]);
 
+  const buildDefaultWfCode = (serviceName: string) => {
+    const slug = serviceName
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .toUpperCase()
+      .slice(0, 14);
+    return `WF-${slug || "SRV"}`;
+  };
+
   const handleOpenNewModal = () => {
     if (services.length === 0) {
       toast.error("Please add at least one Service in the Services catalog first.");
@@ -100,7 +109,7 @@ export default function WorkflowsPage() {
     const first = services[0];
     setServiceId(first.id);
     setWfName(first.service_name);
-    setWfCode(`WF-${first.service_code}`);
+    setWfCode(buildDefaultWfCode(first.service_name));
     setDescription("");
     setIsNewModalOpen(true);
   };
@@ -110,7 +119,7 @@ export default function WorkflowsPage() {
     const srv = services.find((s) => s.id === nextServiceId);
     if (srv) {
       setWfName(srv.service_name);
-      setWfCode(`WF-${srv.service_code}`);
+      setWfCode(buildDefaultWfCode(srv.service_name));
     }
   };
 
@@ -406,7 +415,7 @@ export default function WorkflowsPage() {
                 >
                   {services.map((srv) => (
                     <option key={srv.id} value={srv.id}>
-                      {srv.service_name} ({srv.service_code})
+                      {srv.service_name}
                     </option>
                   ))}
                 </select>
