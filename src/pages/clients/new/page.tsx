@@ -643,6 +643,177 @@ export default function NewClientOnboardingPage() {
     }
 
     try {
+      if (constitution === "Proprietorship") {
+        const currentComp = proprietorCompanies[activeCompanyIdx];
+        const allProfiles = {
+          ...companyProfiles,
+          ...(currentComp ? { [currentComp.id]: snapshotCurrentCompanyProfile() } : {}),
+        };
+
+        const companiesToSave = proprietorCompanies.filter((c) => c.company_name.trim() || proprietorCompanies.length === 1);
+        const createdClients: any[] = [];
+        let totalTasksCount = 0;
+
+        for (const comp of companiesToSave) {
+          const prof = allProfiles[comp.id] || snapshotCurrentCompanyProfile();
+          const compNameTrimmed = comp.company_name.trim();
+          const resolvedClientName = compNameTrimmed
+            ? `${clientName.trim()} - ${compNameTrimmed}`
+            : clientName.trim();
+          const resolvedLegalName = compNameTrimmed || legalName;
+
+          const compContacts = [...(prof.contactsList || [])];
+          if (prof.contactPerson?.trim() || prof.mobileNumber?.trim() || prof.email?.trim()) {
+            compContacts.push({
+              id: `cnt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              contact_person: prof.contactPerson?.trim() || resolvedClientName,
+              designation: prof.contactDesignation?.trim() || "Proprietor",
+              mobile_number: prof.mobileNumber?.trim() || "",
+              email: prof.email?.trim() || "",
+              is_primary: compContacts.length === 0,
+            });
+          }
+          if (compContacts.length === 0) {
+            compContacts.push({
+              id: `cnt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              contact_person: resolvedClientName,
+              designation: "Proprietor",
+              mobile_number: "",
+              email: "",
+              is_primary: true,
+            });
+          }
+
+          const compAddresses = [...(prof.addressesList || [])];
+          if (prof.streetAddress?.trim() || prof.city?.trim() || prof.state?.trim() || prof.pinCode?.trim()) {
+            compAddresses.push({
+              id: `addr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              address_type: prof.addressType || "Registered",
+              street_address: prof.streetAddress?.trim() || "",
+              city: prof.city?.trim() || "",
+              state: prof.state?.trim() || "",
+              pin_code: prof.pinCode?.trim() || "",
+              country: "India",
+              is_primary: compAddresses.length === 0,
+            });
+          }
+          if (compAddresses.length === 0) {
+            compAddresses.push({
+              id: `addr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              address_type: "Registered",
+              street_address: "",
+              city: "",
+              state: "",
+              pin_code: "",
+              country: "India",
+              is_primary: true,
+            });
+          }
+
+          const compBanks = [...(prof.bankAccountsList || [])];
+          if (prof.bankName?.trim() || prof.accountNumber?.trim() || prof.ifscCode?.trim()) {
+            compBanks.push({
+              id: `bnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              bank_name: prof.bankName?.trim() || "Primary Bank",
+              account_number: prof.accountNumber?.trim() || "",
+              account_holder_name: resolvedLegalName,
+              account_type: prof.accountType || "Current",
+              ifsc_code: (prof.ifscCode || "").trim().toUpperCase(),
+              branch_name: prof.branchName?.trim() || undefined,
+              upi_id: prof.upiId?.trim() || undefined,
+              is_primary: compBanks.length === 0,
+            });
+          }
+
+          const compExtraRegs = [...(prof.extraRegistrations || [])];
+          const compGstin = (prof.gstin || "").trim().toUpperCase();
+          const compCin = (prof.cin || "").trim().toUpperCase();
+          const compRetainers = prof.selectedRetainers || [];
+          const compRmId = prof.relationshipManagerId || relationshipManagerId;
+          const compRm = employees.find((emp) => emp.id === compRmId);
+
+          const created = await pmsStore.addClient(
+            {
+              client_name: resolvedClientName,
+              legal_name: resolvedLegalName,
+              nick_name: nickName.trim() || undefined,
+              folder_name:
+                compNameTrimmed ||
+                folderName.trim() ||
+                (nickName.trim() ? `${nickName.trim()} ${previewClientCode}` : undefined),
+              reference_name: referenceName || undefined,
+              constitution: "Proprietorship",
+              category,
+              nature_of_income: natureOfIncome,
+              remarks: prof.remarks ?? remarks,
+              relationship_manager_id: compRmId,
+              relationship_manager_name: compRm?.full_name,
+              status: prof.clientStatus || clientStatus,
+              contact: {
+                ...compContacts[0],
+                client_id: "",
+              },
+              contacts: compContacts.map((c: any) => ({ ...c, client_id: "" })),
+              addresses: compAddresses.map((a: any, idx: number) => ({
+                id: a.id || `addr-${idx}-${Date.now()}`,
+                client_id: "",
+                address_type: (a.address_type === "Registration" ? "Registered" : a.address_type) as any,
+                street_address: a.street_address,
+                city: a.city,
+                state: a.state,
+                pin_code: a.pin_code,
+                country: a.country || "India",
+                is_primary: a.is_primary,
+              })),
+              registration: {
+                id: `reg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                client_id: "",
+                pan: (prof.pan || "").trim().toUpperCase(),
+                gstin: compGstin || "Unregistered",
+                cin: compCin || "Unregistered",
+                dob_or_doi: prof.dobOrDoi || undefined,
+                additional_registrations: compExtraRegs,
+              },
+              bank_accounts: compBanks.map((b: any) => ({
+                ...b,
+                client_id: "",
+              })),
+            },
+            { skipDefaultProject: compRetainers.length > 0 }
+          );
+          createdClients.push(created);
+
+          for (const ret of compRetainers) {
+            const result = await pmsStore.addServiceEngagementCascade({
+              client_id: created.id,
+              client_name: created.client_name,
+              service_id: ret.service_id,
+              service_name: ret.service_name,
+              service_code: ret.service_code,
+              agreed_fee: ret.agreed_fee,
+              gst_rate: ret.default_gst_rate,
+              billing_frequency: ret.billing_frequency,
+              payment_terms: ret.payment_terms,
+              relationship_manager_id: compRmId,
+              relationship_manager_name: compRm?.full_name,
+              start_date: ret.start_date,
+              end_date: ret.end_date || undefined,
+              status: "Active",
+              remarks: "Subscribed during client onboarding",
+            });
+            totalTasksCount += result.tasks.length;
+          }
+        }
+
+        toast.success(
+          createdClients.length > 1
+            ? `Onboarded ${createdClients.length} Proprietorship client profiles for ${clientName}${totalTasksCount > 0 ? ` (${totalTasksCount} task(s) created)` : ""}.`
+            : `Client ${createdClients[0]?.client_name || clientName} successfully onboarded.`
+        );
+        navigate(createdClients.length === 1 && createdClients[0] ? `/clients/${createdClients[0].id}` : "/clients");
+        return;
+      }
+
       const newClient = await pmsStore.addClient(
         {
           client_name: clientName,
