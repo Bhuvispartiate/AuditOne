@@ -15,6 +15,9 @@ import {
   DollarSign,
   GitBranch,
   Layers,
+  Search,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +43,8 @@ export default function RecurringInvoicePage() {
   // Recurring Schedule Creation Modal
   const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
   const [recClientId, setRecClientId] = useState("");
+  const [clientSearch, setClientSearch] = useState("");
+  const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
   const [recWorkflowId, setRecWorkflowId] = useState("");
   const [recTitle, setRecTitle] = useState("");
   const [recFrequency, setRecFrequency] = useState<RecurringFrequency>("Monthly");
@@ -56,13 +61,41 @@ export default function RecurringInvoicePage() {
 
   const clients = pmsStore.getClients();
   const workflows = pmsStore.getWorkflows();
+  const allTasks = pmsStore.getTasks();
+  const allEngagements = pmsStore.getAllEngagements();
   const recurringInvoices = pmsStore.getRecurringInvoices();
 
-  useEffect(() => {
-    if (!recClientId && clients.length > 0) {
-      setRecClientId(clients[0].id);
+  const selectedWorkflow = workflows.find((w) => w.id === recWorkflowId);
+  const workflowClients = React.useMemo(() => {
+    if (!selectedWorkflow) return clients;
+    const allowedIds = new Set<string>();
+    (selectedWorkflow.milestones || []).forEach((m) => {
+      (m.allocated_client_ids || []).forEach((cid) => allowedIds.add(cid));
+    });
+    allTasks.forEach((t) => {
+      if (t.workflow_id === selectedWorkflow.id && t.client_id) {
+        allowedIds.add(t.client_id);
+      }
+    });
+    if (selectedWorkflow.service_id) {
+      allEngagements.forEach((e) => {
+        if (e.service_id === selectedWorkflow.service_id && e.client_id) {
+          allowedIds.add(e.client_id);
+        }
+      });
     }
-  }, [clients, recClientId]);
+    return clients.filter((c) => allowedIds.has(c.id));
+  }, [clients, selectedWorkflow, allTasks, allEngagements]);
+
+  useEffect(() => {
+    if (workflowClients.length > 0) {
+      if (!recClientId || !workflowClients.some((c) => c.id === recClientId)) {
+        setRecClientId(workflowClients[0].id);
+      }
+    } else if (recClientId) {
+      setRecClientId("");
+    }
+  }, [workflowClients, recClientId]);
 
   useEffect(() => {
     if (!recWorkflowId && workflows.length > 0) {
@@ -326,7 +359,16 @@ export default function RecurringInvoicePage() {
       </div>
 
       {/* Creation Modal */}
-      <Dialog open={isRecurringModalOpen} onOpenChange={setIsRecurringModalOpen}>
+      <Dialog
+        open={isRecurringModalOpen}
+        onOpenChange={(open) => {
+          setIsRecurringModalOpen(open);
+          if (!open) {
+            setIsClientDropdownOpen(false);
+            setClientSearch("");
+          }
+        }}
+      >
         <DialogContent className="max-w-lg rounded-[24px] border border-slate-200 p-6 space-y-4">
           <DialogHeader>
             <DialogTitle className="text-lg font-black text-slate-900">New Retainer Schedule</DialogTitle>
@@ -336,20 +378,91 @@ export default function RecurringInvoicePage() {
           </DialogHeader>
 
           <form onSubmit={handleCreateRecurring} className="space-y-3.5">
-            <div className="space-y-1">
+            <div className="space-y-1 relative">
               <label className="text-xs font-bold text-slate-700">Client *</label>
-              <select
-                value={recClientId}
-                onChange={(e) => setRecClientId(e.target.value)}
-                required
-                className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+              <button
+                type="button"
+                onClick={() => setIsClientDropdownOpen((prev) => !prev)}
+                className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 flex items-center justify-between gap-2 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               >
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.client_name || c.legal_name}
-                  </option>
-                ))}
-              </select>
+                <span className="truncate">
+                  {(() => {
+                    const selected = workflowClients.find((c) => c.id === recClientId);
+                    return selected
+                      ? `${selected.client_name || selected.legal_name}${selected.client_code ? ` (${selected.client_code})` : ""}`
+                      : workflowClients.length === 0
+                        ? "No clients linked to this workflow"
+                        : "Select a client...";
+                  })()}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              </button>
+
+              {isClientDropdownOpen && (
+                <div className="absolute z-50 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg p-2 space-y-1.5">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <Input
+                      type="text"
+                      value={clientSearch}
+                      onChange={(e) => setClientSearch(e.target.value)}
+                      placeholder="Search client name or code..."
+                      autoFocus
+                      className="pl-8 h-8 rounded-lg border-slate-200 text-xs"
+                    />
+                  </div>
+                  <div className="max-h-48 overflow-y-auto space-y-0.5">
+                    {workflowClients
+                      .filter((c) => {
+                        const q = clientSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (c.client_name || "").toLowerCase().includes(q) ||
+                          (c.legal_name || "").toLowerCase().includes(q) ||
+                          (c.client_code || "").toLowerCase().includes(q)
+                        );
+                      })
+                      .map((c) => {
+                        const isSelected = c.id === recClientId;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => {
+                              setRecClientId(c.id);
+                              setIsClientDropdownOpen(false);
+                              setClientSearch("");
+                            }}
+                            className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors ${
+                              isSelected
+                                ? "bg-slate-900 text-white font-bold"
+                                : "hover:bg-slate-100 text-slate-800 font-medium"
+                            }`}
+                          >
+                            <span className="truncate">
+                              {c.client_name || c.legal_name}
+                              {c.client_code ? ` (${c.client_code})` : ""}
+                            </span>
+                            {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    {workflowClients.filter((c) => {
+                      const q = clientSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        (c.client_name || "").toLowerCase().includes(q) ||
+                        (c.legal_name || "").toLowerCase().includes(q) ||
+                        (c.client_code || "").toLowerCase().includes(q)
+                      );
+                    }).length === 0 && (
+                      <p className="text-[11px] text-slate-400 text-center py-3">
+                        No clients linked to this workflow.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1">

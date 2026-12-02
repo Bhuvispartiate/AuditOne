@@ -37,6 +37,7 @@ import {
   SlidersHorizontal,
   ChevronDown,
   Filter,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -66,7 +67,7 @@ import {
   canEmployeeEditTasks,
 } from "@/lib/access";
 import { getStyleForColor } from "@/lib/task-status-styles";
-import { formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 import {
   TaskStatus,
   ProjectPriority,
@@ -311,8 +312,8 @@ function TasksContent() {
     : allTasks;
   const clients = isEmployee
     ? allClients.filter((c) =>
-        isClientAssignedToEmployee(c, empId, projects, allTasks, allEngagements)
-      )
+      isClientAssignedToEmployee(c, empId, projects, allTasks, allEngagements)
+    )
     : allClients;
   const taskStatuses = pmsStore.getTaskStatuses();
   const statusNames = taskStatuses.map((s) => s.label);
@@ -853,13 +854,11 @@ function TasksContent() {
           setDragOverEmployeeId(null);
           setDragOverStatus(null);
         }}
-        className={`rounded-2xl border-[1.5px] p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:border-neutral-900 transition-all space-y-2.5 ${
-          selectedTaskIds.includes(task.id)
-            ? "border-violet-600 ring-2 ring-violet-500/30 bg-violet-50/20"
-            : "border-slate-300 bg-white"
-        } ${
-          isEmployee ? "" : "cursor-grab active:cursor-grabbing"
-        }`}
+        className={`rounded-2xl border-[1.5px] p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:border-neutral-900 transition-all space-y-2.5 ${selectedTaskIds.includes(task.id)
+          ? "border-violet-600 ring-2 ring-violet-500/30 bg-violet-50/20"
+          : "border-slate-300 bg-white"
+          } ${isEmployee ? "" : "cursor-grab active:cursor-grabbing"
+          }`}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -886,8 +885,8 @@ function TasksContent() {
                 task.priority === "Urgent"
                   ? "destructive"
                   : task.priority === "High"
-                  ? "warning"
-                  : "outline"
+                    ? "warning"
+                    : "outline"
               }
               className="text-[10px] rounded-full"
             >
@@ -1004,13 +1003,12 @@ function TasksContent() {
           {/* Billing Status Badge & Quick Bill Action */}
           {task.is_billable ? (
             <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
-              <span className={`px-2 py-0.5 rounded-md font-extrabold flex items-center gap-1 border ${
-                task.billing_status === "Billed"
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                  : task.billing_status === "Partially Billed"
+              <span className={`px-2 py-0.5 rounded-md font-extrabold flex items-center gap-1 border ${task.billing_status === "Billed"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                : task.billing_status === "Partially Billed"
                   ? "bg-sky-50 text-sky-800 border-sky-300"
                   : "bg-amber-50 text-amber-900 border-amber-300"
-              }`}>
+                }`}>
                 <Receipt className="h-2.5 w-2.5" />
                 <span>₹{(task.billing_amount || 0).toLocaleString("en-IN")} • {task.billing_status || "To Be Billed"}</span>
               </span>
@@ -1149,11 +1147,10 @@ function TasksContent() {
             onClick={() => {
               updateViewMode("category");
             }}
-            className={`flex items-center gap-1.5 transition-colors ${
-              viewMode === "category" && !selectedCategoryId
-                ? "text-[#111827] font-extrabold cursor-default"
-                : "text-slate-600 hover:text-slate-900 hover:underline"
-            }`}
+            className={`flex items-center gap-1.5 transition-colors ${viewMode === "category" && !selectedCategoryId
+              ? "text-[#111827] font-extrabold cursor-default"
+              : "text-slate-600 hover:text-slate-900 hover:underline"
+              }`}
           >
             <FolderTree className="h-4 w-4 text-violet-600 shrink-0" />
             <span>Tasks</span>
@@ -1206,8 +1203,8 @@ function TasksContent() {
                     {viewMode === "category"
                       ? "1. Category Wise"
                       : viewMode === "employee"
-                      ? "2. Employee Wise"
-                      : "3. Status Wise"}
+                        ? "2. Employee Wise"
+                        : "3. Status Wise"}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                 </Button>
@@ -1218,9 +1215,8 @@ function TasksContent() {
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={() => updateViewMode("category")}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                    viewMode === "category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
-                  }`}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${viewMode === "category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                    }`}
                 >
                   <FolderTree className="h-4 w-4 text-violet-600" />
                   <span>1. Category Wise</span>
@@ -1229,9 +1225,8 @@ function TasksContent() {
 
                 <DropdownMenuItem
                   onClick={() => updateViewMode("employee")}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                    viewMode === "employee" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
-                  }`}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${viewMode === "employee" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                    }`}
                 >
                   <Users className="h-4 w-4 text-sky-600" />
                   <span>2. Employee Wise</span>
@@ -1240,9 +1235,8 @@ function TasksContent() {
 
                 <DropdownMenuItem
                   onClick={() => updateViewMode("status")}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                    viewMode === "status" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
-                  }`}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${viewMode === "status" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                    }`}
                 >
                   <Columns3 className="h-4 w-4 text-emerald-600" />
                   <span>3. Status Wise</span>
@@ -1530,8 +1524,8 @@ function TasksContent() {
                       {categoryViewMode === "sub-category"
                         ? "1. Category Wise"
                         : categoryViewMode === "employee"
-                        ? "2. Employee Wise"
-                        : "3. Status Wise"}
+                          ? "2. Employee Wise"
+                          : "3. Status Wise"}
                     </span>
                     <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                   </Button>
@@ -1542,9 +1536,8 @@ function TasksContent() {
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     onClick={() => setCategoryViewMode("sub-category")}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                      categoryViewMode === "sub-category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
-                    }`}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${categoryViewMode === "sub-category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                      }`}
                   >
                     <FolderTree className="h-4 w-4 text-violet-600" />
                     <span>1. Category Wise</span>
@@ -1553,9 +1546,8 @@ function TasksContent() {
 
                   <DropdownMenuItem
                     onClick={() => setCategoryViewMode("employee")}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                      categoryViewMode === "employee" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
-                    }`}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${categoryViewMode === "employee" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                      }`}
                   >
                     <Users className="h-4 w-4 text-sky-600" />
                     <span>2. Employee Wise</span>
@@ -1564,9 +1556,8 @@ function TasksContent() {
 
                   <DropdownMenuItem
                     onClick={() => setCategoryViewMode("status")}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                      categoryViewMode === "status" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
-                    }`}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${categoryViewMode === "status" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                      }`}
                   >
                     <Columns3 className="h-4 w-4 text-emerald-600" />
                     <span>3. Status Wise</span>
@@ -1800,11 +1791,10 @@ function TasksContent() {
                                 toast.success(`Task moved to ${sub.name}`);
                               }
                             }}
-                            className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
-                              isDropOver
-                                ? "border-neutral-900 bg-slate-100/90 shadow-md ring-2 ring-violet-500/20"
-                                : "border-slate-300 bg-slate-50/70"
-                            }`}
+                            className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${isDropOver
+                              ? "border-neutral-900 bg-slate-100/90 shadow-md ring-2 ring-violet-500/20"
+                              : "border-slate-300 bg-slate-50/70"
+                              }`}
                           >
                             {/* Column Header */}
                             <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
@@ -1859,80 +1849,82 @@ function TasksContent() {
                                         <Button
                                           type="button"
                                           variant="outline"
-                                          size="sm"
+                                          size="icon"
                                           onClick={() => handleOpenCreateTaskForSubGroup(sub.id)}
-                                          className="h-6 px-2 text-[10px] font-bold rounded-lg gap-1 border-slate-300 bg-white hover:bg-slate-100 text-slate-800"
+                                          className="h-6 w-6 rounded-lg border-slate-300 bg-white hover:bg-slate-100 text-slate-800"
                                           title={`Add Task to ${sub.name}`}
                                         >
-                                          <Plus className="h-3 w-3" />
-                                          <span>Add Task</span>
+                                          <Plus className="h-3.5 w-3.5" />
                                         </Button>
                                       )}
-                                      {!isEmployee && subTasks.length > 0 && (
-                                        <Button
-                                          type="button"
-                                          variant="ghost"
-                                          size="icon"
-                                          onClick={() => handleSelectAllInSub(sub.id)}
-                                          className="h-6 w-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                          title={
-                                            subTasks.every((t) => selectedTaskIds.includes(t.id))
-                                              ? "Deselect all in this sub-group"
-                                              : "Select all in this sub-group"
-                                          }
-                                        >
-                                          {subTasks.every((t) => selectedTaskIds.includes(t.id)) ? (
-                                            <CheckSquare className="h-3.5 w-3.5 text-violet-600" />
-                                          ) : (
-                                            <Square className="h-3.5 w-3.5 text-slate-400" />
+                                      <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-6 w-6 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                                            title="Sub-group Options"
+                                          >
+                                            <MoreHorizontal className="h-3.5 w-3.5" />
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end" className="w-48 rounded-xl">
+                                          {!isEmployee && subTasks.length > 0 && (
+                                            <DropdownMenuItem
+                                              onClick={() => handleSelectAllInSub(sub.id)}
+                                              className="text-xs font-semibold gap-2 cursor-pointer"
+                                            >
+                                              {subTasks.every((t) => selectedTaskIds.includes(t.id)) ? (
+                                                <>
+                                                  <CheckSquare className="h-3.5 w-3.5 text-violet-600" />
+                                                  <span>Deselect All Tasks</span>
+                                                </>
+                                              ) : (
+                                                <>
+                                                  <Square className="h-3.5 w-3.5 text-slate-500" />
+                                                  <span>Select All Tasks</span>
+                                                </>
+                                              )}
+                                            </DropdownMenuItem>
                                           )}
-                                        </Button>
-                                      )}
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setWhatsAppContext({
-                                            open: true,
-                                            contextType: "sub-category",
-                                            subCategory: sub,
-                                            category: selectedCategory,
-                                          });
-                                        }}
-                                        className="h-6 w-6 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                                        title="Send WhatsApp Update for this Sub-group"
-                                      >
-                                        <MessageSquare className="h-3 w-3 text-emerald-600" />
-                                      </Button>
-                                      {!isEmployee && (
-                                        <>
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
+                                          <DropdownMenuItem
                                             onClick={() => {
-                                              setInlineEditingSubId(sub.id);
-                                              setInlineSubName(sub.name);
+                                              setWhatsAppContext({
+                                                open: true,
+                                                contextType: "sub-category",
+                                                subCategory: sub,
+                                                category: selectedCategory,
+                                              });
                                             }}
-                                            className="h-6 w-6 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100"
-                                            title="Rename Sub-group"
+                                            className="text-xs font-semibold gap-2 text-emerald-700 focus:text-emerald-700 cursor-pointer"
                                           >
-                                            <Pencil className="h-3 w-3" />
-                                          </Button>
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => handleDeleteSubCategory(sub)}
-                                            className="h-6 w-6 rounded-lg text-rose-400 hover:text-rose-700 hover:bg-rose-50"
-                                            title="Delete Sub-group"
-                                          >
-                                            <Trash2 className="h-3 w-3" />
-                                          </Button>
-                                        </>
-                                      )}
+                                            <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
+                                            <span>WhatsApp Update</span>
+                                          </DropdownMenuItem>
+                                          {!isEmployee && (
+                                            <>
+                                              <DropdownMenuItem
+                                                onClick={() => {
+                                                  setInlineEditingSubId(sub.id);
+                                                  setInlineSubName(sub.name);
+                                                }}
+                                                className="text-xs font-semibold gap-2 cursor-pointer"
+                                              >
+                                                <Pencil className="h-3.5 w-3.5 text-slate-500" />
+                                                <span>Rename Sub-group</span>
+                                              </DropdownMenuItem>
+                                              <DropdownMenuItem
+                                                onClick={() => handleDeleteSubCategory(sub)}
+                                                className="text-xs font-semibold gap-2 text-rose-600 focus:text-rose-600 cursor-pointer"
+                                              >
+                                                <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                                                <span>Delete Sub-group</span>
+                                              </DropdownMenuItem>
+                                            </>
+                                          )}
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
                                     </div>
                                   </>
                                 )}
@@ -1946,11 +1938,10 @@ function TasksContent() {
                                   type="button"
                                   size="sm"
                                   onClick={() => handlePasteOrMoveToSubCategory(sub.id, sub.name)}
-                                  className={`w-full h-8 text-xs font-bold rounded-xl gap-1.5 shadow-sm transition-all ${
-                                    taskClipboard.mode === "copy"
-                                      ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200"
-                                      : "bg-[#272769] hover:bg-[#1E1E4F] text-white"
-                                  }`}
+                                  className={`w-full h-8 text-xs font-bold rounded-xl gap-1.5 shadow-sm transition-all ${taskClipboard.mode === "copy"
+                                    ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200"
+                                    : "bg-[#272769] hover:bg-[#1E1E4F] text-white"
+                                    }`}
                                 >
                                   {taskClipboard.mode === "copy" ? (
                                     <>
@@ -2087,11 +2078,10 @@ function TasksContent() {
                           }
                         }
                       }}
-                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
-                        isDropOver
-                          ? "border-sky-600 bg-sky-50/90 shadow-md ring-2 ring-sky-500/20"
-                          : "border-slate-300 bg-slate-50/70"
-                      }`}
+                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${isDropOver
+                        ? "border-sky-600 bg-sky-50/90 shadow-md ring-2 ring-sky-500/20"
+                        : "border-slate-300 bg-slate-50/70"
+                        }`}
                     >
                       {/* Employee Column Header */}
                       <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
@@ -2211,11 +2201,10 @@ function TasksContent() {
                           }
                         }
                       }}
-                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
-                        isDropOver
-                          ? "border-rose-600 bg-rose-50/90 shadow-md ring-2 ring-rose-500/20"
-                          : "border-dashed border-slate-300 bg-slate-50/70"
-                      }`}
+                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${isDropOver
+                        ? "border-rose-600 bg-rose-50/90 shadow-md ring-2 ring-rose-500/20"
+                        : "border-dashed border-slate-300 bg-slate-50/70"
+                        }`}
                     >
                       <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -2301,11 +2290,10 @@ function TasksContent() {
                           setTick((t) => t + 1);
                         }
                       }}
-                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
-                        isDropOver
-                          ? "border-emerald-600 bg-emerald-50/90 shadow-md ring-2 ring-emerald-500/20"
-                          : "border-slate-300 bg-slate-50/70"
-                      }`}
+                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${isDropOver
+                        ? "border-emerald-600 bg-emerald-50/90 shadow-md ring-2 ring-emerald-500/20"
+                        : "border-slate-300 bg-slate-50/70"
+                        }`}
                     >
                       {/* Status Column Header */}
                       <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
@@ -2360,7 +2348,7 @@ function TasksContent() {
         </div>
       )}
 
-      
+
       {/* ========================================================================= */}
       {/* VIEW MODE 2: EMPLOYEE-WISE KANBAN BOARD & WORKLOAD VISUALS                */}
       {/* ========================================================================= */}
@@ -2573,11 +2561,10 @@ function TasksContent() {
                         }
                       }
                     }}
-                    className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
-                      isDropOver
-                        ? "border-sky-600 bg-sky-50/90 shadow-md ring-2 ring-sky-500/20"
-                        : "border-slate-300 bg-slate-50/70"
-                    }`}
+                    className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${isDropOver
+                      ? "border-sky-600 bg-sky-50/90 shadow-md ring-2 ring-sky-500/20"
+                      : "border-slate-300 bg-slate-50/70"
+                      }`}
                   >
                     {/* Employee Column Header */}
                     <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
@@ -2756,11 +2743,10 @@ function TasksContent() {
                         }
                       }
                     }}
-                    className={`rounded-[24px] border-[1.5px] border-dashed transition-all flex flex-col max-h-[82vh] ${
-                      isDropOver
-                        ? "border-amber-600 bg-amber-50/90 shadow-md ring-2 ring-amber-500/20"
-                        : "border-slate-300 bg-slate-50/50"
-                    }`}
+                    className={`rounded-[24px] border-[1.5px] border-dashed transition-all flex flex-col max-h-[82vh] ${isDropOver
+                      ? "border-amber-600 bg-amber-50/90 shadow-md ring-2 ring-amber-500/20"
+                      : "border-slate-300 bg-slate-50/50"
+                      }`}
                   >
                     <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
@@ -2970,11 +2956,10 @@ function TasksContent() {
                         setTick((t) => t + 1);
                       }
                     }}
-                    className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
-                      isDropOver
-                        ? "border-emerald-600 bg-emerald-50/90 shadow-md ring-2 ring-emerald-500/20"
-                        : "border-slate-300 bg-slate-50/70"
-                    }`}
+                    className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${isDropOver
+                      ? "border-emerald-600 bg-emerald-50/90 shadow-md ring-2 ring-emerald-500/20"
+                      : "border-slate-300 bg-slate-50/70"
+                      }`}
                   >
                     {/* Status Column Header */}
                     <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
@@ -3075,7 +3060,7 @@ function TasksContent() {
         </div>
       )}
 
-{/* ========================================================================= */}
+      {/* ========================================================================= */}
       {/* MODAL: ADD / EDIT CATEGORY                                                */}
       {/* ========================================================================= */}
       <Dialog open={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen}>
@@ -3268,71 +3253,57 @@ function TasksContent() {
               </div>
             </DialogHeader>
 
-            <form onSubmit={handleCreateTask} className="space-y-6 pt-4">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Left Column: Scope, Title, Project, Subtasks, Checkpoints (7 cols) */}
+            <form onSubmit={handleCreateTask} className="space-y-5 pt-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left Column: Task Details & Subtasks (7 cols) */}
                 <div className="lg:col-span-7 space-y-4">
-                  {selectedCategory && (
+                  <div className="rounded-2xl border border-slate-300 bg-white p-4 space-y-3.5 shadow-xs">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                      Task Details
+                    </h4>
+
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">Sub-group Column *</label>
+                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Building2 className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>Allotted Client *</span>
+                      </label>
                       <select
-                        value={modalSubCategoryId}
-                        onChange={(e) => setModalSubCategoryId(e.target.value)}
+                        value={modalClientId}
+                        onChange={(e) => setModalClientId(e.target.value)}
                         className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold focus:border-neutral-900 shadow-xs"
+                        required
                       >
-                        {subCategories.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.code || "SUB"})
+                        <option value="">-- Choose Client to Allot --</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.client_name} ({c.client_code})
                           </option>
                         ))}
                       </select>
                     </div>
-                  )}
 
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Task Title *</label>
-                    <Input
-                      placeholder="e.g. Scrutinize 26AS TDS credits against General Ledger"
-                      value={taskTitle}
-                      onChange={(e) => setTaskTitle(e.target.value)}
-                      className="h-10 text-xs rounded-xl border-slate-300 font-semibold focus-visible:ring-neutral-900"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        <Building2 className="h-3.5 w-3.5 text-emerald-600" />
-                        <span>Allotted Client *</span>
-                      </span>
-                      <span className="text-[10px] text-emerald-700 font-bold">Client 360 Allotment</span>
-                    </label>
-                    <select
-                      value={modalClientId}
-                      onChange={(e) => setModalClientId(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold focus:border-neutral-900 shadow-xs"
-                      required
-                    >
-                      <option value="">-- Choose Client to Allot --</option>
-                      {clients.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.client_name} ({c.client_code})
-                        </option>
-                      ))}
-                    </select>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700">Task Title *</label>
+                      <Input
+                        placeholder="e.g. Scrutinize 26AS TDS credits against General Ledger"
+                        value={taskTitle}
+                        onChange={(e) => setTaskTitle(e.target.value)}
+                        className="h-10 text-xs rounded-xl border-slate-300 font-semibold focus-visible:ring-neutral-900"
+                        required
+                      />
+                    </div>
                   </div>
 
                   {/* Subtasks Checklist Builder */}
                   <div className="space-y-2.5 rounded-2xl border border-slate-300 bg-white p-4 shadow-xs">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <ListChecks className="h-4 w-4 text-slate-700" />
                         <label className="text-xs font-bold text-slate-900">
                           Subtasks &amp; Step Checklist ({draftSubtasks.length})
                         </label>
                       </div>
-                      <span className="text-[10px] text-slate-500 font-medium">Break deliverable into trackable steps</span>
+                      <span className="text-[10px] text-slate-500 font-medium">Break deliverable into steps</span>
                     </div>
 
                     <div className="flex gap-2">
@@ -3455,114 +3426,10 @@ function TasksContent() {
                     </div>
                   </div>
 
-                  {/* Finance & Task Billing Section */}
-                  <div className={`rounded-2xl border transition-all p-4 space-y-3.5 shadow-xs ${
-                    isBillable
-                      ? "border-amber-300 bg-gradient-to-br from-amber-50/80 via-white to-amber-50/30"
-                      : "border-slate-300 bg-white"
-                  }`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5">
-                        <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
-                          isBillable ? "bg-amber-600 text-white" : "bg-slate-200 text-slate-700"
-                        }`}>
-                          <Receipt className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h5 className="text-xs font-extrabold text-[#111827]">
-                              Task Billing & Finance Integration
-                            </h5>
-                            <Badge
-                              variant="outline"
-                              className={isBillable ? "border-amber-300 bg-amber-100 text-amber-900 font-bold text-[10px]" : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"}
-                            >
-                              {isBillable ? "Billable Task" : "Non-Billable"}
-                            </Badge>
-                          </div>
-                          <p className="text-[11px] text-[#4b5563] leading-snug">
-                            {isBillable
-                              ? "When completed, this deliverable automatically enters the Single/Bulk Invoice billing register."
-                              : "Operational task excluded from client invoice generation and billing cycles."}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsBillable(false);
-                            setBillingAmount("");
-                          }}
-                          className={`px-2.5 py-1 text-xs font-extrabold rounded-lg transition-all ${
-                            !isBillable ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-                          }`}
-                        >
-                          Non-Billable
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setIsBillable(true)}
-                          className={`px-2.5 py-1 text-xs font-extrabold rounded-lg transition-all ${
-                            isBillable ? "bg-amber-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
-                          }`}
-                        >
-                          Billable
-                        </button>
-                      </div>
-                    </div>
-
-                    {isBillable && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-amber-200/80">
-                        <div className="sm:col-span-1 space-y-1">
-                          <label className="text-[11px] font-extrabold text-[#111827] flex items-center gap-1">
-                            <span>Billable Amount (₹)</span>
-                            <span className="text-rose-600 font-bold">*</span>
-                          </label>
-                          <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#6b7280]">
-                              ₹
-                            </span>
-                            <Input
-                              type="number"
-                              min={1}
-                              step="any"
-                              value={billingAmount}
-                              onChange={(e) => setBillingAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                              placeholder="e.g. 15000"
-                              required={isBillable}
-                              className="pl-7 h-9 rounded-xl border-amber-300 bg-white font-bold text-xs focus:ring-amber-500"
-                            />
-                          </div>
-                          <span className="text-[10px] text-amber-800 font-semibold">
-                            Currency: INR (₹)
-                          </span>
-                        </div>
-
-                        <div className="sm:col-span-2 space-y-1">
-                          <label className="text-[11px] font-extrabold text-[#111827]">
-                            Billing Service Description (Optional)
-                          </label>
-                          <Input
-                            type="text"
-                            value={billingDescription}
-                            onChange={(e) => setBillingDescription(e.target.value)}
-                            placeholder="e.g. Filing charges & statutory audit fees"
-                            className="h-9 rounded-xl border-amber-300 bg-white text-xs"
-                          />
-                          <span className="text-[10px] text-[#4b5563]">
-                            Appears as line-item description in GST Invoice drafts.
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
                   {/* WhatsApp Integration Toggle Card */}
-                  <div className="rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-50/80 to-teal-50/40 p-4 space-y-3 shadow-xs">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5">
+                  <div className="rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-50/80 to-teal-50/40 p-4 space-y-2.5 shadow-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
                         <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                           <MessageSquare className="h-4 w-4" />
                         </div>
@@ -3571,7 +3438,7 @@ function TasksContent() {
                             WhatsApp Communication
                           </h5>
                           <p className="text-[11px] text-emerald-700 leading-snug">
-                            Enable one-click client WhatsApp messaging and template notifications for this task.
+                            One-click client WhatsApp updates
                           </p>
                         </div>
                       </div>
@@ -3579,18 +3446,144 @@ function TasksContent() {
                         type="checkbox"
                         checked={taskWhatsAppEnabled}
                         onChange={(e) => setTaskWhatsAppEnabled(e.target.checked)}
-                        className="h-5 w-5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0 mt-0.5"
+                        className="h-5 w-5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
                       />
                     </div>
                     {taskWhatsAppEnabled && (
-                      <div className="rounded-xl bg-white/80 border border-emerald-200/80 p-2.5 text-[10px] text-emerald-900 font-medium">
-                        ✓ Phone number will automatically fetch from Client 360 profile.
-                        <br />
-                        ✓ Pre-configured WhatsApp templates accessible with 1 click.
+                      <div className="rounded-xl bg-white/80 border border-emerald-200/80 px-3 py-2 text-[10px] text-emerald-900 font-medium">
+                        ✓ Auto-fetches client phone from Client 360 &amp; enables templates.
                       </div>
                     )}
                   </div>
                 </div>
+              </div>
+
+              {/* Full-Width Finance & Task Billing Section */}
+              <div className={`rounded-2xl border transition-all p-4 space-y-3.5 shadow-xs ${isBillable
+                ? "border-amber-300 bg-gradient-to-br from-amber-50/80 via-white to-amber-50/30"
+                : "border-slate-300 bg-white"
+                }`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${isBillable ? "bg-amber-600 text-white" : "bg-slate-200 text-slate-700"
+                      }`}>
+                      <Receipt className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h5 className="text-xs font-extrabold text-[#111827]">
+                          Task Billing &amp; Finance Integration
+                        </h5>
+                        <Badge
+                          variant="outline"
+                          className={isBillable ? "border-amber-300 bg-amber-100 text-amber-900 font-bold text-[10px]" : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"}
+                        >
+                          {isBillable ? "Billable Task" : "Non-Billable"}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-[#4b5563] leading-snug mt-0.5">
+                        {isBillable
+                          ? "When completed, this deliverable automatically enters the Single/Bulk Invoice billing register."
+                          : "Operational task excluded from client invoice generation and billing cycles."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0 self-start sm:self-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsBillable(false);
+                        setBillingAmount("");
+                      }}
+                      className={`px-3 py-1.5 text-xs font-extrabold rounded-lg transition-all ${!isBillable ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                        }`}
+                    >
+                      Non-Billable
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsBillable(true)}
+                      className={`px-3 py-1.5 text-xs font-extrabold rounded-lg transition-all ${isBillable ? "bg-amber-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
+                        }`}
+                    >
+                      Billable
+                    </button>
+                  </div>
+                </div>
+
+                {isBillable && (
+                  <div className="space-y-3 pt-3 border-t border-amber-200/80">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                      <div className="sm:col-span-4 space-y-1">
+                        <label className="text-[11px] font-extrabold text-[#111827] flex items-center gap-1">
+                          <span>Billable Amount (₹)</span>
+                          <span className="text-rose-600 font-bold">*</span>
+                        </label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#6b7280]">
+                            ₹
+                          </span>
+                          <Input
+                            type="number"
+                            min={1}
+                            step="any"
+                            value={billingAmount}
+                            onChange={(e) => setBillingAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                            placeholder="e.g. 15000"
+                            required={isBillable}
+                            className="pl-7 h-9 rounded-xl border-amber-300 bg-white font-bold text-xs focus:ring-amber-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-8 space-y-1">
+                        <label className="text-[11px] font-extrabold text-[#111827]">
+                          Billing Service Description (Optional)
+                        </label>
+                        <Input
+                          type="text"
+                          value={billingDescription}
+                          onChange={(e) => setBillingDescription(e.target.value)}
+                          placeholder="e.g. Filing charges & statutory audit fees (appears on GST Invoice drafts)"
+                          className="h-9 rounded-xl border-amber-300 bg-white text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Billing Overview Summary */}
+                    <div className="rounded-xl border border-amber-200 bg-white/90 p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                          Billing Overview
+                        </span>
+                        <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-900 text-[10px] font-bold">
+                          Status: To Be Billed
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2.5 text-xs">
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2">
+                          <span className="text-[10px] font-semibold text-slate-500 block">Base Amount</span>
+                          <span className="font-extrabold text-slate-900">
+                            {formatCurrency(Number(billingAmount) || 0)}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2">
+                          <span className="text-[10px] font-semibold text-slate-500 block">Est. GST (18%)</span>
+                          <span className="font-extrabold text-slate-900">
+                            {formatCurrency(Math.round(((Number(billingAmount) || 0) * 0.18 + Number.EPSILON) * 100) / 100)}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2">
+                          <span className="text-[10px] font-semibold text-amber-800 block">Total Invoice Value</span>
+                          <span className="font-extrabold text-amber-950">
+                            {formatCurrency(Math.round(((Number(billingAmount) || 0) * 1.18 + Number.EPSILON) * 100) / 100)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <DialogFooter className="pt-4 border-t border-slate-300 flex items-center justify-between sm:justify-between">
@@ -3646,8 +3639,8 @@ function TasksContent() {
                   {deleteTarget?.type === "category"
                     ? "Delete Practice Category"
                     : deleteTarget?.type === "sub-category"
-                    ? "Delete Sub-group"
-                    : "Delete Task"}
+                      ? "Delete Sub-group"
+                      : "Delete Task"}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 font-medium">
                   Moved to Recycle Bin (25-day safe recovery window enabled).
@@ -3759,8 +3752,8 @@ function TasksContent() {
                 {deleteTarget?.type === "category"
                   ? "Category"
                   : deleteTarget?.type === "sub-category"
-                  ? "Sub-group"
-                  : "Task"}
+                    ? "Sub-group"
+                    : "Task"}
               </span>
             </Button>
           </DialogFooter>
@@ -3986,45 +3979,45 @@ function TasksContent() {
         client={
           whatsAppContext?.task
             ? (() => {
-                const t = whatsAppContext.task!;
-                const cId = t.client_id;
-                const cName = t.client_name?.trim().toLowerCase();
-                let match = allClients.find(
-                  (c) =>
-                    (cId && c.id === cId) ||
-                    (cName &&
-                      (c.client_name.trim().toLowerCase() === cName ||
-                        c.nick_name?.trim().toLowerCase() === cName ||
-                        c.legal_name?.trim().toLowerCase() === cName))
-                );
-                if (!match && t.project_id) {
-                  const proj = projects.find((p) => p.id === t.project_id);
-                  if (proj?.client_id) {
-                    match = allClients.find((c) => c.id === proj.client_id);
-                  }
-                  if (!match && proj?.client_name) {
-                    const pCName = proj.client_name.trim().toLowerCase();
-                    match = allClients.find(
-                      (c) =>
-                        c.client_name.trim().toLowerCase() === pCName ||
-                        c.nick_name?.trim().toLowerCase() === pCName
-                    );
-                  }
+              const t = whatsAppContext.task!;
+              const cId = t.client_id;
+              const cName = t.client_name?.trim().toLowerCase();
+              let match = allClients.find(
+                (c) =>
+                  (cId && c.id === cId) ||
+                  (cName &&
+                    (c.client_name.trim().toLowerCase() === cName ||
+                      c.nick_name?.trim().toLowerCase() === cName ||
+                      c.legal_name?.trim().toLowerCase() === cName))
+              );
+              if (!match && t.project_id) {
+                const proj = projects.find((p) => p.id === t.project_id);
+                if (proj?.client_id) {
+                  match = allClients.find((c) => c.id === proj.client_id);
                 }
-                if (!match) {
-                  const pName = t.project_name || projects.find((p) => p.id === t.project_id)?.project_name;
-                  if (pName) {
-                    const prefix = pName.split(/[-—–]/)[0].trim().toLowerCase();
-                    match = allClients.find(
-                      (c) =>
-                        c.client_name.trim().toLowerCase() === prefix ||
-                        c.nick_name?.trim().toLowerCase() === prefix ||
-                        prefix.includes(c.client_name.trim().toLowerCase())
-                    );
-                  }
+                if (!match && proj?.client_name) {
+                  const pCName = proj.client_name.trim().toLowerCase();
+                  match = allClients.find(
+                    (c) =>
+                      c.client_name.trim().toLowerCase() === pCName ||
+                      c.nick_name?.trim().toLowerCase() === pCName
+                  );
                 }
-                return match || null;
-              })()
+              }
+              if (!match) {
+                const pName = t.project_name || projects.find((p) => p.id === t.project_id)?.project_name;
+                if (pName) {
+                  const prefix = pName.split(/[-—–]/)[0].trim().toLowerCase();
+                  match = allClients.find(
+                    (c) =>
+                      c.client_name.trim().toLowerCase() === prefix ||
+                      c.nick_name?.trim().toLowerCase() === prefix ||
+                      prefix.includes(c.client_name.trim().toLowerCase())
+                  );
+                }
+              }
+              return match || null;
+            })()
             : null
         }
         project={

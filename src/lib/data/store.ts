@@ -3147,6 +3147,9 @@ class PMSDataStore {
       this.addActivityLog(logMessage, "workflow", workflowId);
     }
     this.persist();
+    void saveWorkflowMilestonesToDb(workflowId, milestones).catch((err) => {
+      console.error("Failed to save workflow milestones to Supabase:", err);
+    });
     return this.workflows[idx];
   }
 

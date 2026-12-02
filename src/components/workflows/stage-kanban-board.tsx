@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowLeft,
+  ArrowRight,
   Calendar,
   Check,
   CheckSquare,
@@ -71,6 +73,9 @@ export function StageKanbanBoard({
   taskStatuses,
   isEmployee,
 }: StageKanbanBoardProps) {
+  // Selected Milestone (null = Milestones Box View, set = Stages Kanban View)
+  const [selectedMilestoneId, setSelectedMilestoneId] = useState<string | null>(null);
+
   // Add Milestone modal/inline
   const [showAddMilestone, setShowAddMilestone] = useState(false);
   const [newMilestoneTitle, setNewMilestoneTitle] = useState("");
@@ -99,6 +104,9 @@ export function StageKanbanBoard({
   } | null>(null);
   const [taskName, setTaskName] = useState("");
   const [taskDesc, setTaskDesc] = useState("");
+  const [taskClientId, setTaskClientId] = useState("");
+  const [taskClientSearch, setTaskClientSearch] = useState("");
+  const [isTaskClientDropdownOpen, setIsTaskClientDropdownOpen] = useState(false);
   const [taskPriority, setTaskPriority] = useState<ProjectPriority>("Medium");
   const [taskStatus, setTaskStatus] = useState<TaskStatus>(
     taskStatuses[0]?.label || "To Do"
@@ -160,6 +168,11 @@ export function StageKanbanBoard({
   const visibleMilestones = useMemo(() => {
     return milestones.map((ms, mIdx) => ({ milestone: ms, milestoneIndex: mIdx }));
   }, [milestones]);
+
+  const selectedMilestoneContext = useMemo(() => {
+    if (!selectedMilestoneId) return null;
+    return visibleMilestones.find((item) => item.milestone.id === selectedMilestoneId) || null;
+  }, [visibleMilestones, selectedMilestoneId]);
 
   // Resolve currently clicked Stage for Stage Tasks Modal
   const activeStageContext = useMemo(() => {
@@ -284,6 +297,17 @@ export function StageKanbanBoard({
     if (!subStageId) return;
 
     const assignee = employees.find((emp) => emp.id === taskAssigneeId);
+    const chosenClient = clients.find((c) => c.id === taskClientId);
+    if (chosenClient) {
+      const existingAllocated = milestone.allocated_client_ids ?? [];
+      if (!existingAllocated.includes(chosenClient.id)) {
+        pmsStore.setWorkflowMilestoneClients(workflow.id, milestone.id, [
+          ...existingAllocated,
+          chosenClient.id,
+        ]);
+      }
+    }
+
     pmsStore.addWorkflowTaskInSubStage(
       workflow.id,
       milestone.id,
@@ -291,7 +315,11 @@ export function StageKanbanBoard({
       subStageId,
       {
         task_name: taskName.trim(),
-        description: taskDesc.trim() || `Deliverable under ${stage.stage_name}`,
+        description:
+          taskDesc.trim() ||
+          (chosenClient
+            ? `Deliverable for ${chosenClient.client_name} under ${stage.stage_name}`
+            : `Deliverable under ${stage.stage_name}`),
         start_day_offset: taskStartDay,
         duration_days: taskDurationDays,
         priority: taskPriority,
@@ -303,6 +331,11 @@ export function StageKanbanBoard({
       }
     );
     toast.success(`Task "${taskName.trim()}" added to ${stage.stage_name}.`);
+    setTaskName("");
+    setTaskDesc("");
+    setTaskClientId("");
+    setTaskClientSearch("");
+    setIsTaskClientDropdownOpen(false);
     setTaskModalTarget(null);
   };
 
@@ -357,30 +390,17 @@ export function StageKanbanBoard({
 
   return (
     <div className="space-y-4">
-      {/* Add Milestone / Add Stage Toolbar (Admin Only) */}
-      {!isEmployee && (
+      {/* Add Milestone Toolbar (Admin Only, shown in Milestones Box View) */}
+      {!isEmployee && !selectedMilestoneContext && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
             size="sm"
-            variant="outline"
             onClick={() => setShowAddMilestone((v) => !v)}
-            className="h-9 rounded-xl border-slate-300 bg-white text-xs font-bold gap-1.5"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Milestone</span>
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              setTargetMilestoneId(milestones[0]?.id || "");
-              setShowAddStage((v) => !v);
-            }}
             className="h-9 rounded-xl bg-neutral-900 hover:bg-black text-white text-xs font-bold gap-1.5"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Add Stage</span>
+            <span>Add Milestone</span>
           </Button>
         </div>
       )}
@@ -446,23 +466,7 @@ export function StageKanbanBoard({
             onSubmit={handleCreateStage}
             className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
           >
-            <div className="sm:col-span-4 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-slate-600">
-                Milestone *
-              </label>
-              <select
-                value={targetMilestoneId || milestones[0]?.id || ""}
-                onChange={(e) => setTargetMilestoneId(e.target.value)}
-                className="w-full h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
-              >
-                {milestones.map((ms, idx) => (
-                  <option key={ms.id} value={ms.id}>
-                    Milestone {idx + 1}: {ms.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-6 space-y-1">
+            <div className="sm:col-span-10 space-y-1">
               <label className="text-[11px] font-bold uppercase text-slate-600">
                 Stage Name *
               </label>
@@ -551,147 +555,211 @@ export function StageKanbanBoard({
         </div>
       )}
 
-      {/* MAIN KANBAN BOARD: ONE COLUMN PER MILESTONE (EACH MILESTONE CONTAINS ITS STAGES & TASKS) */}
+      {/* MILESTONES BOX VIEW OR SELECTED MILESTONE STAGES KANBAN VIEW */}
       {visibleMilestones.length === 0 ? (
         <div className="rounded-[24px] border-[1.5px] border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
           <Columns3 className="h-8 w-8 mx-auto text-slate-400" />
           <p className="text-sm font-extrabold text-[#111827]">No Milestones Created Yet</p>
           <p className="text-xs text-[#6b7280]">
-            Click &quot;Add Milestone&quot; above to create your own custom Milestone column, then add Stages and Tasks inside it.
+            Click &quot;Add Milestone&quot; above to create your first Milestone box, then click it to manage Stages in Kanban view.
           </p>
         </div>
-      ) : (
-        <div className="overflow-x-auto pb-4">
-          <div className="grid grid-flow-col auto-cols-[minmax(330px,380px)] gap-4 items-start">
-            {visibleMilestones.map(({ milestone: ms, milestoneIndex }) => {
-              const msClients = getMilestoneClients(ms);
-              const stages = ms.stages || [];
-              const totalMsTasks = stages.reduce(
-                (acc, stg) =>
-                  acc +
-                  (stg.sub_stages || []).reduce(
-                    (sAcc, ss) => sAcc + (ss.tasks || []).length,
-                    0
-                  ),
-                0
-              );
+      ) : !selectedMilestoneContext ? (
+        /* BOX VIEW OF ALL MILESTONES */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visibleMilestones.map(({ milestone: ms, milestoneIndex }) => {
+            const msClients = getMilestoneClients(ms);
+            const stages = ms.stages || [];
+            const totalMsTasks = stages.reduce(
+              (acc, stg) =>
+                acc +
+                (stg.sub_stages || []).reduce(
+                  (sAcc, ss) => sAcc + (ss.tasks || []).length,
+                  0
+                ),
+              0
+            );
 
-              return (
-                <div
-                  key={ms.id}
-                  className="rounded-[24px] border-[1.5px] border-slate-300 bg-slate-50/70 flex flex-col max-h-[78vh]"
-                >
-                  {/* Milestone Column Header (1 Column = 1 Milestone) */}
-                  <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE8DC] border border-[#E2DACD] px-2.5 py-0.5 text-[11px] font-extrabold text-[#201815] truncate">
-                        M{milestoneIndex + 1}: {ms.title}
+            return (
+              <div
+                key={ms.id}
+                onClick={() => setSelectedMilestoneId(ms.id)}
+                className="rounded-[24px] border-[1.5px] border-[#E6E4F0] bg-white p-5 space-y-4 cursor-pointer transition-all hover:border-[#272769] hover:shadow-md group flex flex-col justify-between"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE8DC] border border-[#E2DACD] px-2.5 py-0.5 text-[10px] font-extrabold text-[#201815]">
+                        Milestone {milestoneIndex + 1}
                       </span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Badge variant="secondary" className="rounded-full text-[10px] font-bold">
-                          {stages.length} Stage{stages.length === 1 ? "" : "s"} · {totalMsTasks} Task{totalMsTasks === 1 ? "" : "s"}
-                        </Badge>
-                        {!isEmployee && (
-                          <>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => {
-                                setEditingMilestoneId(ms.id);
-                                setEditMsTitle(ms.title);
-                                setEditMsStart(ms.start_date || "");
-                                setEditMsEnd(ms.end_date || "");
-                              }}
-                              className="h-6 w-6 rounded-lg text-slate-500 hover:bg-slate-100"
-                              title="Edit Milestone"
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => {
-                                pmsStore.deleteWorkflowMilestone(workflow.id, ms.id);
-                                toast.success("Milestone deleted.");
-                              }}
-                              className="h-6 w-6 rounded-lg text-rose-500 hover:bg-rose-50"
-                              title="Delete Milestone"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
+                      <h3 className="text-base font-extrabold text-[#1E1E4F] mt-1.5 group-hover:text-[#272769] transition-colors truncate">
+                        {ms.title}
+                      </h3>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      {(ms.start_date || ms.end_date) ? (
-                        <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {ms.start_date || "—"} → {ms.end_date || "—"}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-slate-400">No dates set</span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedStageClientsModal({
-                            milestone: ms,
-                            stage: stages[0] || {
-                              id: `ms-clients-${ms.id}`,
-                              stage_name: ms.title,
-                              sequence_number: 1,
-                              sub_stages: [],
-                            },
-                          })
-                        }
-                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    {!isEmployee && (
+                      <div
+                        className="flex items-center gap-1 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <Users2 className="h-3 w-3" />
-                        <span>{msClients.length} Clients</span>
-                      </button>
-                    </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setEditingMilestoneId(ms.id);
+                            setEditMsTitle(ms.title);
+                            setEditMsStart(ms.start_date || "");
+                            setEditMsEnd(ms.end_date || "");
+                          }}
+                          className="h-7 w-7 rounded-lg text-slate-500 hover:bg-slate-100"
+                          title="Edit Milestone"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            pmsStore.deleteWorkflowMilestone(workflow.id, ms.id);
+                            toast.success("Milestone deleted.");
+                          }}
+                          className="h-7 w-7 rounded-lg text-rose-500 hover:bg-rose-50"
+                          title="Delete Milestone"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Stages stacked inside THIS Milestone column */}
-                  <div className="p-3 space-y-3 overflow-y-auto flex-1">
-                    {stages.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-5 text-center text-[11px] text-slate-400">
-                        No stages in this milestone yet.
-                      </div>
-                    ) : (
-                      stages.map((stage, sIdx) => {
-                        const stageTasks: WorkflowProjectTaskTemplate[] = [];
-                        (stage.sub_stages || []).forEach((ss) => {
-                          (ss.tasks || []).forEach((t) => stageTasks.push(t));
+                  {/* Metrics 3-Col Bar */}
+                  <div className="grid grid-cols-3 gap-2 py-2.5 px-3 bg-slate-50 rounded-xl border border-slate-200 text-center text-xs">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Stages</span>
+                      <span className="font-extrabold text-slate-800">{stages.length}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Tasks</span>
+                      <span className="font-extrabold text-slate-800">{totalMsTasks}</span>
+                    </div>
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedStageClientsModal({
+                          milestone: ms,
+                          stage: stages[0] || {
+                            id: `ms-clients-${ms.id}`,
+                            stage_name: ms.title,
+                            sequence_number: 1,
+                            sub_stages: [],
+                          },
                         });
+                      }}
+                      className="cursor-pointer hover:bg-indigo-50 rounded-lg transition-colors"
+                      title="Manage Allocated Clients"
+                    >
+                      <span className="text-[10px] uppercase font-bold text-indigo-500 block">Clients</span>
+                      <span className="font-extrabold text-indigo-700">{msClients.length}</span>
+                    </div>
+                  </div>
+                </div>
 
-                        const totalSubtasks = stageTasks.reduce(
-                          (acc, t) => acc + (t.subtasks?.length || 0),
-                          0
-                        );
+                {/* Footer */}
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  {(ms.start_date || ms.end_date) ? (
+                    <span className="text-[11px] text-slate-500 font-medium flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      {ms.start_date || "—"} → {ms.end_date || "—"}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">No dates set</span>
+                  )}
+                  <span className="inline-flex items-center gap-1 font-bold text-[#272769] group-hover:translate-x-0.5 transition-all">
+                    <span>Open Stages</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* KANBAN VIEW OF ALL STAGES INSIDE THE SELECTED MILESTONE */
+        (() => {
+          const { milestone: ms, milestoneIndex } = selectedMilestoneContext;
+          const stages = ms.stages || [];
 
-                        return (
-                          <div
-                            key={stage.id}
-                            onClick={() => {
-                              if (editingStageId !== stage.id) {
-                                setActiveStageId(stage.id);
-                              }
-                            }}
-                            className="rounded-2xl border-[1.5px] border-slate-300 bg-white p-3.5 space-y-2.5 cursor-pointer hover:border-indigo-500 hover:shadow-xs transition-all group"
-                          >
-                            {/* Compact Stage Overview Card */}
+          return (
+            <div className="space-y-4">
+              {/* Selected Milestone Top Bar */}
+              <div className="rounded-2xl border-[1.5px] border-slate-300 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedMilestoneId(null)}
+                    className="h-8 rounded-xl border-slate-300 text-xs font-bold gap-1.5"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Back to Milestones</span>
+                  </Button>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center rounded-full bg-[#EFE8DC] border border-[#E2DACD] px-2.5 py-0.5 text-[11px] font-extrabold text-[#201815]">
+                      M{milestoneIndex + 1}
+                    </span>
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#111827]">
+                      {ms.title}
+                    </h3>
+                  </div>
+                </div>
+
+                {!isEmployee && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setTargetMilestoneId(ms.id);
+                      setNewStageName("");
+                      setShowAddStage(true);
+                    }}
+                    className="h-8 rounded-xl bg-neutral-900 hover:bg-black text-white text-xs font-bold gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add Stage</span>
+                  </Button>
+                )}
+              </div>
+
+              {stages.length === 0 ? (
+                <div className="rounded-[24px] border-[1.5px] border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
+                  <Layers className="h-8 w-8 mx-auto text-slate-400" />
+                  <p className="text-sm font-extrabold text-[#111827]">No Stages in this Milestone</p>
+                  <p className="text-xs text-[#6b7280]">
+                    Click &quot;Add Stage&quot; above to create Kanban stage columns inside {ms.title}.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto pb-4">
+                  <div className="grid grid-flow-col auto-cols-[minmax(330px,380px)] gap-4 items-start">
+                    {stages.map((stage, sIdx) => {
+                      const stageTasks: WorkflowProjectTaskTemplate[] = [];
+                      (stage.sub_stages || []).forEach((ss) => {
+                        (ss.tasks || []).forEach((t) => stageTasks.push(t));
+                      });
+
+                      return (
+                        <div
+                          key={stage.id}
+                          className="rounded-[24px] border-[1.5px] border-slate-300 bg-slate-50/70 flex flex-col max-h-[75vh]"
+                        >
+                          {/* Stage Kanban Column Header */}
+                          <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               {!isEmployee && editingStageId === stage.id ? (
-                                <div
-                                  className="flex items-center gap-1.5 w-full"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
+                                <div className="flex items-center gap-1.5 w-full">
                                   <Input
                                     value={editStageName}
                                     onChange={(e) => setEditStageName(e.target.value)}
@@ -726,95 +794,104 @@ export function StageKanbanBoard({
                                 </div>
                               ) : (
                                 <>
-                                  <h3 className="text-xs font-extrabold text-[#111827] group-hover:text-indigo-700 truncate flex items-center gap-1.5">
+                                  <h4 className="text-xs font-extrabold text-[#111827] truncate flex items-center gap-1.5">
                                     <Layers className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                                     <span>
                                       Stage {sIdx + 1}: {stage.stage_name}
                                     </span>
-                                  </h3>
-                                  {!isEmployee && (
-                                    <div
-                                      className="flex items-center gap-1 shrink-0"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => {
-                                          setEditingStageId(stage.id);
-                                          setEditStageName(stage.stage_name);
-                                        }}
-                                        className="h-6 w-6 rounded-lg text-slate-500 hover:bg-slate-100"
-                                        title="Rename Stage"
-                                      >
-                                        <Pencil className="h-3 w-3" />
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() =>
-                                          pmsStore.deleteWorkflowStage(
-                                            workflow.id,
-                                            ms.id,
-                                            stage.id
-                                          )
-                                        }
-                                        className="h-6 w-6 rounded-lg text-rose-500 hover:bg-rose-50"
-                                        title="Delete Stage"
-                                      >
-                                        <Trash2 className="h-3 w-3" />
-                                      </Button>
-                                    </div>
-                                  )}
+                                  </h4>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <Badge variant="secondary" className="rounded-full text-[10px] font-bold">
+                                      {stageTasks.length}
+                                    </Badge>
+                                    {!isEmployee && (
+                                      <>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="icon"
+                                          onClick={() => setTaskModalTarget({ milestone: ms, stage })}
+                                          className="h-6 w-6 rounded-lg border-slate-300 bg-white hover:bg-slate-100 text-slate-800"
+                                          title={`Add Task to ${stage.stage_name}`}
+                                        >
+                                          <Plus className="h-3.5 w-3.5" />
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() => {
+                                            setEditingStageId(stage.id);
+                                            setEditStageName(stage.stage_name);
+                                          }}
+                                          className="h-6 w-6 rounded-lg text-slate-500 hover:bg-slate-100"
+                                          title="Rename Stage"
+                                        >
+                                          <Pencil className="h-3 w-3" />
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() =>
+                                            pmsStore.deleteWorkflowStage(workflow.id, ms.id, stage.id)
+                                          }
+                                          className="h-6 w-6 rounded-lg text-rose-500 hover:bg-rose-50"
+                                          title="Delete Stage"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </Button>
+                                      </>
+                                    )}
+                                  </div>
                                 </>
                               )}
                             </div>
-
-                            <div className="flex items-center justify-between gap-2 pt-1 text-[10px]">
-                              <div className="flex items-center gap-1.5">
-                                <Badge variant="outline" className="text-[10px] font-bold bg-slate-50">
-                                  {stageTasks.length} Task{stageTasks.length === 1 ? "" : "s"}
-                                </Badge>
-                                <Badge variant="outline" className="text-[10px] font-bold bg-slate-50">
-                                  {totalSubtasks} Subtask{totalSubtasks === 1 ? "" : "s"}
-                                </Badge>
-                              </div>
-                              <span className="font-bold text-indigo-700 group-hover:underline">
-                                View Tasks →
-                              </span>
-                            </div>
                           </div>
-                        );
-                      })
-                    )}
-                  </div>
 
-                  {/* Add Stage Footer inside THIS Milestone Column */}
-                  {!isEmployee && (
-                    <div className="p-3 pt-0">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setTargetMilestoneId(ms.id);
-                          setNewStageName("");
-                          setShowAddStage(true);
-                        }}
-                        className="w-full h-9 rounded-xl border-dashed border-slate-300 bg-white text-xs font-bold text-slate-700 hover:text-[#111827] gap-1.5"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>Add Stage to M{milestoneIndex + 1}</span>
-                      </Button>
-                    </div>
-                  )}
+                          {/* Tasks inside THIS Stage Column */}
+                          <div className="p-3 space-y-2.5 overflow-y-auto flex-1">
+                            {stageTasks.length === 0 ? (
+                              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-5 text-center text-[11px] text-slate-400">
+                                No tasks in this stage yet.
+                              </div>
+                            ) : (
+                              stageTasks.map((t) => (
+                                <div
+                                  key={t.id}
+                                  onClick={() => setActiveStageId(stage.id)}
+                                  className="rounded-2xl border border-slate-300 bg-white p-3 space-y-1.5 cursor-pointer hover:border-indigo-500 hover:shadow-xs transition-all"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <span className="text-xs font-bold text-[#111827] leading-snug">
+                                      {t.task_name}
+                                    </span>
+                                    <Badge variant="outline" className="text-[10px] shrink-0">
+                                      {t.priority || "Medium"}
+                                    </Badge>
+                                  </div>
+                                  {t.description && (
+                                    <p className="text-[11px] text-slate-500 line-clamp-2">
+                                      {t.description}
+                                    </p>
+                                  )}
+                                  <div className="flex items-center justify-between pt-1 text-[10px] text-slate-500">
+                                    <span>{t.subtasks?.length || 0} Subtask(s)</span>
+                                    <span className="font-bold text-indigo-700">Manage →</span>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              )}
+            </div>
+          );
+        })()
       )}
 
       {/* CLICKED STAGE -> EXACT TASKS PAGE KANBAN & TASK/SUBTASK DETAIL WORKSPACE */}
@@ -1049,6 +1126,87 @@ export function StageKanbanBoard({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
+            <div className="space-y-1 relative">
+              <label className="text-xs font-bold text-slate-700">Client</label>
+              <Input
+                type="text"
+                value={
+                  isTaskClientDropdownOpen
+                    ? taskClientSearch
+                    : (() => {
+                        const selected = clients.find((c) => c.id === taskClientId);
+                        return selected
+                          ? `${selected.client_name} (${selected.client_code})`
+                          : taskClientSearch;
+                      })()
+                }
+                onFocus={() => {
+                  setIsTaskClientDropdownOpen(true);
+                  setTaskClientSearch("");
+                }}
+                onChange={(e) => {
+                  setTaskClientSearch(e.target.value);
+                  setIsTaskClientDropdownOpen(true);
+                  if (!e.target.value.trim()) setTaskClientId("");
+                }}
+                placeholder="Search client by name or code..."
+                className="h-9 rounded-xl border-slate-300 text-xs font-semibold"
+              />
+              {isTaskClientDropdownOpen && (
+                <div className="absolute z-50 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5 max-h-44 overflow-y-auto space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTaskClientId("");
+                      setTaskClientSearch("");
+                      setIsTaskClientDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between ${
+                      !taskClientId
+                        ? "bg-slate-900 text-white font-bold"
+                        : "hover:bg-slate-100 text-slate-700 font-medium"
+                    }`}
+                  >
+                    <span>All Subscribed Clients (Template)</span>
+                    {!taskClientId && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                  {clients
+                    .filter((c) => {
+                      const q = taskClientSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        (c.client_name || "").toLowerCase().includes(q) ||
+                        (c.client_code || "").toLowerCase().includes(q)
+                      );
+                    })
+                    .map((c) => {
+                      const isSelected = c.id === taskClientId;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setTaskClientId(c.id);
+                            setTaskClientSearch(`${c.client_name} (${c.client_code})`);
+                            setIsTaskClientDropdownOpen(false);
+                          }}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 ${
+                            isSelected
+                              ? "bg-slate-900 text-white font-bold"
+                              : "hover:bg-slate-100 text-slate-800 font-medium"
+                          }`}
+                        >
+                          <span className="truncate">
+                            {c.client_name} ({c.client_code})
+                          </span>
+                          {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700">Task Name *</label>
               <Input
