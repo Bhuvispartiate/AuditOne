@@ -78,6 +78,13 @@ export default function NewClientOnboardingPage() {
   const [category, setCategory] = useState("Information Technology & ITES");
   const [natureOfIncome, setNatureOfIncome] = useState("Business");
 
+  // Proprietorship Multi-Company Support
+  const [proprietorCompanies, setProprietorCompanies] = useState<
+    Array<{ id: string; company_name: string }>
+  >([{ id: "comp-1", company_name: "" }]);
+  const [activeCompanyIdx, setActiveCompanyIdx] = useState(0);
+  const [companyProfiles, setCompanyProfiles] = useState<Record<string, any>>({});
+
   // Section B: Contacts
   const [contactPerson, setContactPerson] = useState("");
   const [contactDesignation, setContactDesignation] = useState("");
@@ -425,6 +432,78 @@ export default function NewClientOnboardingPage() {
       return true;
     }
     return true;
+  };
+
+  const snapshotCurrentCompanyProfile = () => ({
+    contactPerson,
+    contactDesignation,
+    mobileNumber,
+    email,
+    contactsList,
+    addressType,
+    streetAddress,
+    city,
+    state,
+    pinCode,
+    addressesList,
+    pan,
+    gstin,
+    cin,
+    dobOrDoi,
+    extraRegistrations,
+    bankName,
+    accountNumber,
+    accountType,
+    ifscCode,
+    branchName,
+    upiId,
+    bankAccountsList,
+    relationshipManagerId,
+    clientStatus,
+    remarks,
+    selectedRetainers,
+  });
+
+  const loadCompanyProfile = (profile: any) => {
+    setContactPerson(profile?.contactPerson ?? "");
+    setContactDesignation(profile?.contactDesignation ?? "");
+    setMobileNumber(profile?.mobileNumber ?? "");
+    setEmail(profile?.email ?? "");
+    setContactsList(profile?.contactsList ?? []);
+    setAddressType(profile?.addressType ?? "Registered");
+    setStreetAddress(profile?.streetAddress ?? "");
+    setCity(profile?.city ?? "");
+    setState(profile?.state ?? "");
+    setPinCode(profile?.pinCode ?? "");
+    setAddressesList(profile?.addressesList ?? []);
+    setPan(profile?.pan ?? "");
+    setGstin(profile?.gstin ?? "");
+    setCin(profile?.cin ?? "");
+    setDobOrDoi(profile?.dobOrDoi ?? "");
+    setExtraRegistrations(profile?.extraRegistrations ?? []);
+    setBankName(profile?.bankName ?? "");
+    setAccountNumber(profile?.accountNumber ?? "");
+    setAccountType(profile?.accountType ?? "Current");
+    setIfscCode(profile?.ifscCode ?? "");
+    setBranchName(profile?.branchName ?? "");
+    setUpiId(profile?.upiId ?? "");
+    setBankAccountsList(profile?.bankAccountsList ?? []);
+    setRelationshipManagerId(profile?.relationshipManagerId ?? (employees[0]?.id || ""));
+    setClientStatus(profile?.clientStatus ?? "Active");
+    setRemarks(profile?.remarks ?? "");
+    setSelectedRetainers(profile?.selectedRetainers ?? []);
+  };
+
+  const switchProprietorCompany = (nextIdx: number) => {
+    if (nextIdx === activeCompanyIdx) return;
+    const currentComp = proprietorCompanies[activeCompanyIdx];
+    const nextComp = proprietorCompanies[nextIdx];
+    if (!currentComp || !nextComp) return;
+    const snap = snapshotCurrentCompanyProfile();
+    const updatedProfiles = { ...companyProfiles, [currentComp.id]: snap };
+    setCompanyProfiles(updatedProfiles);
+    setActiveCompanyIdx(nextIdx);
+    loadCompanyProfile(updatedProfiles[nextComp.id]);
   };
 
   const handleNext = () => {
@@ -872,6 +951,105 @@ export default function NewClientOnboardingPage() {
                     onChange={(e) => setNatureOfIncome(e.target.value)}
                   />
                 </div>
+              </div>
+
+              {constitution === "Proprietorship" && (
+                <div className="pt-4 border-t border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-bold text-slate-900">
+                        Proprietorship Companies / Firms ({proprietorCompanies.length})
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Add all companies owned by this proprietor. Steps 2–6 can be configured separately for each company.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setProprietorCompanies((prev) => [
+                          ...prev,
+                          { id: `comp-${Date.now()}-${prev.length + 1}`, company_name: "" },
+                        ])
+                      }
+                      className="h-8 rounded-xl border-slate-300 text-xs font-bold gap-1.5 shrink-0"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Company</span>
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {proprietorCompanies.map((comp, idx) => (
+                      <div
+                        key={comp.id}
+                        className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5"
+                      >
+                        <span className="text-[11px] font-bold text-slate-500 shrink-0 px-1.5">
+                          #{idx + 1}
+                        </span>
+                        <Input
+                          placeholder={`Company ${idx + 1} Name *`}
+                          value={comp.company_name}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setProprietorCompanies((prev) =>
+                              prev.map((c, i) => (i === idx ? { ...c, company_name: val } : c))
+                            );
+                          }}
+                          className="h-8 text-xs bg-white"
+                        />
+                        {proprietorCompanies.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setProprietorCompanies((prev) => prev.filter((_, i) => i !== idx));
+                              if (activeCompanyIdx >= idx && activeCompanyIdx > 0) {
+                                setActiveCompanyIdx((a) => a - 1);
+                              }
+                            }}
+                            className="h-8 w-8 text-rose-500 hover:bg-rose-50 shrink-0"
+                            title="Remove Company"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Proprietorship Company Switcher for Steps 2-6 */}
+          {currentStep >= 2 && constitution === "Proprietorship" && proprietorCompanies.length > 1 && (
+            <div className="mb-5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-indigo-950">
+                Configuring Details For:
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {proprietorCompanies.map((comp, idx) => {
+                  const isActive = idx === activeCompanyIdx;
+                  return (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      onClick={() => switchProprietorCompany(idx)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                        isActive
+                          ? "bg-indigo-600 text-white shadow-xs"
+                          : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      {comp.company_name.trim() || `Company ${idx + 1}`}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
