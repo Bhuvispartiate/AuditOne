@@ -67,6 +67,7 @@ export function EmployeeTierConfigCard({ employee, canManage = true, onSaved }: 
     setConfig((prev) => ({
       ...prev,
       [key]: value,
+      ...(key === "can_view_tasks" && !value ? { can_edit_tasks: false } : {}),
     }));
   };
 
@@ -307,13 +308,36 @@ export function EmployeeTierConfigCard({ employee, canManage = true, onSaved }: 
               <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-white">
                 <div className="space-y-0.5 pr-2">
                   <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <CheckSquare className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Task View Access</span>
+                  </span>
+                  <p className="text-[11px] text-slate-500">
+                    {config.can_view_tasks !== false
+                      ? "Tasks tab is visible; employee can view assigned tasks"
+                      : "Tasks tab is hidden and task editing is disabled"}
+                  </p>
+                </div>
+                <Switch
+                  checked={config.can_view_tasks !== false}
+                  onCheckedChange={(checked: boolean) => handleToggle("can_view_tasks", checked)}
+                />
+              </div>
+
+              <div className={`flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-white ${config.can_view_tasks === false ? "opacity-50" : ""}`}>
+                <div className="space-y-0.5 pr-2">
+                  <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                     <CheckSquare className="h-3.5 w-3.5 text-blue-600" />
                     <span>Allow Editing Tasks & Deliverables</span>
                   </span>
-                  <p className="text-[11px] text-slate-500">Can create new tasks, update titles, dates & details</p>
+                  <p className="text-[11px] text-slate-500">
+                    {config.can_view_tasks === false
+                      ? "Enable Task View Access first"
+                      : "Can create new tasks, update titles, dates & details"}
+                  </p>
                 </div>
                 <Switch
-                  checked={Boolean(config.can_edit_tasks)}
+                  checked={Boolean(config.can_view_tasks !== false && config.can_edit_tasks)}
+                  disabled={config.can_view_tasks === false}
                   onCheckedChange={(checked: boolean) => handleToggle("can_edit_tasks", checked)}
                 />
               </div>
@@ -374,6 +398,50 @@ export function EmployeeTierConfigCard({ employee, canManage = true, onSaved }: 
                 <Switch
                   checked={config.can_access_attendance !== false}
                   onCheckedChange={(checked: boolean) => handleToggle("can_access_attendance", checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                <div className="space-y-0.5 pr-2">
+                  <span className="text-xs font-bold text-slate-900">Sidebar: Administration</span>
+                  <p className="text-[11px] text-slate-500">Show Administration section in sidebar</p>
+                </div>
+                <Switch
+                  checked={config.can_access_administration !== false}
+                  onCheckedChange={(checked: boolean) => handleToggle("can_access_administration", checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                <div className="space-y-0.5 pr-2">
+                  <span className="text-xs font-bold text-slate-900">Sidebar: Trackers</span>
+                  <p className="text-[11px] text-slate-500">Show Trackers section in sidebar</p>
+                </div>
+                <Switch
+                  checked={config.can_access_trackers !== false}
+                  onCheckedChange={(checked: boolean) => handleToggle("can_access_trackers", checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                <div className="space-y-0.5 pr-2">
+                  <span className="text-xs font-bold text-slate-900">Sidebar: Documents</span>
+                  <p className="text-[11px] text-slate-500">Show Documents section in sidebar</p>
+                </div>
+                <Switch
+                  checked={config.can_access_documents !== false}
+                  onCheckedChange={(checked: boolean) => handleToggle("can_access_documents", checked)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                <div className="space-y-0.5 pr-2">
+                  <span className="text-xs font-bold text-slate-900">Sidebar: Workflow</span>
+                  <p className="text-[11px] text-slate-500">Show Workflow section in sidebar</p>
+                </div>
+                <Switch
+                  checked={config.can_access_workflows !== false}
+                  onCheckedChange={(checked: boolean) => handleToggle("can_access_workflows", checked)}
                 />
               </div>
             </div>

@@ -49,7 +49,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
-import { canAccessAttendance } from "@/lib/access";
+import { canAccessAttendance, canEmployeeAccessSidebarSection } from "@/lib/access";
 
 export interface NavItem {
   title: string;
@@ -79,7 +79,6 @@ const EMPLOYEE_ALLOWED_HREFS = new Set([
   "/attendance",
   "/trackers",
   "/documents",
-  "/recycle-bin",
 ]);
 
 const navSections: NavSection[] = [
@@ -205,6 +204,9 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
         }
         const filteredItems = section.items.filter((item) => {
           if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(item.href)) {
+            return false;
+          }
+          if (isEmployee && !canEmployeeAccessSidebarSection(currentUser, item.href)) {
             return false;
           }
           if (item.href === "/attendance" && !canAccessAttendance(currentUser)) {

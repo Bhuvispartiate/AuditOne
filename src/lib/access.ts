@@ -222,10 +222,36 @@ export function canEmployeeEditClients(user?: Employee | null): boolean {
   return Boolean(config.can_edit_clients);
 }
 
+export function canEmployeeViewTasks(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  if (!user) return false;
+  const config = getEffectiveDashboardConfig(user);
+  return config.can_view_tasks !== false;
+}
+
 export function canEmployeeEditTasks(user?: Employee | null): boolean {
   if (isAdminUser(user)) return true;
+  if (!canEmployeeViewTasks(user)) return false;
   const config = getEffectiveDashboardConfig(user);
   return Boolean(config.can_edit_tasks);
+}
+
+export function canEmployeeAccessSidebarSection(
+  user: Employee | null | undefined,
+  href: string
+): boolean {
+  if (isAdminUser(user)) return true;
+  if (!user) return false;
+  const config = getEffectiveDashboardConfig(user);
+  if (href === "/recycle-bin") return false;
+  if (href === "/tasks") return config.can_view_tasks !== false;
+  if (href === "/workflows") return config.can_access_workflows !== false;
+  if (href === "/trackers") return config.can_access_trackers !== false;
+  if (href === "/documents") return config.can_access_documents !== false;
+  if (href === "/attendance") {
+    return config.can_access_administration !== false && config.can_access_attendance !== false;
+  }
+  return true;
 }
 
 export function canEmployeeEditServices(user?: Employee | null): boolean {

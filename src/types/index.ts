@@ -66,6 +66,11 @@ export interface EmployeeDashboardConfig {
   can_export_reports?: boolean;
   can_access_vault?: boolean;
   can_view_vault?: boolean;
+  can_view_tasks?: boolean;
+  can_access_administration?: boolean;
+  can_access_trackers?: boolean;
+  can_access_documents?: boolean;
+  can_access_workflows?: boolean;
   can_access_attendance?: boolean;
   can_edit_vault?: boolean;
   can_edit_clients?: boolean;
