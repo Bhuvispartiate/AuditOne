@@ -263,9 +263,6 @@ export default function AttendancePage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             Employee Geo-Attendance
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
-            Verify GPS position within ±{geoConfig?.radius_meters || 60}m of {geoConfig?.location_name || "Linear Management Advisory — Chennai HQ"}.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -528,7 +525,8 @@ export default function AttendancePage() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Office Geo-Fence & Verification Log (approx 38% width on desktop) */}
+        {/* RIGHT COLUMN: Office Geo-Fence & Verification Log (Admin Only) */}
+        {!isEmployee && (
         <div className="lg:col-span-5 space-y-5">
           {/* Top Card: Office Geo-Fence */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
@@ -746,6 +744,7 @@ export default function AttendancePage() {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* POPUP / DIALOG: Individual Employee Attendance & Verification Log */}
@@ -938,16 +937,43 @@ export default function AttendancePage() {
                 Close
               </Button>
 
-              <Button
-                onClick={() => {
-                  handleClickAttendance(selectedEmployeeForLog.id, selectedEmployeeForLog.full_name, "check-in");
-                }}
-                disabled={markingEmployeeId === selectedEmployeeForLog.id}
-                className="rounded-xl bg-[#16172d] hover:bg-black text-white text-xs font-bold gap-1.5"
-              >
-                <MapPin className="h-3.5 w-3.5" />
-                <span>Mark Attendance for {selectedEmployeeForLog.full_name.split(" ")[0]}</span>
-              </Button>
+              {(() => {
+                const empTodayRec = allRecords.find(
+                  (r) => r.employee_id === selectedEmployeeForLog.id && r.date === todayStr
+                );
+                if (empTodayRec && empTodayRec.check_out_at) {
+                  return (
+                    <Badge className="h-9 px-3.5 rounded-xl bg-emerald-100 text-emerald-800 border-emerald-200 text-xs font-bold">
+                      ✓ Attendance Completed Today
+                    </Badge>
+                  );
+                }
+                const nextAction = empTodayRec && !empTodayRec.check_out_at ? "check-out" : "check-in";
+                return (
+                  <Button
+                    onClick={() => {
+                      handleClickAttendance(
+                        selectedEmployeeForLog.id,
+                        selectedEmployeeForLog.full_name,
+                        nextAction
+                      );
+                    }}
+                    disabled={markingEmployeeId === selectedEmployeeForLog.id}
+                    className={`rounded-xl text-white text-xs font-bold gap-1.5 ${
+                      nextAction === "check-out"
+                        ? "bg-amber-600 hover:bg-amber-700"
+                        : "bg-[#16172d] hover:bg-black"
+                    }`}
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>
+                      {nextAction === "check-out"
+                        ? `Check Out for ${selectedEmployeeForLog.full_name.split(" ")[0]}`
+                        : `Mark Attendance for ${selectedEmployeeForLog.full_name.split(" ")[0]}`}
+                    </span>
+                  </Button>
+                );
+              })()}
             </DialogFooter>
           </DialogContent>
         </Dialog>
