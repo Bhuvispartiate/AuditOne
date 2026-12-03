@@ -197,6 +197,13 @@ export function isEmployeeRestricted(user?: Employee | null): boolean {
 }
 
 // Granular Admin-Decided Permissions Helpers
+export function canAccessAttendance(user?: Employee | null): boolean {
+  if (isAdminUser(user)) return true;
+  if (!user) return false;
+  const config = getEffectiveDashboardConfig(user);
+  return config.can_access_attendance !== false;
+}
+
 export function canEmployeeAccessVault(user?: Employee | null): boolean {
   if (isAdminUser(user)) return true;
   const config = getEffectiveDashboardConfig(user);

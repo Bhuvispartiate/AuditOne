@@ -359,6 +359,23 @@ export function EmployeeTierConfigCard({ employee, canManage = true, onSaved }: 
                   onCheckedChange={(checked: boolean) => handleToggle("can_edit_documents", checked)}
                 />
               </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                <div className="space-y-0.5 pr-2">
+                  <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <span>Show Attendance Under Administration</span>
+                  </span>
+                  <p className="text-[11px] text-slate-500">
+                    {config.can_access_attendance !== false
+                      ? "Employee can see and mark Attendance under Administration"
+                      : "Attendance tab is hidden from this employee"}
+                  </p>
+                </div>
+                <Switch
+                  checked={config.can_access_attendance !== false}
+                  onCheckedChange={(checked: boolean) => handleToggle("can_access_attendance", checked)}
+                />
+              </div>
             </div>
           </div>
 

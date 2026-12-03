@@ -242,6 +242,7 @@ export function FaceCaptchaDialog({
     let inBlinkPhase = false;
     let blinkStartTime = 0;
     let lastRegisteredTime = 0;
+    let facePresentNow = false;
     let restingEyeDiff = 1.2;
     let restingChinDiff = 1.0;
     let baselineEyeContrast = 0;
@@ -276,27 +277,68 @@ export function FaceCaptchaDialog({
 
       // 1. TIER 1: Check Face & Skin Presence every 10 frames
       if (frameCount % 10 === 0) {
-        faceCheckCtx.drawImage(
-          videoRef.current,
-          vw * 0.35,
-          vh * 0.25,
-          vw * 0.30,
-          vh * 0.45,
-          0,
-          0,
-          32,
-          32
-        );
-        const faceImgData = faceCheckCtx.getImageData(0, 0, 32, 32).data;
-        const facePresent = hasSkinTonePresence(faceImgData);
-        setIsFaceDetected(facePresent);
+        const hasNativeFaceDetector = typeof window !== "undefined" && "FaceDetector" in window;
+        if (hasNativeFaceDetector) {
+          try {
+            const detector = new (window as any).FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+            detector
+              .detect(videoRef.current)
+              .then((faces: any[]) => {
+                const detected = Array.isArray(faces) && faces.length > 0;
+                facePresentNow = detected;
+                setIsFaceDetected(detected);
+                if (!detected) {
+                  inBlinkPhase = false;
+                  setIsEyesClosed(false);
+                }
+              })
+              .catch(() => {
+                facePresentNow = false;
+                setIsFaceDetected(false);
+              });
+          } catch {
+            facePresentNow = false;
+            setIsFaceDetected(false);
+          }
+        } else {
+          faceCheckCtx.drawImage(
+            videoRef.current,
+            vw * 0.35,
+            vh * 0.25,
+            vw * 0.30,
+            vh * 0.45,
+            0,
+            0,
+            32,
+            32
+          );
+          const faceImgData = faceCheckCtx.getImageData(0, 0, 32, 32).data;
+          const skinOk = hasSkinTonePresence(faceImgData);
+          let lumaSum = 0;
+          const lumaArr = new Float32Array(1024);
+          for (let p = 0; p < 1024; p++) {
+            const idx = p * 4;
+            const l = 0.299 * faceImgData[idx] + 0.587 * faceImgData[idx + 1] + 0.114 * faceImgData[idx + 2];
+            lumaArr[p] = l;
+            lumaSum += l;
+          }
+          const lumaMean = lumaSum / 1024;
+          let lumaVar = 0;
+          for (let p = 0; p < 1024; p++) {
+            const d = lumaArr[p] - lumaMean;
+            lumaVar += d * d;
+          }
+          const faceContrast = Math.sqrt(lumaVar / 1024);
+          const facePresent = skinOk && faceContrast >= 20;
+          facePresentNow = facePresent;
+          setIsFaceDetected(facePresent);
 
-        if (!facePresent) {
-          // If no face is present, cancel any ongoing blink
-          inBlinkPhase = false;
-          setIsEyesClosed(false);
-          animFrame = requestAnimationFrame(analyzeFrame);
-          return;
+          if (!facePresent) {
+            inBlinkPhase = false;
+            setIsEyesClosed(false);
+            animFrame = requestAnimationFrame(analyzeFrame);
+            return;
+          }
         }
       }
 
@@ -376,11 +418,11 @@ export function FaceCaptchaDialog({
       // 3. Head must be relatively stationary (chinMotion < 2.5)
       // 4. Eye contrast dip indicates eyelid covering pupil/sclera
       const isHeadStationary = chinMotion < Math.max(2.5, restingChinDiff * 2.0);
-      const isLocalizedEyeMotion = eyeMotion > Math.max(2.8, restingEyeDiff * 1.8) && eyeMotion > chinMotion * 1.4;
-      const isContrastDip = curEyeContrast < baselineEyeContrast * 0.93;
+      const isLocalizedEyeMotion = eyeMotion > Math.max(3.5, restingEyeDiff * 2.0) && eyeMotion > chinMotion * 1.6;
+      const isContrastDip = curEyeContrast < baselineEyeContrast * 0.90;
 
-      // Phase 1: Eye Closure
-      if (!inBlinkPhase && isHeadStationary && (isLocalizedEyeMotion || isContrastDip) && now - lastRegisteredTime > 550) {
+      // Phase 1: Eye Closure (must have real face + contrast + localized eye motion)
+      if (!inBlinkPhase && facePresentNow && curEyeContrast >= 12 && isHeadStationary && isLocalizedEyeMotion && (isContrastDip || eyeMotion > Math.max(4.5, restingEyeDiff * 2.4)) && now - lastRegisteredTime > 550) {
         inBlinkPhase = true;
         blinkStartTime = now;
         setIsEyesClosed(true);
@@ -455,7 +497,7 @@ export function FaceCaptchaDialog({
         onOpenChange(val);
       }}
     >
-      <DialogContent className="sm:max-w-[540px] p-0 overflow-hidden border-slate-200 shadow-2xl rounded-3xl">
+      <DialogContent className="sm:max-w-[540px] max-h-[92vh] overflow-y-auto p-0 border-slate-200 shadow-2xl rounded-3xl">
         {/* Top Header */}
         <div className="bg-[#121324] px-6 py-4 text-white">
           <div className="flex items-center justify-between">
@@ -806,7 +848,7 @@ export function FaceCaptchaDialog({
             className={`rounded-xl text-xs font-bold gap-2 px-5 transition-all shadow-md ${
               canConfirm
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                : "bg-slate-300 text-slate-500 cursor-not-allowed"
+                : "bg-slate-200 text-slate-700 disabled:opacity-100 cursor-not-allowed"
             }`}
           >
             {isSubmitting ? (
@@ -819,7 +861,7 @@ export function FaceCaptchaDialog({
             <span>
               {canConfirm
                 ? `✓ Both Verified — Confirm ${action === "check-out" ? "Check-Out" : "Attendance"}`
-                : `Complete Both Steps (${blinksCount}/2 blinks &bull; ${isGeoVerified ? "GPS ✓" : "GPS ✕"})`}
+                : `Complete Both Steps (${blinksCount}/2 blinks • ${isGeoVerified ? "GPS ✓" : "GPS ✕"})`}
             </span>
           </Button>
         </DialogFooter>
