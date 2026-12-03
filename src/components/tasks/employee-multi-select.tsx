@@ -192,8 +192,8 @@ export const EmployeeMultiSelect: React.FC<EmployeeMultiSelectProps> = ({
         </div>
       )}
 
-      {/* Multi-Select Options Scroll List */}
-      {!readOnly && (
+      {/* Multi-Select Options Scroll List (shown only when searching) */}
+      {!readOnly && searchQuery.trim().length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-white max-h-48 overflow-y-auto divide-y divide-slate-100 shadow-xs">
           {filteredEmployees.length === 0 ? (
             <div className="p-4 text-center text-xs text-slate-400">

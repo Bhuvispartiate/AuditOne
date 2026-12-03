@@ -183,7 +183,6 @@ export function isAdminUser(user?: Employee | null): boolean {
     role === "ADMIN" ||
     role === "DIRECTOR" ||
     role === "HEAD" ||
-    user.id === "emp-admin-01" ||
     isSuperAdminEmail(user.email)
   );
 }

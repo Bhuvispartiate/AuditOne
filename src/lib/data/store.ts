@@ -492,9 +492,9 @@ class PMSDataStore {
     return this.isStoreLoaded;
   }
 
-  async loadAllFromSupabase(force = false): Promise<void> {
-    // Security check: Only load cloud data if user is authenticated or explicitly authorized
-    if (!force && !this.authenticated) {
+  async loadAllFromSupabase(_force = false): Promise<void> {
+    // Security check: Only load cloud data if user is authenticated
+    if (!this.authenticated) {
       return;
     }
     if (this.loadAllPromise) return this.loadAllPromise;

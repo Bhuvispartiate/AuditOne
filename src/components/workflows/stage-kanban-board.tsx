@@ -1152,7 +1152,7 @@ export function StageKanbanBoard({
                 placeholder="Search client by name or code..."
                 className="h-9 rounded-xl border-slate-300 text-xs font-semibold"
               />
-              {isTaskClientDropdownOpen && (
+              {isTaskClientDropdownOpen && taskClientSearch.trim().length > 0 && (
                 <div className="absolute z-50 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5 max-h-44 overflow-y-auto space-y-0.5">
                   <button
                     type="button"

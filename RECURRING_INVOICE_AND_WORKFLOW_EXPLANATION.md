@@ -14,79 +14,79 @@ This document provides a comprehensive, step-by-step technical and operational b
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        STAGE 1: CREATE WORKFLOW TEMPLATE                               │
-│  - Location: /workflows -> "Create Workflow"                                           │
-│  - Define Milestones -> Stages -> Sub-Stages -> Template Tasks                         │
-│  - Set Start Day Offsets (start_day_offset), Duration (duration_days), & Checklists    │
-│  - Bind to Service Catalog (e.g., "Corporate Statutory Audit & GST Retainer")          │
+                           STAGE 1: CREATE WORKFLOW TEMPLATE                                   
+     - Location: /workflows -> "Create Workflow"                                               
+     - Define Milestones -> Stages -> Sub-Stages -> Template Tasks                             
+     - Set Start Day Offsets (start_day_offset), Duration (duration_days), & Checklists        
+     - Bind to Service Catalog (e.g., "Corporate Statutory Audit & GST Retainer")              
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
+                                                
                                             ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                   STAGE 2: INSTANTIATE WORKFLOW & ADD TASKS TO CLIENT                  │
-│  - Trigger A: Client Onboarding Cascade (addServiceEngagementCascade)                  │
-│  - Trigger B: Template Sync (syncWorkflowTasksToSubscribedClients)                     │
-│  - Trigger C: Direct Task Creation under Workflow (addTask)                            │
-│  - Result: Active deliverables with computed calendar due dates & assigned staff      │
+                      STAGE 2: INSTANTIATE WORKFLOW & ADD TASKS TO CLIENT                      
+     - Trigger A: Client Onboarding Cascade (addServiceEngagementCascade)                      
+     - Trigger B: Template Sync (syncWorkflowTasksToSubscribedClients)                         
+     - Trigger C: Direct Task Creation under Workflow (addTask)                                
+     - Result: Active deliverables with computed calendar due dates & assigned staff        
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
+                                                
                                             ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                      STAGE 3: CONFIGURE TASK BILLING OVERVIEW                          │
-│  - Staff executes tasks and marks deliverables as "Completed"                          │
-│  - Configure TaskBillingPayload on the task:                                           │
-│      * Agreed Professional Fee Items (Base amounts)                                    │
-│      * Out-of-Pocket Expenses: Taxable Reimbursements vs. Pure Agent Exempt            │
-│      * GST Tax Splitting: CGST (9%) + SGST (9%) or IGST (18%)                           │
-│      * Automatic Deduction against Client Advance Ledger Balance                       │
-│  - Status progression: "draft" -> "saved_billing" -> "invoiced"                        │
+                         STAGE 3: CONFIGURE TASK BILLING OVERVIEW                              
+     - Staff executes tasks and marks deliverables as "Completed"                              
+     - Configure TaskBillingPayload on the task:                                               
+         * Agreed Professional Fee Items (Base amounts)                                        
+         * Out-of-Pocket Expenses: Taxable Reimbursements vs. Pure Agent Exempt                
+         * GST Tax Splitting: CGST (9%) + SGST (9%) or IGST (18%)                              
+         * Automatic Deduction against Client Advance Ledger Balance                           
+     - Status progression: "draft" -> "saved_billing" -> "invoiced"                            
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
+                                                
                                             ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│               STAGE 4: CREATE RECURRING INVOICE (RETAINER SCHEDULE)                    │
-│  - Location: /invoices/recurring -> "Create Recurring Invoice"                         │
-│  - MANDATORY ANCHOR: Must select Client AND linked Workflow Concept                    │
-│  - Choose Frequency: Weekly (+7d), Monthly (+1m), Quarterly (+3m), Yearly (+1y)        │
-│  - STRICT INTEGRITY GUARANTEES:                                                        │
-│      1. Zero orphan retainers (throws error if workflow_id is missing)                 │
-│      2. Auto-provisions deliverable task under workflow if not already present         │
-│      3. Automatically injects & syncs TaskBillingPayload with schedule details         │
-│      4. Assigns Schedule Code: REC-2026-XXXX                                           │
+                  STAGE 4: CREATE RECURRING INVOICE (RETAINER SCHEDULE)                        
+     - Location: /invoices/recurring -> "Create Recurring Invoice"                             
+     - MANDATORY ANCHOR: Must select Client AND linked Workflow Concept                        
+     - Choose Frequency: Weekly (+7d), Monthly (+1m), Quarterly (+3m), Yearly (+1y)            
+     - STRICT INTEGRITY GUARANTEES:                                                            
+         1. Zero orphan retainers (throws error if workflow_id is missing)                     
+         2. Auto-provisions deliverable task under workflow if not already present             
+         3. Automatically injects & syncs TaskBillingPayload with schedule details             
+         4. Assigns Schedule Code: REC-2026-XXXX                                               
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
+                                                
                                             ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                STAGE 5: RUN RECURRING SCHEDULER & ANTI-DUPLICATE ENGINE                │
-│  - Automated firm cron or Manual Run: triggerRecurringScheduler()                      │
-│  - Scans active schedules where next_billing_date <= today                             │
-│  - DUAL IDEMPOTENCY LOCKS (PREVENT DUPLICATES):                                        │
-│      * Lock 1: Skips if an InvoiceRequest is already "Pending Approval" for schedule   │
-│      * Lock 2: Skips if invoice was already generated for schedule today               │
-│  - Generates InvoiceRequest linked to Workflow Task (SAC Code 998311, GST split)       │
-│  - Pushes next_billing_date forward by frequency (+1 month, +3 months, etc.)           │
+                   STAGE 5: RUN RECURRING SCHEDULER & ANTI-DUPLICATE ENGINE                    
+     - Automated firm cron or Manual Run: triggerRecurringScheduler()                          
+     - Scans active schedules where next_billing_date <= today                                 
+     - DUAL IDEMPOTENCY LOCKS (PREVENT DUPLICATES):                                            
+         * Lock 1: Skips if an InvoiceRequest is already "Pending Approval" for schedule       
+         * Lock 2: Skips if invoice was already generated for schedule today                   
+     - Generates InvoiceRequest linked to Workflow Task (SAC Code 998311, GST split)           
+     - Pushes next_billing_date forward by frequency (+1 month, +3 months, etc.)               
 └───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
+                                                
                                             ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                 STAGE 6: CENTRAL MAKER–CHECKER APPROVAL GATEKEEPER                     │
-│  - Location: /invoices/approval                                                        │
-│  - Maker Role: Staff / Managers submit requests                                        │
-│  - Checker Role: Managing Partner / Finance Head holds exclusive authority             │
-│                                                                                        │
-│       ┌────────────────────────────────┴────────────────────────────────┐              │
-│       ▼                                                                 ▼              │
-│  [ REJECT ]                                                        [ APPROVE ]         │
-│  - Mandatory rejection reason recorded                             - Issues Official   │
-│  - Request status -> "Rejected"                                      Invoice Number    │
-│  - Reserved billing lock & advances                                  (INV-2026-XXXX)   │
-│    released back to "draft"                                        - RECONCILES        │
-│  - Audit Log: action="REJECTED"                                      Workflow Task     │
-│                                                                      Billing to "Billed│
-│                                                                    - Posts to Accounts │
-│                                                                      Receivable Ledger │
-│                                                                    - Syncs to Client   │
-│                                                                      Portal Download   │
+                    STAGE 6: CENTRAL MAKER–CHECKER APPROVAL GATEKEEPER                         
+     - Location: /invoices/approval                                                            
+     - Maker Role: Staff / Managers submit requests                                            
+     - Checker Role: Managing Partner / Finance Head holds exclusive authority                 
+                                                                                               
+          ┌────────────────────────────────┴────────────────────────────────┐                  
+          ▼                                                                 ▼                  
+     [ REJECT ]                                                        [ APPROVE ]             
+     - Mandatory rejection reason recorded                             - Issues Official       
+     - Request status -> "Rejected"                                      Invoice Number        
+     - Reserved billing lock & advances                                  (INV-2026-XXXX)       
+       released back to "draft"                                        - RECONCILES            
+     - Audit Log: action="REJECTED"                                      Workflow Task         
+                                                                         Billing to "Billed│
+                                                                       - Posts to Accounts     
+                                                                         Receivable Ledger     
+                                                                       - Syncs to Client       
+                                                                         Portal Download       
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 

@@ -411,6 +411,7 @@ export default function RecurringInvoicePage() {
                       className="pl-8 h-8 rounded-lg border-slate-200 text-xs"
                     />
                   </div>
+                  {clientSearch.trim().length > 0 && (
                   <div className="max-h-48 overflow-y-auto space-y-0.5">
                     {workflowClients
                       .filter((c) => {
@@ -461,6 +462,7 @@ export default function RecurringInvoicePage() {
                       </p>
                     )}
                   </div>
+                  )}
                 </div>
               )}
             </div>
