@@ -791,6 +791,7 @@ export async function fetchTasksFromDb(): Promise<Task[]> {
     sub_category_id: row.sub_category_id || undefined,
     sub_category_name: row.sub_category_name || undefined,
     whatsapp_enabled: Boolean(row.whatsapp_enabled ?? true),
+    created_by: row.created_by || undefined,
     created_at: row.created_at,
     updated_at: row.updated_at,
     comments_count: 0,
@@ -931,6 +932,7 @@ export async function insertTaskToDb(task: Task): Promise<Task> {
     billing_status: task.billing_status || "To Be Billed",
     billing_description: task.billing_description || null,
     currency: task.currency || "INR",
+    created_by: isUuid(task.created_by) ? task.created_by : null,
     created_at: task.created_at || new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };

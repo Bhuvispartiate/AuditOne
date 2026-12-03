@@ -52,6 +52,8 @@ export function TaskDetailDialog({
   const [viewingTaskId, setViewingTaskId] = useState<string | null>(taskId);
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const [showAddSubtaskForm, setShowAddSubtaskForm] = useState(false);
+  const [showSubtasks, setShowSubtasks] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(true);
   const [subTitle, setSubTitle] = useState("");
   const [subStartDate, setSubStartDate] = useState("");
   const [subDueDate, setSubDueDate] = useState("");
@@ -377,121 +379,125 @@ export function TaskDetailDialog({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-              {/* 1. Allotted Client */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                  <Building2 className="h-3 w-3 text-emerald-600" />
-                  <span>Allotted Client</span>
-                </label>
-                {isReadOnly ? (
-                  <div className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 flex items-center text-xs font-semibold text-[#111827] truncate">
-                    {task.client_name || project?.client_name || "Unassigned"}
+              {!task.parent_task_id && (
+                <>
+                  {/* 1. Allotted Client */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                      <Building2 className="h-3 w-3 text-emerald-600" />
+                      <span>Allotted Client</span>
+                    </label>
+                    {isReadOnly ? (
+                      <div className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 flex items-center text-xs font-semibold text-[#111827] truncate">
+                        {task.client_name || project?.client_name || "Unassigned"}
+                      </div>
+                    ) : (
+                      <select
+                        value={allottedClient?.id || task.client_id || project?.client_id || ""}
+                        onChange={async (e) => {
+                          const newCId = e.target.value;
+                          if (!newCId) return;
+                          try {
+                            await pmsStore.allotClientToTask(task.id, newCId);
+                            toast.success("Client allotted to task successfully");
+                            notifyChange();
+                          } catch (err: any) {
+                            toast.error(err?.message || "Failed to allot client");
+                          }
+                        }}
+                        className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827]"
+                      >
+                        <option value="">-- Select Client --</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.client_name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                ) : (
-                  <select
-                    value={allottedClient?.id || task.client_id || project?.client_id || ""}
-                    onChange={async (e) => {
-                      const newCId = e.target.value;
-                      if (!newCId) return;
-                      try {
-                        await pmsStore.allotClientToTask(task.id, newCId);
-                        toast.success("Client allotted to task successfully");
-                        notifyChange();
-                      } catch (err: any) {
-                        toast.error(err?.message || "Failed to allot client");
-                      }
-                    }}
-                    className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827]"
-                  >
-                    <option value="">-- Select Client --</option>
-                    {clients.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.client_name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
 
-              {/* 2. Category Selection */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                  <FolderTree className="h-3 w-3 text-[#272769]" />
-                  <span>Category</span>
-                </label>
-                {isReadOnly ? (
-                  <div className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 flex items-center text-xs font-semibold text-[#111827] truncate">
-                    {task.category_name || activeCategory?.name || "General"}
+                  {/* 2. Category Selection */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                      <FolderTree className="h-3 w-3 text-[#272769]" />
+                      <span>Category</span>
+                    </label>
+                    {isReadOnly ? (
+                      <div className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 flex items-center text-xs font-semibold text-[#111827] truncate">
+                        {task.category_name || activeCategory?.name || "General"}
+                      </div>
+                    ) : (
+                      <select
+                        value={activeCategory?.id || task.category_id || ""}
+                        onChange={async (e) => {
+                          const newCatId = e.target.value;
+                          if (!newCatId) return;
+                          const targetCat = categories.find((c) => c.id === newCatId);
+                          if (!targetCat) return;
+                          const firstSub = targetCat.sub_categories?.[0];
+                          await handleTaskUpdate(
+                            {
+                              category_id: targetCat.id,
+                              category_name: targetCat.name,
+                              sub_category_id: firstSub?.id || "",
+                              sub_category_name: firstSub?.name || "General",
+                            },
+                            `Category updated to ${targetCat.name}`
+                          );
+                        }}
+                        className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827]"
+                      >
+                        <option value="">-- Select Category --</option>
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                ) : (
-                  <select
-                    value={activeCategory?.id || task.category_id || ""}
-                    onChange={async (e) => {
-                      const newCatId = e.target.value;
-                      if (!newCatId) return;
-                      const targetCat = categories.find((c) => c.id === newCatId);
-                      if (!targetCat) return;
-                      const firstSub = targetCat.sub_categories?.[0];
-                      await handleTaskUpdate(
-                        {
-                          category_id: targetCat.id,
-                          category_name: targetCat.name,
-                          sub_category_id: firstSub?.id || "",
-                          sub_category_name: firstSub?.name || "General",
-                        },
-                        `Category updated to ${targetCat.name}`
-                      );
-                    }}
-                    className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827]"
-                  >
-                    <option value="">-- Select Category --</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
 
-              {/* 3. Sub-Category / Sub-group Selection */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                  <Folder className="h-3 w-3 text-[#272769]" />
-                  <span>Sub-group / Sub-Category</span>
-                </label>
-                {isReadOnly ? (
-                  <div className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 flex items-center text-xs font-semibold text-[#111827] truncate">
-                    {task.sub_category_name || activeSubCategory?.name || "General"}
+                  {/* 3. Sub-Category / Sub-group Selection */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                      <Folder className="h-3 w-3 text-[#272769]" />
+                      <span>Sub-group / Sub-Category</span>
+                    </label>
+                    {isReadOnly ? (
+                      <div className="w-full h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 flex items-center text-xs font-semibold text-[#111827] truncate">
+                        {task.sub_category_name || activeSubCategory?.name || "General"}
+                      </div>
+                    ) : (
+                      <select
+                        value={activeSubCategory?.id || task.sub_category_id || ""}
+                        onChange={async (e) => {
+                          const newSubId = e.target.value;
+                          if (!newSubId) return;
+                          const targetSub = availableSubCategories.find((s) => s.id === newSubId);
+                          if (!targetSub) return;
+                          await handleTaskUpdate(
+                            {
+                              sub_category_id: targetSub.id,
+                              sub_category_name: targetSub.name,
+                            },
+                            `Sub-group updated to ${targetSub.name}`
+                          );
+                        }}
+                        disabled={availableSubCategories.length === 0}
+                        className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827] disabled:bg-slate-100 disabled:text-slate-400"
+                      >
+                        <option value="">-- Select Sub-group --</option>
+                        {availableSubCategories.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                ) : (
-                  <select
-                    value={activeSubCategory?.id || task.sub_category_id || ""}
-                    onChange={async (e) => {
-                      const newSubId = e.target.value;
-                      if (!newSubId) return;
-                      const targetSub = availableSubCategories.find((s) => s.id === newSubId);
-                      if (!targetSub) return;
-                      await handleTaskUpdate(
-                        {
-                          sub_category_id: targetSub.id,
-                          sub_category_name: targetSub.name,
-                        },
-                        `Sub-group updated to ${targetSub.name}`
-                      );
-                    }}
-                    disabled={availableSubCategories.length === 0}
-                    className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827] disabled:bg-slate-100 disabled:text-slate-400"
-                  >
-                    <option value="">-- Select Sub-group --</option>
-                    {availableSubCategories.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
+                </>
+              )}
 
               {/* 4. Status */}
               <div className="space-y-1">
@@ -614,250 +620,399 @@ export function TaskDetailDialog({
             </div>
           </div>
 
-          {/* BOX 1B: Billing Hub Integration */}
-          <div className={`rounded-[20px] border-[1.5px] p-4 space-y-3.5 transition-all ${
-            task.is_billable
+          {/* BOX 1B: Billing Hub Integration (Top-level tasks only) */}
+          {!task.parent_task_id && (
+            <div className={`rounded-[20px] border-[1.5px] p-4 space-y-3.5 transition-all ${task.is_billable
               ? "border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-amber-50/20"
               : "border-slate-300 bg-white"
-          }`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
-              <div className="flex items-center gap-2">
-                <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${
-                  task.is_billable ? "bg-amber-600 text-white" : "bg-slate-200 text-slate-700"
-                }`}>
-                  <Receipt className="h-3.5 w-3.5" />
-                </div>
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                  Billing Hub Integration
-                </h4>
-                <Badge
-                  variant="outline"
-                  className={task.is_billable
-                    ? "border-amber-400 bg-amber-100/80 text-amber-950 font-extrabold text-[10px]"
-                    : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"
-                  }
-                >
-                  {task.is_billable
-                    ? (task.billing_payload?.status === "saved_billing"
+              }`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+                <div className="flex items-center gap-2">
+                  <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${task.is_billable ? "bg-amber-600 text-white" : "bg-slate-200 text-slate-700"
+                    }`}>
+                    <Receipt className="h-3.5 w-3.5" />
+                  </div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                    Billing Hub Integration
+                  </h4>
+                  <Badge
+                    variant="outline"
+                    className={task.is_billable
+                      ? "border-amber-400 bg-amber-100/80 text-amber-950 font-extrabold text-[10px]"
+                      : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"
+                    }
+                  >
+                    {task.is_billable
+                      ? (task.billing_payload?.status === "saved_billing"
                         ? "Ready for Invoicing"
                         : task.billing_payload?.status === "invoiced"
-                        ? "Invoiced"
-                        : "Billable")
-                    : "Non-Billable"}
-                </Badge>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setIsBillingOverviewOpen(true)}
-                  className="h-7 px-3 rounded-lg bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-2xs"
-                  title="Configure Fee items and tax"
-                >
-                  <Receipt className="h-3.5 w-3.5 text-amber-300" />
-                  <span>Billing Overview</span>
-                  {task.billing_payload && (
-                    <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-400 text-slate-900">
-                      {task.billing_payload.status === "saved_billing" ? "Saved" : "Draft"}
-                    </span>
-                  )}
-                </Button>
-
-                {!isReadOnly && (
-                  <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => handleTaskUpdate({ is_billable: false }, "Task set to Non-Billable")}
-                      className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${
-                        !task.is_billable ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-                      }`}
-                    >
-                      Non-Billable
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleTaskUpdate({ is_billable: true }, "Task set to Billable")}
-                      className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${
-                        task.is_billable ? "bg-amber-600 text-white shadow-xs" : "text-slate-500 hover:text-slate-900"
-                      }`}
-                    >
-                      Billable
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {task.is_billable ? (
-              task.billing_payload ? (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center bg-white border border-amber-200/80 rounded-xl p-2.5">
-                    <div>
-                      <span className="text-[9px] font-extrabold uppercase text-slate-400 block">Service Subtotal</span>
-                      <span className="text-xs font-black text-slate-800">
-                        ₹{task.billing_payload.service_subtotal.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[9px] font-extrabold uppercase text-slate-400 block">GST</span>
-                      <span className="text-xs font-black text-slate-800">
-                        +₹{(task.billing_payload.total_gst || 0).toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[9px] font-extrabold uppercase text-emerald-700 block">Total Payable</span>
-                      <span className="text-xs font-black text-emerald-800">
-                        ₹{task.billing_payload.final_payable_amount.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-                    <span>
-                      {task.billing_payload.fee_items?.length || 0} Fee Item(s)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsBillingOverviewOpen(true)}
-                      className="font-bold text-[#272769] hover:underline"
-                    >
-                      Edit in Billing Overview →
-                    </button>
-                  </div>
+                          ? "Invoiced"
+                          : "Billable")
+                      : "Non-Billable"}
+                  </Badge>
                 </div>
-              ) : (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-amber-50/60 border border-amber-200 text-xs">
-                  <div>
-                    <span className="font-bold text-amber-950 block">Deliverable is set to Billable</span>
-                    <span className="text-slate-600">
-                      Fee items and tax configuration are managed in the Billing Overview.
-                    </span>
-                  </div>
+
+                <div className="flex items-center gap-2">
                   <Button
                     type="button"
                     size="sm"
                     onClick={() => setIsBillingOverviewOpen(true)}
-                    className="h-7 px-3 rounded-lg bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs shrink-0"
+                    className="h-7 px-3 rounded-lg bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-2xs"
+                    title="Configure Fee items and tax"
                   >
-                    Open Billing Overview
+                    <Receipt className="h-3.5 w-3.5 text-amber-300" />
+                    <span>Billing Overview</span>
+                    {task.billing_payload && (
+                      <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-400 text-slate-900">
+                        {task.billing_payload.status === "saved_billing" ? "Saved" : "Draft"}
+                      </span>
+                    )}
                   </Button>
+
+                  {!isReadOnly && (
+                    <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => handleTaskUpdate({ is_billable: false }, "Task set to Non-Billable")}
+                        className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${!task.is_billable ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
+                          }`}
+                      >
+                        Non-Billable
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleTaskUpdate({ is_billable: true }, "Task set to Billable")}
+                        className={`px-2 py-0.5 text-[11px] font-extrabold rounded transition-all ${task.is_billable ? "bg-amber-600 text-white shadow-xs" : "text-slate-500 hover:text-slate-900"
+                          }`}
+                      >
+                        Billable
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )
-            ) : (
-              <p className="text-xs text-slate-500">
-                This deliverable is marked Non-Billable. Switch to &quot;Billable&quot; above to configure fee items in the Billing Overview.
-              </p>
-            )}
-          </div>
+              </div>
+
+              {task.is_billable ? (
+                task.billing_payload ? (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center bg-white border border-amber-200/80 rounded-xl p-2.5">
+                      <div>
+                        <span className="text-[9px] font-extrabold uppercase text-slate-400 block">Service Subtotal</span>
+                        <span className="text-xs font-black text-slate-800">
+                          ₹{task.billing_payload.service_subtotal.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] font-extrabold uppercase text-slate-400 block">GST</span>
+                        <span className="text-xs font-black text-slate-800">
+                          +₹{(task.billing_payload.total_gst || 0).toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] font-extrabold uppercase text-emerald-700 block">Total Payable</span>
+                        <span className="text-xs font-black text-emerald-800">
+                          ₹{task.billing_payload.final_payable_amount.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+                      <span>
+                        {task.billing_payload.fee_items?.length || 0} Fee Item(s)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsBillingOverviewOpen(true)}
+                        className="font-bold text-[#272769] hover:underline"
+                      >
+                        Edit in Billing Overview →
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-amber-50/60 border border-amber-200 text-xs">
+                    <div>
+                      <span className="font-bold text-amber-950 block">Deliverable is set to Billable</span>
+                      <span className="text-slate-600">
+                        Fee items and tax configuration are managed in the Billing Overview.
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setIsBillingOverviewOpen(true)}
+                      className="h-7 px-3 rounded-lg bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs shrink-0"
+                    >
+                      Open Billing Overview
+                    </Button>
+                  </div>
+                )
+              ) : (
+                <p className="text-xs text-slate-500">
+                  This deliverable is marked Non-Billable. Switch to &quot;Billable&quot; above to configure fee items in the Billing Overview.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* BOX 2: Subtasks (Clean list; click any row / Overview to open its own full Overview) */}
           <div className="rounded-[20px] border-[1.5px] border-slate-300 bg-white p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <ListChecks className="h-4 w-4 text-[#272769]" />
-                <span>Subtasks</span>
+                <span>Subtasks ({subtasks.length})</span>
               </h4>
-              {!isReadOnly && (
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
+                  variant="outline"
                   size="sm"
-                  onClick={() => setShowAddSubtaskForm((v) => !v)}
-                  className="h-8 px-3 rounded-xl bg-neutral-900 hover:bg-black text-white text-xs font-bold gap-1"
+                  onClick={() => setShowSubtasks((v) => !v)}
+                  className="h-8 px-2.5 rounded-xl border-slate-300 text-xs font-bold text-slate-600"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add Subtask</span>
+                  {showSubtasks ? "Hide" : "Show"}
                 </Button>
-              )}
-            </div>
-
-            {subtasks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">
-                No subtasks yet.
-              </div>
-            ) : (
-              <SubtaskTree
-                subtasks={subtasks}
-                fallbackStartDate={task.start_date || task.created_at.slice(0, 10)}
-                onSelectTask={(subId) => setViewingTaskId(subId)}
-                onChanged={notifyChange}
-                readOnly={isReadOnly}
-              />
-            )}
-
-            {!isReadOnly && showAddSubtaskForm && (
-              <form
-                onSubmit={handleAddSubtask}
-                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-3 border-t border-slate-200 items-end"
-              >
-                <div className="sm:col-span-5 space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    New Subtask Title
-                  </label>
-                  <Input
-                    placeholder="Enter subtask title..."
-                    value={subTitle}
-                    onChange={(e) => setSubTitle(e.target.value)}
-                    autoFocus
-                    className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
-                  />
-                </div>
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Start Date
-                  </label>
-                  <Input
-                    type="date"
-                    value={subStartDate}
-                    onChange={(e) => setSubStartDate(e.target.value)}
-                    className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
-                  />
-                </div>
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Due Date
-                  </label>
-                  <Input
-                    type="date"
-                    value={subDueDate}
-                    onChange={(e) => setSubDueDate(e.target.value)}
-                    className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
-                  />
-                </div>
-                <div className="sm:col-span-3 flex items-center gap-1.5">
-                  <Button
-                    type="submit"
-                    size="sm"
-                    className="flex-1 h-9 rounded-xl bg-neutral-900 hover:bg-black text-white font-bold gap-1"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Save</span>
-                  </Button>
+                {!isReadOnly && (
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
-                    onClick={() => setShowAddSubtaskForm(false)}
-                    className="h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                    onClick={() => {
+                      setShowSubtasks(true);
+                      setShowAddSubtaskForm((v) => !v);
+                    }}
+                    className="h-8 px-3 rounded-xl bg-neutral-900 hover:bg-black text-white text-xs font-bold gap-1"
                   >
-                    Cancel
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add Subtask</span>
                   </Button>
-                </div>
-              </form>
+                )}
+              </div>
+            </div>
+
+            {showSubtasks && (
+              <>
+                {subtasks.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">
+                    No subtasks yet.
+                  </div>
+                ) : (
+                  <SubtaskTree
+                    subtasks={subtasks}
+                    fallbackStartDate={task.start_date || task.created_at.slice(0, 10)}
+                    onSelectTask={(subId) => setViewingTaskId(subId)}
+                    onChanged={notifyChange}
+                    readOnly={isReadOnly}
+                  />
+                )}
+
+                {!isReadOnly && showAddSubtaskForm && (
+                  <form
+                    onSubmit={handleAddSubtask}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-3 border-t border-slate-200 items-end"
+                  >
+                    <div className="sm:col-span-5 space-y-1">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        New Subtask Title
+                      </label>
+                      <Input
+                        placeholder="Enter subtask title..."
+                        value={subTitle}
+                        onChange={(e) => setSubTitle(e.target.value)}
+                        autoFocus
+                        className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 space-y-1">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Start Date
+                      </label>
+                      <Input
+                        type="date"
+                        value={subStartDate}
+                        onChange={(e) => setSubStartDate(e.target.value)}
+                        className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 space-y-1">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Due Date
+                      </label>
+                      <Input
+                        type="date"
+                        value={subDueDate}
+                        onChange={(e) => setSubDueDate(e.target.value)}
+                        className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-3 flex items-center gap-1.5">
+                      <Button
+                        type="submit"
+                        size="sm"
+                        className="flex-1 h-9 rounded-xl bg-neutral-900 hover:bg-black text-white font-bold gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Save</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setShowAddSubtaskForm(false)}
+                        className="h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </>
             )}
           </div>
 
-          {/* BOX 3: Click-to-Expand Timeline for this Task / Subtask / Sub-subtask */}
-          <ProjectTimeline
-            key={`tl-${task.id}`}
-            tasks={[task]}
-            projectStartDate={task.start_date || project?.start_date}
-            projectDueDate={task.due_date || project?.due_date}
-            title="Task & Subtasks Timeline"
-            onSelectTask={(subId) => setViewingTaskId(subId)}
-            collapsible
-            defaultExpanded={false}
-          />
+          {/* BOX 3: Zoho-style Task Activity Timeline */}
+          {(() => {
+            const formatZohoTime = (iso?: string) => {
+              if (!iso) return "";
+              const d = new Date(iso);
+              if (Number.isNaN(d.getTime())) return iso;
+              const now = new Date();
+              const isToday =
+                d.getFullYear() === now.getFullYear() &&
+                d.getMonth() === now.getMonth() &&
+                d.getDate() === now.getDate();
+              const yesterday = new Date(now);
+              yesterday.setDate(now.getDate() - 1);
+              const isYesterday =
+                d.getFullYear() === yesterday.getFullYear() &&
+                d.getMonth() === yesterday.getMonth() &&
+                d.getDate() === yesterday.getDate();
+              const timeStr = d.toLocaleTimeString("en-US", {
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true,
+              });
+              if (isToday) return `Today at ${timeStr}`;
+              if (isYesterday) return `Yesterday at ${timeStr}`;
+              const dateStr = d.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              });
+              return `${dateStr} at ${timeStr}`;
+            };
+
+            const employeesList = pmsStore.getEmployees();
+            const resolveActorName = (userId?: string, explicitName?: string) => {
+              if (explicitName && explicitName.trim() && explicitName !== "System") {
+                return explicitName;
+              }
+              if (userId) {
+                const emp = employeesList.find((e) => e.id === userId);
+                if (emp?.full_name) return emp.full_name;
+              }
+              return "Unknown";
+            };
+
+            const rawLogs = pmsStore
+              .getActivityLogs()
+              .filter((l) => l.entity_id === task.id)
+              .slice()
+              .sort(
+                (a, b) =>
+                  new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+              );
+
+            const timelineEntries =
+              rawLogs.length > 0
+                ? rawLogs.map((l) => {
+                  const msg = l.action || "";
+                  let formattedAction = msg;
+                  if (msg.toLowerCase().startsWith("created task")) {
+                    formattedAction = "created this task.";
+                  } else if (msg.toLowerCase().includes("status")) {
+                    const statusMatch = msg.match(/to\s+["']?([^"']+)["']?$/i);
+                    formattedAction = statusMatch
+                      ? `modified the status to ${statusMatch[1]}.`
+                      : msg;
+                  }
+                  return {
+                    id: l.id,
+                    actor: resolveActorName(
+                      (l as any).user_id || task.created_by,
+                      (l as any).user_name || (l as any).actor_name || task.created_by_name
+                    ),
+                    action: formattedAction,
+                    time: formatZohoTime(l.created_at),
+                  };
+                })
+                : [
+                  {
+                    id: `init-${task.id}`,
+                    actor: resolveActorName(task.created_by, task.created_by_name),
+                    action: "created this task.",
+                    time: formatZohoTime(task.created_at),
+                  },
+                  ...(task.status && task.status !== "To Do"
+                    ? [
+                      {
+                        id: `status-${task.id}`,
+                        actor: resolveActorName(
+                          task.assigned_employee_id || task.created_by,
+                          task.assigned_employee_name || task.created_by_name
+                        ),
+                        action: `modified the status to ${task.status}.`,
+                        time: formatZohoTime(task.completed_at || task.created_at),
+                      },
+                    ]
+                    : []),
+                ];
+
+            return (
+              <div className="rounded-2xl border border-slate-300 bg-white p-4 space-y-3 shadow-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    Timeline
+                  </h4>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowTimeline((v) => !v)}
+                    className="h-7 px-2.5 rounded-xl border-slate-300 text-xs font-bold text-slate-600"
+                  >
+                    {showTimeline ? "Hide" : "Show"}
+                  </Button>
+                </div>
+                {showTimeline && (
+                  <div className="relative pl-1 space-y-4">
+                    {timelineEntries.map((entry, idx) => {
+                      const isFirst = idx === 0;
+                      const isLast = idx === timelineEntries.length - 1;
+                      return (
+                        <div key={entry.id} className="relative flex items-start gap-3">
+                          {!isLast && (
+                            <span
+                              className="absolute left-[5.5px] top-3.5 bottom-[-18px] w-[1.5px] bg-slate-200"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span
+                            className={`relative z-10 mt-1 h-3 w-3 rounded-full bg-white border-2 shrink-0 ${isFirst ? "border-slate-900" : "border-slate-400"
+                              }`}
+                          />
+                          <p className="text-xs leading-relaxed">
+                            <span className="text-slate-500">{entry.actor}</span>{" "}
+                            <span className="font-semibold text-slate-900">{entry.action}</span>{" "}
+                            <span className="text-slate-400">{entry.time}</span>
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* BOX 4: Read-Receipt Comments Box for this Task / Subtask / Sub-subtask */}
           <TaskCommentsBox

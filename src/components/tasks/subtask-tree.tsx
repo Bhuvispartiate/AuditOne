@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import {
   ArrowRight,
   CheckSquare,
+  ChevronDown,
+  ChevronRight,
   GitBranch,
   MessageSquare,
   Paperclip,
@@ -90,6 +92,7 @@ function SubtaskRow({
   readOnly,
 }: SubtaskRowProps) {
   const [editingDates, setEditingDates] = useState(false);
+  const [showChildren, setShowChildren] = useState(false);
 
   const isDone = pmsStore.isCompletedStatus(sub.status);
   const children = sub.subtasks || [];
@@ -151,10 +154,20 @@ function SubtaskRow({
               </button>
 
               {children.length > 0 && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-[#19196f] border border-indigo-200">
+                <button
+                  type="button"
+                  onClick={() => setShowChildren((v) => !v)}
+                  className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-[#19196f] border border-indigo-200 hover:bg-indigo-100 transition-colors cursor-pointer"
+                  title={showChildren ? "Hide sub-subtasks" : "Show sub-subtasks"}
+                >
+                  {showChildren ? (
+                    <ChevronDown className="h-3 w-3" />
+                  ) : (
+                    <ChevronRight className="h-3 w-3" />
+                  )}
                   <GitBranch className="h-2.5 w-2.5" />
-                  {children.length}
-                </span>
+                  <span>{children.length}</span>
+                </button>
               )}
               {commentsCount > 0 && (
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
@@ -280,7 +293,7 @@ function SubtaskRow({
         </div>
       </div>
 
-      {children.length > 0 && (
+      {children.length > 0 && showChildren && (
         <SubtaskTree
           subtasks={children}
           fallbackStartDate={sub.start_date || fallbackStartDate}
