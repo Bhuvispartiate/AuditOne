@@ -230,6 +230,16 @@ export function FaceCaptchaDialog({
     };
   }, [open]);
 
+  // Ensure stream is always attached once <video> mounts on mobile & desktop
+  useEffect(() => {
+    if (cameraState === "ready" && videoRef.current && streamRef.current) {
+      if (videoRef.current.srcObject !== streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+      }
+      videoRef.current.play().catch(() => {});
+    }
+  }, [cameraState]);
+
   // Robust Dual-Zone Localized Blink Analyzer
   useEffect(() => {
     if (cameraState !== "ready") return;
@@ -625,6 +635,7 @@ export function FaceCaptchaDialog({
                   autoPlay
                   playsInline
                   muted
+                  onLoadedMetadata={(e) => e.currentTarget.play().catch(() => {})}
                   className="w-full h-full object-cover -scale-x-100"
                 />
 
