@@ -1,0 +1,1137 @@
+Installing CrashGuard Fault Handler
+Steam Name:rohitaju21
+Steam ID: 688145719
+Steam Community ID: 76561198648411447
+LOADING AC VERSION : 1.16.4 (x64)
+-----------PRINTING VIDEO INI-----------
+[VIDEO]
+FULLSCREEN=1
+ANISOTROPIC=8
+AASAMPLES=2
+VSYNC=0
+AAQUALITY=0
+SHADOW_MAP_SIZE=2048
+DISABLE_LEGACY_HDR=1
+FPS_CAP_MS=0
+
+[CAMERA]
+MODE=DEFAULT		; DEFAULT | TRIPLE 
+
+[EFFECTS]
+MOTION_BLUR=0
+FXAA=0				; doesn't work with OCULUS
+SMOKE=3
+RENDER_SMOKE_IN_MIRROR=1
+
+[CUBEMAP]
+SIZE=512
+FACES_PER_FRAME=0
+FARPLANE=500
+
+[MIRROR]
+SIZE=512
+HQ=0
+
+[ASSETTOCORSA]
+HIDE_ARMS=0
+LOCK_STEER=0
+WORLD_DETAIL=5		; 0 to 5
+HIDE_STEER=0
+
+[SATURATION]
+LEVEL=100
+
+[POST_PROCESS]
+ENABLED=1; on (1) or off (0)
+HEAT_SHIMMER=1 ; on (1) or off (0)
+RAYS_OF_GOD=1 ; on (1) or off (0)
+FXAA=1 ; on (1) or off (0)
+QUALITY=3 ; range {0,5} this affects the effect buffer scale
+GLARE=3 ; range {0,5} 0 is off
+DOF=3 ; range {0,5} 0 is off
+FILTER=default
+
+-----------END VIDEO INI-----------
+CURRENT LOCALE en
+TagDocumentReader:: couldn't load system/locales/tutorial/en.tag
+WM_SIZE 0 0
+QueryPerformanceFrequency: 10000.000000
+[DX11] MAXIMUM_FRAME_LATENCY: 0
+[DX11] MIP_LOD_BIAS: 0.000000
+Display mode 0: 640x480 @ 60.00 [60/1] 28
+Display mode 1: 640x480 @ 60.00 [60/1] 28
+Display mode 2: 640x480 @ 144.00 [144/1] 28
+Display mode 3: 640x480 @ 144.00 [144/1] 28
+Display mode 4: 800x600 @ 60.00 [60/1] 28
+Display mode 5: 800x600 @ 60.00 [60/1] 28
+Display mode 6: 800x600 @ 144.00 [144/1] 28
+Display mode 7: 800x600 @ 144.00 [144/1] 28
+Display mode 8: 1024x768 @ 60.00 [60/1] 28
+Display mode 9: 1024x768 @ 60.00 [60/1] 28
+Display mode 10: 1024x768 @ 144.00 [144/1] 28
+Display mode 11: 1024x768 @ 144.00 [144/1] 28
+Display mode 12: 1280x720 @ 60.00 [60/1] 28
+Display mode 13: 1280x720 @ 60.00 [60/1] 28
+Display mode 14: 1280x720 @ 144.00 [144/1] 28
+Display mode 15: 1280x720 @ 144.00 [144/1] 28
+Display mode 16: 1280x800 @ 60.00 [60/1] 28
+Display mode 17: 1280x800 @ 60.00 [60/1] 28
+Display mode 18: 1280x800 @ 144.00 [144/1] 28
+Display mode 19: 1280x800 @ 144.00 [144/1] 28
+Display mode 20: 1280x1024 @ 60.00 [60/1] 28
+Display mode 21: 1280x1024 @ 60.00 [60/1] 28
+Display mode 22: 1280x1024 @ 144.00 [144/1] 28
+Display mode 23: 1280x1024 @ 144.00 [144/1] 28
+Display mode 24: 1600x1000 @ 60.00 [60/1] 28
+Display mode 25: 1600x1000 @ 60.00 [60/1] 28
+Display mode 26: 1600x1000 @ 144.00 [144/1] 28
+Display mode 27: 1600x1000 @ 144.00 [144/1] 28
+Display mode 28: 1600x1200 @ 60.00 [60/1] 28
+Display mode 29: 1600x1200 @ 60.00 [60/1] 28
+Display mode 30: 1600x1200 @ 144.00 [144/1] 28
+Display mode 31: 1600x1200 @ 144.00 [144/1] 28
+Display mode 32: 1680x1050 @ 60.00 [60/1] 28
+Display mode 33: 1680x1050 @ 60.00 [60/1] 28
+Display mode 34: 1680x1050 @ 144.00 [144/1] 28
+Display mode 35: 1680x1050 @ 144.00 [144/1] 28
+Display mode 36: 1920x1080 @ 60.00 [60/1] 28
+Display mode 37: 1920x1080 @ 60.00 [60/1] 28
+Display mode 38: 1920x1080 @ 144.00 [144/1] 28
+Display mode 39: 1920x1080 @ 144.00 [144/1] 28
+Display mode 40: 1920x1200 @ 60.00 [60/1] 28
+Display mode 41: 1920x1200 @ 144.00 [144/1] 28
+Could not find a suitable video mode
+Could not initialize DirectX11 subsystem, trying safe mode with desktop res 1536 960
+WM_SIZE 1536 960
+Display mode 0: 640x480 @ 60.00 [60/1] 28
+Display mode 1: 640x480 @ 60.00 [60/1] 28
+Display mode 2: 640x480 @ 144.00 [144/1] 28
+Display mode 3: 640x480 @ 144.00 [144/1] 28
+Display mode 4: 800x600 @ 60.00 [60/1] 28
+Display mode 5: 800x600 @ 60.00 [60/1] 28
+Display mode 6: 800x600 @ 144.00 [144/1] 28
+Display mode 7: 800x600 @ 144.00 [144/1] 28
+Display mode 8: 1024x768 @ 60.00 [60/1] 28
+Display mode 9: 1024x768 @ 60.00 [60/1] 28
+Display mode 10: 1024x768 @ 144.00 [144/1] 28
+Display mode 11: 1024x768 @ 144.00 [144/1] 28
+Display mode 12: 1280x720 @ 60.00 [60/1] 28
+Display mode 13: 1280x720 @ 60.00 [60/1] 28
+Display mode 14: 1280x720 @ 144.00 [144/1] 28
+Display mode 15: 1280x720 @ 144.00 [144/1] 28
+Display mode 16: 1280x800 @ 60.00 [60/1] 28
+Display mode 17: 1280x800 @ 60.00 [60/1] 28
+Display mode 18: 1280x800 @ 144.00 [144/1] 28
+Display mode 19: 1280x800 @ 144.00 [144/1] 28
+Display mode 20: 1280x1024 @ 60.00 [60/1] 28
+Display mode 21: 1280x1024 @ 60.00 [60/1] 28
+Display mode 22: 1280x1024 @ 144.00 [144/1] 28
+Display mode 23: 1280x1024 @ 144.00 [144/1] 28
+Display mode 24: 1600x1000 @ 60.00 [60/1] 28
+Display mode 25: 1600x1000 @ 60.00 [60/1] 28
+Display mode 26: 1600x1000 @ 144.00 [144/1] 28
+Display mode 27: 1600x1000 @ 144.00 [144/1] 28
+Display mode 28: 1600x1200 @ 60.00 [60/1] 28
+Display mode 29: 1600x1200 @ 60.00 [60/1] 28
+Display mode 30: 1600x1200 @ 144.00 [144/1] 28
+Display mode 31: 1600x1200 @ 144.00 [144/1] 28
+Display mode 32: 1680x1050 @ 60.00 [60/1] 28
+Display mode 33: 1680x1050 @ 60.00 [60/1] 28
+Display mode 34: 1680x1050 @ 144.00 [144/1] 28
+Display mode 35: 1680x1050 @ 144.00 [144/1] 28
+Display mode 36: 1920x1080 @ 60.00 [60/1] 28
+Display mode 37: 1920x1080 @ 60.00 [60/1] 28
+Display mode 38: 1920x1080 @ 144.00 [144/1] 28
+Display mode 39: 1920x1080 @ 144.00 [144/1] 28
+Display mode 40: 1920x1200 @ 60.00 [60/1] 28
+Display mode 41: 1920x1200 @ 144.00 [144/1] 28
+WARNING: Suitable video mode not found, but windowed mode requested.. continuing
+ADAPTER DESCRIPTION
+DESCRIPTION: NVIDIA GeForce RTX 4050 Laptop GPU
+VIDEO MEM: 5920
+REVISION: 161
+
+SWAP CHAIN DESC
+BufferCount: 1
+BufferDesc.Format: 28
+BufferDesc.Height: 960
+BufferDesc.RefreshRate: 60.000000
+BufferDesc.ScanlineOrdering: 0
+BufferDesc.Width: 1536
+BufferUsage: 32
+Flags: 2
+OutputWindow: 330258
+SampleDesc.Count: 1
+SampleDesc.Quality: 0
+SwapEffect: 0
+Windowed: 1
+IsFullscreen: 0
+KGL CREATE FONT Segoe UI with locale 
+KGL CREATE FONT Consolas with locale 
+[SETTINGS] LIVE_UPDATE: 0
+[SETTINGS] MAX_CHANNELS: 256
+FMOD running @48000 speaker mode:0 speakers: 0
+----- Listing FMOD audio drivers -----
+Id: 0
+Name: Speakers (Realtek(R) Audio)
+System Rate: 48000
+Speaker Mode: 7POINT1
+Speaker Channels: 8
+
+Currently selected driver: 0
+Audio log (AudioEngine.cpp:939): Audio DSP buffer size: bufferLength 1024, numBuffers 4
+Checking FMOD version 67602 required: 67602
+Audio log (AudioEngine.cpp:1198): Loading bank content/sfx/common.bank
+[ASSETTO_CORSA] SLEEP_TIME: -1
+[ASSETTO_CORSA] WARNINGS_AS_ERRORS: 0
+[TIMER] FORCE_TGT: 0
+[OPTIONS] AUTOFLIP_RECOVERY: 1.000000
+[OPTIONS] DISABLE_SHOW_MODE: 0.000000
+[OPTIONS] PROVIEW_MODE: 0.000000
+[OPTIONS] RENDER_SPLINE: 0.000000
+CREATING YEBIS CAMERA
+Creating render target 1536 960
+LOADING PP SET:default
+Loading PP set from: system/cfg/ppfilters/default.ini
+Creating render target 1536 960
+RE-INSTANTIATE g_pPfxContext 0000000000000000
+Numbersofparticles: 10
+Default PP filter:default
+Requested set is the same already in use, no actions
+******** Kunos Simulazioni Physics Engine ********
+ODE BUILD FLAGS: ODE ODE_EXT_no_debug ODE_EXT_trimesh ODE_EXT_opcode ODE_OPC_16bit_indices ODE_OPC_new_collider ODE_EXT_mt_collisions ODE_EXT_threading ODE_single_precision
+USING FF LOW SPEED VALUES: 3.000000 kmh MIN_VALUE:0.010000
+LOGICAL CPU DETECTED: 16
+INITIALISING PHYSICS THREAD POOL WITH 8 THREADS
+Initialising threading with: 16 cores
+[THREADING] SET_THREAD_AFFINITY_MASK: 0
+[THREADING] USE_TIMER_PROCESS: -1
+TimerProcess: OFF
+Update Clouds Generation to 4_mid_clear 
+Creating render target 512 128
+[MIRRORS] FOV: 10.000000
+[MIRRORS] FAR_PLANE: 400.000000
+KGL CREATE FONT Segoe UI with locale 
+KGL CREATE FONT Segoe UI with locale 
+KGL CREATE FONT Orbitron with locale 
+[BENCHMARK] ACTIVE: 0
+[REPLAY] ACTIVE: 0
+[REMOTE] ACTIVE: 0
+[LIGHTING] SUN_ANGLE: -48.000000
+[LIGHTING] TIME_MULT: 1.000000
+[LIGHTING] CLOUD_SPEED: 0.200000
+[RACE] AI_LEVEL: 98.000000
+[HEADER] VERSION: 1
+-----------PRINTING RACE INI-----------
+[BENCHMARK]
+ACTIVE=0
+
+[CAR_0]
+DRIVER_NAME=rohitaju21
+MODEL=-
+MODEL_CONFIG=
+NATIONALITY=Planet Earth
+NATION_CODE=
+SKIN=0_racing_green
+
+[DYNAMIC_TRACK]
+LAP_GAIN=1
+PRESET=5
+RANDOMNESS=0
+SESSION_START=100
+SESSION_TRANSFER=100
+
+[GHOST_CAR]
+FILE=
+LOAD=1
+PLAYING=0
+RECORDING=0
+SECONDS_ADVANTAGE=0
+
+[GROOVE]
+MAX_LAPS=1
+STARTING_LAPS=1
+VIRTUAL_LAPS=10
+
+[HEADER]
+VERSION=1
+
+[LAP_INVALIDATOR]
+ALLOWED_TYRES_OUT=-1
+
+[LIGHTING]
+CLOUD_SPEED=0.2
+SUN_ANGLE=-48
+TIME_MULT=1
+
+[RACE]
+AI_LEVEL=98
+CARS=1
+CONFIG_TRACK=
+FIXED_SETUP=0
+MODEL=lotus_elise_sc
+MODEL_CONFIG=
+PENALTIES=0
+TRACK=magione
+
+[REMOTE]
+ACTIVE=0
+GUID=
+NAME=
+PASSWORD=
+REQUESTED_CAR=
+SERVER_IP=
+SERVER_PORT=
+TEAM=
+
+[REPLAY]
+ACTIVE=0
+FILENAME=
+
+[SESSION_0]
+DURATION_MINUTES=0
+NAME=Time Attack
+SPAWN_SET=START
+TYPE=5
+
+[TEMPERATURE]
+AMBIENT=26
+ROAD=34
+
+[WEATHER]
+NAME=4_mid_clear
+
+[WIND]
+DIRECTION_DEG=-1
+SPEED_KMH_MAX=0
+SPEED_KMH_MIN=0
+
+-----------END RACE INI-----------
+[SESSION_0] TYPE: 5
+Creating physics track: magione []
+ADDED TRACK SKIN OVERRIDE: default
+LOADING MODEL content/tracks/magione/magione.kn5
+VERSION=6
+Loading 84 textures
+SKINNED TEXTURE content/tracks/magione/skins/default/sponsors4.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/tracks/magione/skins/default/flag_8b.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/tracks/magione/skins/default/Flag_3b.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/tracks/magione/skins/default/sponsors4.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/tracks/magione/skins/default/sponsors4.dds
+SKINNED TEXTURE content/tracks/magione/skins/default/flag_8b.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/tracks/magione/skins/default/flag_8b.dds
+SKINNED TEXTURE content/tracks/magione/skins/default/Flag_3b.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/tracks/magione/skins/default/Flag_3b.dds
+LOADING MODEL content/tracks/magione/100.kn5
+VERSION=6
+Loading 1 textures
+DEBUG TIMER: TrackAvatar::init3D():960.318700
+CREATING STATIC SUBSPACE AT INDEX:1
+CREATING STATIC SUBSPACE AT INDEX:3
+CREATING STATIC SUBSPACE AT INDEX:8
+CREATING STATIC SUBSPACE AT INDEX:2
+CREATING STATIC SUBSPACE AT INDEX:9
+CREATING STATIC SUBSPACE AT INDEX:10
+CREATING STATIC SUBSPACE AT INDEX:7
+CREATING STATIC SUBSPACE AT INDEX:6
+CREATING STATIC SUBSPACE AT INDEX:4
+CREATING STATIC SUBSPACE AT INDEX:10008
+CREATING STATIC SUBSPACE AT INDEX:10007
+CREATING STATIC SUBSPACE AT INDEX:10006
+CREATING STATIC SUBSPACE AT INDEX:10005
+CREATING STATIC SUBSPACE AT INDEX:10004
+CREATING STATIC SUBSPACE AT INDEX:10003
+CREATING STATIC SUBSPACE AT INDEX:10002
+CREATING STATIC SUBSPACE AT INDEX:5
+CREATING STATIC SUBSPACE AT INDEX:10001
+LOOKING FOR: content/tracks/magione/ai/fast_lane.ai
+LOADING SPLINE: content/tracks/magione/ai/fast_lane.ai
+Loading AI Spline: content/tracks/magione/ai/fast_lane.ai
+AI SPLINE VERSION 7
+LOADING VERSION 7
+Points count: 0
+LOADING GRID DATA
+Calculating radius
+Straight 0, start: 0.397508, length: 684.871216
+Straight 1, start: 0.930749, length: 339.805176
+Straight 2, start: 0.230976, length: 144.257782
+Straight 3, start: 0.141438, length: 110.644112
+Straight 4, start: 0.823531, length: 12.603867
+Straight 5, start: 0.772205, length: 8.408669
+Straight 6, start: 0.353593, length: 8.401742
+Straight 7, start: 0.678666, length: 7.002514
+Straight 8, start: 0.777905, length: 5.667974
+Straight 9, start: 0.318234, length: 5.601508
+Straight 10, start: 0.760227, length: 5.597609
+Straight 11, start: 0.860031, length: 4.201654
+Straight 12, start: 0.690648, length: 4.188160
+Straight 13, start: 0.930749, length: 1.400338
+Spline is at last version
+DEBUG TIMER: AISpline::calculateNormals:11.295900
+LOOKING FOR: content/tracks/magione/ai/pit_lane.ai
+LOADING SPLINE: content/tracks/magione/ai/pit_lane.ai
+Loading AI Spline: content/tracks/magione/ai/pit_lane.ai
+AI SPLINE VERSION 7
+LOADING VERSION 7
+Points count: 0
+BUILDING GRID FOR PERFORMANCE
+Calculating radius
+Straight 0, start: 0.326155, length: 169.723923
+Straight 1, start: 0.510702, length: 114.998138
+Straight 2, start: 0.932779, length: 84.047813
+Straight 3, start: 0.783960, length: 59.384888
+Straight 4, start: 0.743570, length: 45.997684
+Straight 5, start: 0.726332, length: 16.895226
+Straight 6, start: 0.178624, length: 16.816793
+Straight 7, start: 0.919256, length: 9.168774
+Straight 8, start: 0.100246, length: 7.780560
+Straight 9, start: 0.480222, length: 4.621366
+Straight 10, start: 0.207938, length: 3.076391
+Straight 11, start: 0.498495, length: 3.068564
+Straight 12, start: 0.326155, length: 1.530292
+Scanning 819 points
+SPLINE POINTS COUNT : 1754  | PAYLOADS COUNT : 1754
+Loading AI Hints from: content/tracks/magione/data/ai_hints.ini
+HINT_0 START:0.716000 END:0.738000 VALUE:1.200000
+DEBUG TIMER: INIT TRACK SPLINES:528.434000
+DEBUG TIMER: TrackAvatar::initPhysics():958.644400
+IDEAL LINE FROM FILE: content/tracks/magione/data/ideal_line.ai
+Loading AI Spline: content/tracks/magione/data/ideal_line.ai
+AI SPLINE VERSION 2
+LOADING AI POINTS 4506
+LAPTIME 88959DEBUG TIMER: IDEALLINE:23.012200
+WARNING: TRACK :: NO POSITION DATA FOUND
+TRACK LENGTH: 2455.793701
+DEBUG TIMER: TrackAvatar::TrackAvatar:1972.455500
+[RACE] FIXED_SETUP: 0
+[TEMPERATURE] AMBIENT: 26.000000
+[TEMPERATURE] ROAD: 34.000000
+[WIND] SPEED_KMH_MIN: 0.000000
+[WIND] SPEED_KMH_MAX: 0.000000
+[WIND] DIRECTION_DEG: -1.000000
+[RACE] CARS: 1
+USING DEFAULT DRIVER SYSTEM
+LOADING MODEL content/driver/driver_no_HANS.kn5
+VERSION=6
+Loading 17 textures
+SKINNED TEXTURE content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/2016_Gloves_DIFF.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\_nm/2016_Gloves_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/MAT_white.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/driver_SUIT\sparco\white/2016_Suit_DIFF.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/driver_SUIT\sparco\_nm/2016_Suit_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds
+SKINNED TEXTURE content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/2016_Gloves_DIFF.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/2016_Gloves_DIFF.dds
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\_nm/2016_Gloves_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/driver_GLOVES\sparco_racecars_tide_rg9\_nm/2016_Gloves_NM.dds
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/MAT_white.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txMaps  FILENAME:content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/MAT_white.dds
+SKINNED TEXTURE content/texture/driver_SUIT\sparco\white/2016_Suit_DIFF.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_SUIT\sparco\white/2016_Suit_DIFF.dds
+SKINNED TEXTURE content/texture/driver_SUIT\sparco\_nm/2016_Suit_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/driver_SUIT\sparco\_nm/2016_Suit_NM.dds
+LOADING ANIMATION: content/cars/lotus_elise_sc/animations/steer.ksanim
+VERSION: 2
+LOADING ANIMATION: content/cars/lotus_elise_sc/animations/shift.ksanim
+VERSION: 1
+USING DEFAULT DRIVER SYSTEM
+LOADING MODEL content/driver/driver_no_HANS_B.kn5
+VERSION=6
+Loading 0 textures
+SKINNED TEXTURE content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds
+SKINNED TEXTURE content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_HELMET\helmet_base_green\3/HELMET_2012.dds
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/2016_Gloves_DIFF.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/2016_Gloves_DIFF.dds
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\_nm/2016_Gloves_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/driver_GLOVES\sparco_racecars_tide_rg9\_nm/2016_Gloves_NM.dds
+SKINNED TEXTURE content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/MAT_white.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txMaps  FILENAME:content/texture/driver_GLOVES\sparco_racecars_tide_rg9\white/MAT_white.dds
+SKINNED TEXTURE content/texture/driver_SUIT\sparco\white/2016_Suit_DIFF.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/driver_SUIT\sparco\white/2016_Suit_DIFF.dds
+SKINNED TEXTURE content/texture/driver_SUIT\sparco\_nm/2016_Suit_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/driver_SUIT\sparco\_nm/2016_Suit_NM.dds
+LOADING ANIMATION: content/cars/lotus_elise_sc/animations/steer.ksanim
+VERSION: 2
+LOADING ANIMATION: content/cars/lotus_elise_sc/animations/shift.ksanim
+VERSION: 1
+USING PHYSICS DRIVEN SUSPENSIONS
+LOADING MODEL content/cars/lotus_elise_sc/lotus_elise_sc.kn5
+VERSION=6
+Loading 67 textures
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_D.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDetail  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_D.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/Plate_D.dds
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/Plate_NM.dds
+INIT LOD:0
+CREATING proview_nodes.ini
+|1.000000 0.000000 0.000000 0.252000|
+|0.000000 0.961262 -0.275637 0.633729|
+|0.000000 0.275637 0.961262 0.245866|
+|0.000000 0.000000 0.000000 1.000000|
+|1.000000 0.000000 0.000000 0.252000|
+|0.000000 0.961262 -0.275637 0.633729|
+|0.000000 0.275637 0.961262 0.245866|
+|0.000000 0.000000 0.000000 1.000000|
+GRAPHICS RADIUS: 0.300470 0.317173
+LOADING MODEL content/cars/lotus_elise_sc/LOD_001.kn5
+VERSION=6
+Loading 0 textures
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDetail  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_D.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/Plate_D.dds
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/Plate_NM.dds
+INIT LOD:1
+LOADING MODEL content/cars/lotus_elise_sc/LOD_002.kn5
+VERSION=6
+Loading 0 textures
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDetail  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_D.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/Plate_D.dds
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/Plate_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/Plate_NM.dds
+INIT LOD:2
+LOADING MODEL content/cars/lotus_elise_sc/LOD_003.kn5
+VERSION=6
+Loading 0 textures
+SKINNED TEXTURE content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDetail  FILENAME:content/cars/lotus_elise_sc/skins/0_racing_green/metal_detail.dds
+INIT LOD:3
+CAR LOADED IN 661
+Creating car: lotus_elise_sc []
+Data path: content/cars/lotus_elise_sc/data/
+LOCAL INERTIA: 974.122742 1087.072754 315.423370
+APPLYING RIM OFFSET: 0.031000
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:988.5 1.00 @ 9.26 D:1.40
+TEST MAX, LOAD:1977.0 1.00 @ 9.43 D:1.23
+TEST MAX, LOAD:3954.0 1.00 @ 9.70 D:1.08
+TEST MAX, LOAD:7908.0 1.00 @ 10.31 D:0.95
+COOL FACTOR FINAL:0.000441
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_front.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.137154
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1235.0 1.00 @ 8.08 D:1.46
+TEST MAX, LOAD:2470.0 1.00 @ 8.19 D:1.28
+TEST MAX, LOAD:4940.0 1.00 @ 8.47 D:1.12
+TEST MAX, LOAD:9880.0 1.00 @ 8.98 D:0.99
+COOL FACTOR FINAL:0.000237
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_front.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.234161
+cback: 0
+APPLYING RIM OFFSET: 0.031000
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:988.5 1.00 @ 9.26 D:1.40
+TEST MAX, LOAD:1977.0 1.00 @ 9.43 D:1.23
+TEST MAX, LOAD:3954.0 1.00 @ 9.70 D:1.08
+TEST MAX, LOAD:7908.0 1.00 @ 10.31 D:0.95
+COOL FACTOR FINAL:0.000441
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_front.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.137154
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1235.0 1.00 @ 8.08 D:1.46
+TEST MAX, LOAD:2470.0 1.00 @ 8.19 D:1.28
+TEST MAX, LOAD:4940.0 1.00 @ 8.47 D:1.12
+TEST MAX, LOAD:9880.0 1.00 @ 8.98 D:0.99
+COOL FACTOR FINAL:0.000237
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_front.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.234161
+cback: 0
+APPLYING RIM OFFSET: 0.038000
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:1232.5 1.00 @ 8.47 D:1.38
+TEST MAX, LOAD:2465.0 1.00 @ 8.59 D:1.23
+TEST MAX, LOAD:4930.0 1.00 @ 8.87 D:1.10
+TEST MAX, LOAD:9860.0 1.00 @ 9.43 D:0.98
+COOL FACTOR FINAL:0.000518
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_rear.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.190565
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1342.5 1.00 @ 7.69 D:1.45
+TEST MAX, LOAD:2685.0 1.00 @ 7.80 D:1.28
+TEST MAX, LOAD:5370.0 1.00 @ 8.03 D:1.13
+TEST MAX, LOAD:10740.0 1.00 @ 8.53 D:1.00
+COOL FACTOR FINAL:0.000321
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_rear.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.255154
+cback: 0
+APPLYING RIM OFFSET: 0.038000
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:1232.5 1.00 @ 8.47 D:1.38
+TEST MAX, LOAD:2465.0 1.00 @ 8.59 D:1.23
+TEST MAX, LOAD:4930.0 1.00 @ 8.87 D:1.10
+TEST MAX, LOAD:9860.0 1.00 @ 9.43 D:0.98
+COOL FACTOR FINAL:0.000518
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_rear.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.190565
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1342.5 1.00 @ 7.69 D:1.45
+TEST MAX, LOAD:2685.0 1.00 @ 7.80 D:1.28
+TEST MAX, LOAD:5370.0 1.00 @ 8.03 D:1.13
+TEST MAX, LOAD:10740.0 1.00 @ 8.53 D:1.00
+COOL FACTOR FINAL:0.000321
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_rear.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.255154
+cback: 0
+TYRE COMPOUND: Street (ST)
+TYRE COMPOUND: Semislicks (SM)
+Loading lut content/cars/lotus_elise_sc/data/wing_body_AOA_CL.lut
+Loading lut content/cars/lotus_elise_sc/data/wing_body_AOA_CD.lut
+Loading lut content/cars/lotus_elise_sc/data/wing_front_AOA_CL.lut
+Loading lut content/cars/lotus_elise_sc/data/wing_front_AOA_CD.lut
+Loading lut content/cars/lotus_elise_sc/data/wing_rear_AOA_CL.lut
+Loading lut content/cars/lotus_elise_sc/data/wing_rear_AOA_CD.lut
+LOADING DRS
+Loading engine file content/cars/lotus_elise_sc/data/engine.ini
+VERSION=1
+Loading lut content/cars/lotus_elise_sc/data/power.lut
+GENERATING COAST CURVE PARAMETERS for section COAST_REF
+COAST CURVE EXAMPLE
+0: 6.666667
+500: 2.745098
+1000: -1.176471
+1500: -5.098040
+2000: -9.019608
+2500: -12.941177
+3000: -16.862745
+3500: -20.784315
+4000: -24.705883
+4500: -28.627453
+5000: -32.549023
+5500: -36.470589
+6000: -40.392159
+6500: -44.313728
+7000: -48.235298
+7500: -52.156864
+8000: -56.078434
+8500: -60.000004
+LOADING THROTTLE LUT
+Loading lut content/cars/lotus_elise_sc/data/throttle.lut
+ADDING GEAR:R
+ADDING GEAR:N
+ADDING GEAR:1
+ADDING GEAR:2
+ADDING GEAR:3
+ADDING GEAR:4
+ADDING GEAR:5
+ADDING GEAR:6
+Loading lut content/cars/lotus_elise_sc/data/traction_control.lut
+CREATING DYNAMIC SUBSPACE AT INDEX:1
+RaceEngineer :: LOADING IDEAL LINE
+Loading AI Spline: content/tracks/magione/data/ideal_line.ai
+AI SPLINE VERSION 2
+LOADING AI POINTS 4506
+LAPTIME 88959MAX NUMBER OF GEARS 8
+MAX SPEED 225.000000 MIN_SPEED 1.000000
+MAX SPEED 59.836407 TURBOS 0
+FINAL FUEL : 1.722202
+MAX FUEL : 40.000000
+Using fuel per lap 1.093179 instead of eng calculated: 1.722202
+POWER CLASS INDEX: 138.884109 (lotus_elise_sc) PW:142522.875000 (191.126022 HP) W:1026.199951
+[KEYBOARD] GAS: 38
+[KEYBOARD] BRAKE: 40
+[KEYBOARD] LEFT: 37
+[KEYBOARD] RIGHT: 39
+[GEARUP] KEY: 32
+[GEARDN] KEY: 162
+[HANDBRAKE] KEY: -1
+[KERS] KEY: -1
+[DRS] KEY: -1
+[GLANCELEFT] KEY: 81
+[GLANCERIGHT] KEY: 69
+[GLANCEBACK] KEY: 87
+[ACTION_HEADLIGHTS] KEY: 76
+[ACTION_HEADLIGHTS_FLASH] KEY: 71
+[ACTION_HORN] KEY: 72
+[BALANCEUP] KEY: -1
+[BALANCEDN] KEY: -1
+[ACTION_CHANGE_CAMERA] KEY: -1
+[ENGINE_BRAKE_UP] KEY: -1
+[ENGINE_BRAKE_DN] KEY: -1
+[MGUK_DELIVERY_UP] KEY: -1
+[MGUK_DELIVERY_DN] KEY: -1
+[MGUK_RECOVERY_UP] KEY: -1
+[MGUK_RECOVERY_DN] KEY: -1
+[MGUH_MODE] KEY: -1
+LOADING COLLIDER MESH FILE: content/cars/lotus_elise_sc/collider.kn5
+LOADING MODEL content/cars/lotus_elise_sc/collider.kn5
+VERSION=5
+Loading 0 textures
+Car bounds L: 3.784694 W:1.747568 , front: 2.140485 rear: 1.644209
+DEBUG TIMER: Car::initColliderMesh:0.131500
+RADIUS FRONT, P:0.301000 , G:0.300470 , diff:0.000530
+RADIUS REAR, P:0.318000 , G:0.317173 , diff:0.000827
+SMOKE LEVEL AT 3:eSmokeNormal
+SMOKE LEVEL AT 3:eSmokeNormal
+SMOKE LEVEL AT 3:eSmokeNormal
+SMOKE LEVEL AT 3:eSmokeNormal
+ENGINE SMOKE LEVEL SELECTED : eSmokeNormal
+Audio log (AudioEngine.cpp:1198): Loading bank content/cars/lotus_elise_sc/sfx/lotus_elise_sc.bank
+LOADING ANIMATION: content/cars/lotus_elise_sc/animations/car_shift.ksanim
+VERSION: 1
+LOADING ANIMATION: content/cars/lotus_elise_sc/animations/car_door_L.ksanim
+VERSION: 1
+ADDING BRAKE LIGHT: LIGHT_BRAKE
+ADDING BRAKE LIGHT: LIGHT_BRAKE
+ADDING BRAKE LIGHT: LIGHT_BRAKE
+ADDING BRAKE LIGHT: LIGHT_CENTRAL_REAR
+ADDING BRAKE LIGHT: LIGHT_CENTRAL_REAR
+ADDING BRAKE LIGHT: LIGHT_CENTRAL_REAR
+ADDING LIGHT OBJECT RPM_INDICATOR_mesh_SUB1
+ADDING LIGHT OBJECT SPEED_INDICATOR_mesh_SUB1
+ADDING LIGHT OBJECT F_lights_anabbaglianti
+ADDING LIGHT OBJECT F_lights_anabbaglianti
+ADDING LIGHT OBJECT F_lights_anabbaglianti
+ADDING LIGHT OBJECT F_lights_abbaglianti
+ADDING LIGHT OBJECT F_lights_abbaglianti
+ADDING LIGHT OBJECT F_lights_abbaglianti
+ADDING LIGHT OBJECT LIGHT_BRAKE_EXT
+ADDING LIGHT OBJECT LIGHT_BRAKE_EXT
+ADDING LIGHT OBJECT LIGHT_BRAKE_EXT
+ADDING LIGHT OBJECT LIGHTS_DASH
+DigitalInstruments::initInstruments()
+DigitalPanels::initPanel()
+WARNING: flames.ini not found
+BRAKE DISC: DISCBRAKE_LF_mesh FOUND FOR: DISC_LF
+BRAKE DISC: DISCBRAKE_LF_mesh FOUND FOR: DISC_LF
+BRAKE DISC: DISCBRAKE_LF_mesh FOUND FOR: DISC_LF
+FOUND 3 BRAKE DISCS MESHES FOR TYRE:0
+BRAKE DISC: DISCBRAKE_RF_mesh FOUND FOR: DISC_RF
+BRAKE DISC: DISCBRAKE_RF_mesh FOUND FOR: DISC_RF
+BRAKE DISC: DISCBRAKE_RF_mesh FOUND FOR: DISC_RF
+FOUND 3 BRAKE DISCS MESHES FOR TYRE:1
+BRAKE DISC: DISCBRAKE_LR_mesh FOUND FOR: DISC_LR
+BRAKE DISC: DISCBRAKE_LR_mesh FOUND FOR: DISC_LR
+BRAKE DISC: DISCBRAKE_LR_mesh FOUND FOR: DISC_LR
+FOUND 3 BRAKE DISCS MESHES FOR TYRE:2
+BRAKE DISC: DISCBRAKE_RR_mesh FOUND FOR: DISC_RR
+BRAKE DISC: DISCBRAKE_RR_mesh FOUND FOR: DISC_RR
+BRAKE DISC: DISCBRAKE_RR_mesh FOUND FOR: DISC_RR
+FOUND 3 BRAKE DISCS MESHES FOR TYRE:3
+User FF gain loaded and set to 1.000000
+DEBUG TIMER: AUDIO LOAD:106.306700
+DEBUG TIMER: PHYSICS LOAD:170.530600
+goToSpawnPosition PIT
+[GHOST_CAR] RECORDING: 0
+[GHOST_CAR] PLAYING: 0
+[RACE] PENALTIES: 0
+Update Clouds Generation to 4_mid_clear 
+Loading custom weather: 4_mid_clear
+New session, resetting track dynamic objects
+goToSpawnPosition START
+
+POWER CLASS INDEX
+lotus_elise_sc: 138.9
+REPLAY QUALITY AT 33.333333 Hz
+MAX SIZE MB 26.000000
+ReplayManager MAX FRAMES COUNT 95588 WHICH IS 47.794000 MINS
+Autosave replay options min frame: 1000 
+ReplayManager initialized current type 5
+KGL CREATE FONT Consolas with locale 
+KGL CREATE FONT Consolas with locale 
+Requested set is the same already in use, no actions
+WARNING: TaskBarIcon :: COULD NOT FIND TEXTURES FOR FORM_MGU_ICON
+WARNING: TaskBarIcon :: COULD NOT FIND TEXTURES FOR FORM_BALLAST_ICON
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:988.5 1.00 @ 9.26 D:1.40
+TEST MAX, LOAD:1977.0 1.00 @ 9.43 D:1.23
+TEST MAX, LOAD:3954.0 1.00 @ 9.70 D:1.08
+TEST MAX, LOAD:7908.0 1.00 @ 10.31 D:0.95
+COOL FACTOR FINAL:0.000441
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_front.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.137154
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1235.0 1.00 @ 8.08 D:1.46
+TEST MAX, LOAD:2470.0 1.00 @ 8.19 D:1.28
+TEST MAX, LOAD:4940.0 1.00 @ 8.47 D:1.12
+TEST MAX, LOAD:9880.0 1.00 @ 8.98 D:0.99
+COOL FACTOR FINAL:0.000237
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_front.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.234161
+cback: 0
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:988.5 1.00 @ 9.26 D:1.40
+TEST MAX, LOAD:1977.0 1.00 @ 9.43 D:1.23
+TEST MAX, LOAD:3954.0 1.00 @ 9.70 D:1.08
+TEST MAX, LOAD:7908.0 1.00 @ 10.31 D:0.95
+COOL FACTOR FINAL:0.000441
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_front.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.137154
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1235.0 1.00 @ 8.08 D:1.46
+TEST MAX, LOAD:2470.0 1.00 @ 8.19 D:1.28
+TEST MAX, LOAD:4940.0 1.00 @ 8.47 D:1.12
+TEST MAX, LOAD:9880.0 1.00 @ 8.98 D:0.99
+COOL FACTOR FINAL:0.000237
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_front.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.234161
+cback: 0
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:1232.5 1.00 @ 8.47 D:1.38
+TEST MAX, LOAD:2465.0 1.00 @ 8.59 D:1.23
+TEST MAX, LOAD:4930.0 1.00 @ 8.87 D:1.10
+TEST MAX, LOAD:9860.0 1.00 @ 9.43 D:0.98
+COOL FACTOR FINAL:0.000518
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_rear.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.190565
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1342.5 1.00 @ 7.69 D:1.45
+TEST MAX, LOAD:2685.0 1.00 @ 7.80 D:1.28
+TEST MAX, LOAD:5370.0 1.00 @ 8.03 D:1.13
+TEST MAX, LOAD:10740.0 1.00 @ 8.53 D:1.00
+COOL FACTOR FINAL:0.000321
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_rear.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.255154
+cback: 0
+LOADING TYRE COMPOUND Street (ST)
+TEST MAX, LOAD:1232.5 1.00 @ 8.47 D:1.38
+TEST MAX, LOAD:2465.0 1.00 @ 8.59 D:1.23
+TEST MAX, LOAD:4930.0 1.00 @ 8.87 D:1.10
+TEST MAX, LOAD:9860.0 1.00 @ 9.43 D:0.98
+COOL FACTOR FINAL:0.000518
+Loading lut content/cars/lotus_elise_sc/data/tcurve_street.lut
+Loading lut content/cars/lotus_elise_sc/data/street_rear.lut
+MAX WEAR AT: 50.000000 vKM , mult 0.800000
+SOFTNESS INDEX: 0.190565
+cback: 0
+LOADING TYRE COMPOUND Semislicks (SM)
+TEST MAX, LOAD:1342.5 1.00 @ 7.69 D:1.45
+TEST MAX, LOAD:2685.0 1.00 @ 7.80 D:1.28
+TEST MAX, LOAD:5370.0 1.00 @ 8.03 D:1.13
+TEST MAX, LOAD:10740.0 1.00 @ 8.53 D:1.00
+COOL FACTOR FINAL:0.000321
+Loading lut content/cars/lotus_elise_sc/data/tcurve_semis.lut
+Loading lut content/cars/lotus_elise_sc/data/semislicks_rear.lut
+MAX WEAR AT: 27.500000 vKM , mult 0.700000
+SOFTNESS INDEX: 0.255154
+cback: 0
+Initialising Python Interface
+Cleaning Python Cache in path apps/python/system/
+LOADING 3 PY APPS
+ERROR: Python [ERROR] File apps/python/acnotify/acnotify.py not found
+Cleaning Python Cache in path apps/python/Chat/
+Opening PyModule Chat
+Init PyPlugin:Chat
+WARNING: TaskBarIcon :: COULD NOT FIND TEXTURES FOR Python Chat_ICON
+'module' object has no attribute 'acUpdate'
+'module' object has no attribute 'acShutdown'
+Cleaning Python Cache in path apps/python/gMeter/
+Opening PyModule gMeter
+Init PyPlugin:gMeter
+WARNING: TaskBarIcon :: COULD NOT FIND TEXTURES FOR G Meter_ICON
+'module' object has no attribute 'acUpdate'
+'module' object has no attribute 'acShutdown'
+Localized Setup I/O is NOT FOUND
+Localized GEARS is NOT FOUND
+Localized TYRES is TYRES
+Localized FUEL is FUEL
+Localized ELECTRONICS is NOT FOUND
+Loading setup.ini
+Localized GENERIC is GENERIC
+Localized ALIGNMENT is ALIGNMENT
+ERROR: GEAR COULD NOT FIND GEAR_1
+ERROR: GEAR COULD NOT FIND GEAR_2
+ERROR: GEAR COULD NOT FIND GEAR_3
+ERROR: GEAR COULD NOT FIND GEAR_4
+ERROR: GEAR COULD NOT FIND GEAR_5
+ERROR: GEAR COULD NOT FIND GEAR_6
+Loading AI Spline: content/tracks/magione/data/ideal_line.ai
+AI SPLINE VERSION 2
+LOADING AI POINTS 4506
+LAPTIME 88959Calculating radius
+Straight 0, start: 0.395116, length: 696.568787
+Straight 1, start: 0.922597, length: 187.992554
+Straight 2, start: 0.233669, length: 131.870239
+Straight 3, start: 0.134289, length: 117.263252
+Straight 4, start: 0.766388, length: 17.285221
+Straight 5, start: 0.824412, length: 6.355088
+Straight 6, start: 0.862115, length: 3.176208
+Straight 7, start: 0.922597, length: 1.617166
+Straight 8, start: 0.395116, length: 1.562124
+ERROR: REQUESTING SPAWN SET TIME_ATTACK POSITION:0  BUT ONLY 0
+goToSpawnPosition START
+searching content/texture/crew_SUIT\type1\green_black 
+searching content/texture/crew_HELMET\green 
+searching content/texture/crew_BRAND\lotus 
+LOADING MODEL content/objects3D/pitcrew_Left.kn5
+VERSION=6
+Loading 14 textures
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds
+LOADING ANIMATION: content/objects3D/pitcrew_Left.ksanim
+VERSION: 2
+LOADING ANIMATION: content/objects3D/pitcrew_Left_idle_up.ksanim
+VERSION: 2
+LOADING ANIMATION: content/objects3D/pitcrew_Left_idle_dw.ksanim
+VERSION: 2
+
+_________________________________________________________
+INITIALISING PLUGINS
+_________________________________________________________
+
+RemoteTelemetryUDP :: creating socket on port 9996
+Initializing TrackIR interface
+ERROR: TrackIR DLL Location key not present
+LoadLibrary failed
+TrackIR not found at Error
+LOADING CSV: content/tracks/magione/data/1follow.csv
+LOADING CSV: content/tracks/magione/data/down2_5m_soft.csv
+LOADING CSV: content/tracks/magione/data/down2_5m_soft.csv
+LOADING MODEL content/objects3D/pit_indicator.kn5
+VERSION=6
+Loading 1 textures
+LOADING MODEL content/objects3D/pitcrewtyre.kn5
+VERSION=6
+Loading 17 textures
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds
+LOADING ANIMATION: content/objects3D/pitcrewtyre.ksanim
+VERSION: 2
+LOADING MODEL content/objects3D/pitcrewtyre.kn5
+VERSION=6
+Loading 17 textures
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds
+LOADING ANIMATION: content/objects3D/pitcrewtyre.ksanim
+VERSION: 2
+LOADING MODEL content/objects3D/pitcrewtyre.kn5
+VERSION=6
+Loading 17 textures
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds
+LOADING ANIMATION: content/objects3D/pitcrewtyre.ksanim
+VERSION: 2
+LOADING MODEL content/objects3D/pitcrewtyre.kn5
+VERSION=6
+Loading 17 textures
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_HELMET\green/Crew_HELMET_Color.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_HELMET\green/Crew_HELMET_Color.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Gloves.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Gloves_NM.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_SUIT\type1\green_black/DRIVER_Suit2.dds
+SKINNED TEXTURE content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_SUIT\type1\_nm/DRIVER_Suit_NM.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txDiffuse  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew.dds
+SKINNED TEXTURE content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds FOUND, OVERRIDING
+Assign texture override for textureless kn5. RES: txNormal  FILENAME:content/texture/crew_BRAND\lotus/Brands_Crew_NM.dds
+LOADING ANIMATION: content/objects3D/pitcrewtyre.ksanim
+VERSION: 2
+KGL CREATE FONT Orbitron with locale 
+Init Fanatec Updater...
+Loading Fanatec Updater...
+led_big MONOSPACE SIZE:0.010498 (min 0.010254)
+Car::setSlipStreamEffects: receive:1.000000 speed_factor:1.000000
+Steam Interface :: COULDN't FIND A TIME TO BEAT!
+STARTING PHYSICS ENGINE
+UNLOADING MESH RESOURCES
+DEBUG TIMER: Sim::Sim:4350.361100
+LOADING MODEL content/objects3D/cubemap_model.kn5
+VERSION=5
+Loading 6 textures
+TIME TO INIT: 4373.087800
+SplashScreen removed from evOnEndFrame that has 0 listeners
+FINALIZING STATIC PARTICLE SYSTEM, particles.size()=1200 stagingBufferSize=1200
+FINALIZING STATIC PARTICLE SYSTEM, particles.size()=1200 stagingBufferSize=1200
+FINALIZING STATIC PARTICLE SYSTEM, particles.size()=300 stagingBufferSize=300
+RESET PHYSICS TIMER
+PhysicsAvatar:: SESSION INFO RECEIVED
+First session, resetting dynamic track grip: 1.000000
+Car::setRequestedFuel: 30.000000
+Changing Car:0  tyre:0  compoundindex:1
+Changing Car:0  tyre:1  compoundindex:1
+Changing Car:0  tyre:2  compoundindex:1
+Changing Car:0  tyre:3  compoundindex:1
+Car::setRequestedFuel: 30.000000
+Changing Car:0  tyre:0  compoundindex:1
+Changing Car:0  tyre:1  compoundindex:1
+Changing Car:0  tyre:2  compoundindex:1
+Changing Car:0  tyre:3  compoundindex:1
+Car::setRequestedFuel: 30.000000
+Setup change for Car: lotus_elise_sc [0] Changing: PRESSURE_LF from 25.000000 to 26.000000
+Setup change for Car: lotus_elise_sc [0] Changing: PRESSURE_RF from 25.000000 to 26.000000
+Setup change for Car: lotus_elise_sc [0] Changing: CAMBER_LF from 0.012217 to 0.010472
+Setup change for Car: lotus_elise_sc [0] Changing: CAMBER_RF from -0.012217 to -0.010472
+Setup change for Car: lotus_elise_sc [0] Changing: CAMBER_LR from 0.034906 to 0.031416
+Setup change for Car: lotus_elise_sc [0] Changing: TOE_OUT_LR from 0.000300 to 0.000300
+Setup change for Car: lotus_elise_sc [0] Changing: CAMBER_RR from -0.034906 to -0.031416
+Setup change for Car: lotus_elise_sc [0] Changing: TOE_OUT_RR from 0.000300 to 0.000300
+ACCameraManager::fadeIn
+Car::setRequestedFuel: 30.000000
+SETTING PAUSE MODE: 1
+StartingLights pause mode changed: 1
+Saving replay: C:\Users\ROHIT\OneDrive\Documents/Assetto Corsa/replay/temp/AC_010926-081105_O_lotus_elise_sc_magione_
+closing pluginManager
+DELETING PY PLUGIN gMeter
+DELETING PY PLUGIN Chat
+km_per_liter: 1.#INF00 lap_eval: 0.000000  , evaluator: 0.000000 (guess: 1.093179), length:2455.793701
+PCI: lotus_elise_sc = 139.1
+Saving telemetry channel LAP_BEACON with 4963 samples @ 100
+Saving telemetry channel G_LAT with 993 samples @ 20
+Saving telemetry channel ROTY with 993 samples @ 20
+Saving telemetry channel STEERANGLE with 993 samples @ 20
+Saving telemetry channel SPEED with 993 samples @ 20
+Saving telemetry channel THROTTLE with 993 samples @ 20
+Saving telemetry channel BRAKE with 993 samples @ 20
+Saving telemetry channel GEAR with 993 samples @ 20
+Saving telemetry channel G_LON with 993 samples @ 20
+Saving telemetry channel CLUTCH with 993 samples @ 20
+Saving telemetry channel RPMS with 993 samples @ 20
+Saving telemetry channel SPLINE_POSITION with 993 samples @ 20
+Saving telemetry channel SUS_TRAVEL_LF with 9925 samples @ 200
+Saving telemetry channel SUS_TRAVEL_RF with 9925 samples @ 200
+Saving telemetry channel SUS_TRAVEL_LR with 9925 samples @ 200
+Saving telemetry channel SUS_TRAVEL_RR with 9925 samples @ 200
+Saving telemetry channel WHEEL_SPEED_LF with 993 samples @ 20
+Saving telemetry channel WHEEL_SPEED_RF with 993 samples @ 20
+Saving telemetry channel WHEEL_SPEED_LR with 993 samples @ 20
+Saving telemetry channel WHEEL_SPEED_RR with 993 samples @ 20
+Destroying PhysicsEngine
+Destroyng font: Consolas
+Destroyng font: Consolas Bold
+Destroyng font: Consolas Italic Bold
+Destroyng font: Orbitron
+Destroyng font: Orbitron Bold
+Destroyng font: Segoe UI
+Destroyng font: Segoe UI Bold
+Destroyng font: Segoe UI Italic
+CLEAN EXIT

@@ -277,6 +277,7 @@ export default function VaultPage() {
   const [selectedExistingClientId, setSelectedExistingClientId] = useState("");
   // Optional initial login fields inside Add Client modal
   const [addClientPortal, setAddClientPortal] = useState("");
+  const [addClientCustomFieldValues, setAddClientCustomFieldValues] = useState<Record<string, string>>({});
   const [addClientUrl, setAddClientUrl] = useState("");
   const [addClientUsername, setAddClientUsername] = useState("");
   const [addClientPassword, setAddClientPassword] = useState("");
@@ -533,13 +534,28 @@ export default function VaultPage() {
       toast.error("Only administrators can delete categories.");
       return;
     }
-    if (confirm(`Delete category "${cat.name}"? Credentials in this category will remain preserved.`)) {
+    if (
+      confirm(
+        `Delete category "${cat.name}"? This will permanently delete the category and ALL credentials/logins inside it.`
+      )
+    ) {
+      const catNameLower = cat.name.trim().toLowerCase();
+      const matchingCreds = credentials.filter(
+        (c) =>
+          (c.category || "").trim().toLowerCase() === catNameLower ||
+          c.category === cat.id
+      );
+      for (const cred of matchingCreds) {
+        await pmsStore.deleteVaultCredential(cred.id);
+      }
       await pmsStore.deleteVaultCategory(cat.id);
       if (selectedCategoryId === cat.id || selectedCategoryId === cat.name) {
         setSelectedCategoryId(null);
         setSelectedClientKey(null);
       }
-      toast.success(`Removed category "${cat.name}".`);
+      toast.success(
+        `Removed category "${cat.name}" and ${matchingCreds.length} credential(s).`
+      );
     }
   };
 
@@ -631,6 +647,11 @@ export default function VaultPage() {
     if (addClientPortal.trim() && addClientUsername.trim() && addClientPassword.trim()) {
       try {
         const encrypted = await encryptVaultPassword(addClientPassword.trim());
+        const customFieldsPayload = (currentCategory.custom_fields || []).map((f) => ({
+          label: f.label,
+          value: (addClientCustomFieldValues[f.label] ?? f.default_value ?? "").trim(),
+        })).filter((f) => f.label && f.value);
+
         await pmsStore.addVaultCredential({
           portal_name: addClientPortal.trim(),
           login_url: addClientUrl.trim() || "",
@@ -639,6 +660,7 @@ export default function VaultPage() {
           category: currentCategory.name,
           client_id: targetClientId,
           client_name: targetClientName,
+          custom_fields: customFieldsPayload.length > 0 ? customFieldsPayload : undefined,
           last_password_changed_at: new Date().toISOString(),
           rotation_reminder_days: 90,
         });
@@ -650,6 +672,7 @@ export default function VaultPage() {
       toast.success(`Added client "${targetClientName}" to ${currentCategory.name}.`);
     }
 
+    setAddClientCustomFieldValues({});
     setIsAddClientModalOpen(false);
     setSelectedClientKey(targetClientId || targetClientName.toLowerCase().trim());
   };
@@ -1130,17 +1153,6 @@ export default function VaultPage() {
               <span>+ Create Category</span>
             </Button>
           )}
-
-          {canEditVault && (
-            <Button
-              onClick={() => handleOpenCreateModal()}
-              size="sm"
-              className="bg-neutral-900 hover:bg-black text-white rounded-2xl gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Credential</span>
-            </Button>
-          )}
         </div>
       </div>
 
@@ -1592,39 +1604,6 @@ export default function VaultPage() {
                             <ChevronRight className="h-4 w-4" />
                           </div>
                         </div>
-
-                        {/* Extra Custom Category Fields */}
-                        {cat.custom_fields && cat.custom_fields.length > 0 && (
-                          <div className="space-y-2 pt-1 border-t border-slate-100">
-                            {cat.custom_fields.map((cf: { label: string; default_value?: string }, cIdx: number) => (
-                              <div
-                                key={cIdx}
-                                className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs"
-                              >
-                                <div className="min-w-0 flex-1 mr-2">
-                                  <span className="text-[10px] text-slate-400 block font-semibold">{cf.label}</span>
-                                  <span className="font-mono font-bold text-slate-900 truncate block mt-0.5">
-                                    {cf.default_value || "—"}
-                                  </span>
-                                </div>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    navigator.clipboard.writeText(cf.default_value || "");
-                                    toast.success(`Copied ${cf.label} to clipboard!`);
-                                  }}
-                                  className="h-7 px-2 text-xs rounded-lg gap-1 border-slate-300"
-                                  title={`Copy ${cf.label}`}
-                                >
-                                  <Copy className="h-3 w-3" />
-                                  <span>Copy</span>
-                                </Button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -1986,14 +1965,6 @@ export default function VaultPage() {
                       <span>Manage Access</span>
                     </Button>
                   )}
-                  <Button
-                    onClick={() => handleOpenCreateModal(currentClient.client_id, currentClient.client_name)}
-                    size="sm"
-                    className="bg-neutral-900 hover:bg-black text-white rounded-xl gap-1.5 text-xs font-bold"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add Login for {currentClient.client_name}</span>
-                  </Button>
                 </div>
               </div>
 
@@ -2315,11 +2286,11 @@ export default function VaultPage() {
               </div>
             </div>
 
-            {/* Custom Extra Fields for Category */}
+            {/* Define Required / Extra Fields for this Category */}
             <div className="space-y-2 pt-2 border-t border-slate-200">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-700">
-                  Custom Category Fields (Extra Fields &amp; Values)
+                  Required Fields for Clients in this Category
                 </label>
                 <Button
                   type="button"
@@ -2332,45 +2303,29 @@ export default function VaultPage() {
                 </Button>
               </div>
               <p className="text-[11px] text-slate-500">
-                Define extra fields (e.g. PIN, Customer ID, Security Key) that will be displayed alongside Username &amp; Password.
+                Add field names (e.g. GSTIN, PIN, Customer ID) that will be asked when adding clients to this category.
               </p>
               {catExtraFields.map((field, fIdx) => (
-                <div key={fIdx} className="grid grid-cols-12 gap-2 items-center">
-                  <div className="col-span-5">
-                    <Input
-                      placeholder="Field Name (e.g. PIN)"
-                      value={field.label}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setCatExtraFields((prev) =>
-                          prev.map((f, i) => (i === fIdx ? { ...f, label: val } : f))
-                        );
-                      }}
-                      className="text-xs h-8"
-                    />
-                  </div>
-                  <div className="col-span-6">
-                    <Input
-                      placeholder="Default Value (Optional)"
-                      value={field.default_value}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setCatExtraFields((prev) =>
-                          prev.map((f, i) => (i === fIdx ? { ...f, default_value: val } : f))
-                        );
-                      }}
-                      className="text-xs h-8"
-                    />
-                  </div>
-                  <div className="col-span-1">
-                    <button
-                      type="button"
-                      onClick={() => setCatExtraFields((prev) => prev.filter((_, i) => i !== fIdx))}
-                      className="text-rose-500 hover:text-rose-700 p-1"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                <div key={fIdx} className="flex items-center gap-2">
+                  <Input
+                    placeholder="Field Name (e.g. GSTIN, PIN)"
+                    value={field.label}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCatExtraFields((prev) =>
+                        prev.map((f, i) => (i === fIdx ? { ...f, label: val } : f))
+                      );
+                    }}
+                    className="text-xs h-8 flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCatExtraFields((prev) => prev.filter((_, i) => i !== fIdx))}
+                    className="text-rose-500 hover:text-rose-700 p-1 shrink-0"
+                    title="Remove Field"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               ))}
             </div>
@@ -2477,65 +2432,35 @@ export default function VaultPage() {
               </div>
             </div>
 
-            {/* Custom Extra Fields for Category */}
-            <div className="space-y-2 pt-2 border-t border-slate-200">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700">
-                  Custom Category Fields (Extra Fields &amp; Values)
-                </label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCatExtraFields((prev) => [...prev, { label: "", default_value: "" }])}
-                  className="h-6 text-[10px] font-bold rounded-lg border-slate-300"
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Add Field
-                </Button>
-              </div>
-              <p className="text-[11px] text-slate-500">
-                Define extra fields (e.g. PIN, Customer ID, Security Key) that will be displayed alongside Username &amp; Password.
-              </p>
-              {catExtraFields.map((field, fIdx) => (
-                <div key={fIdx} className="grid grid-cols-12 gap-2 items-center">
-                  <div className="col-span-5">
-                    <Input
-                      placeholder="Field Name (e.g. PIN)"
-                      value={field.label}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setCatExtraFields((prev) =>
-                          prev.map((f, i) => (i === fIdx ? { ...f, label: val } : f))
-                        );
-                      }}
-                      className="text-xs h-8"
-                    />
-                  </div>
-                  <div className="col-span-6">
-                    <Input
-                      placeholder="Default Value (Optional)"
-                      value={field.default_value}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setCatExtraFields((prev) =>
-                          prev.map((f, i) => (i === fIdx ? { ...f, default_value: val } : f))
-                        );
-                      }}
-                      className="text-xs h-8"
-                    />
-                  </div>
-                  <div className="col-span-1">
-                    <button
-                      type="button"
-                      onClick={() => setCatExtraFields((prev) => prev.filter((_, i) => i !== fIdx))}
-                      className="text-rose-500 hover:text-rose-700 p-1"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+            {/* Category-Defined Custom Fields */}
+            {currentCategory?.custom_fields && currentCategory.custom_fields.length > 0 && (
+              <div className="space-y-2.5 pt-3 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-800 block">
+                  {currentCategory.name} — Required Fields
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {currentCategory.custom_fields.map((field, fIdx) => (
+                    <div key={`${field.label}-${fIdx}`} className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        {field.label}
+                      </label>
+                      <Input
+                        placeholder={`Enter ${field.label}`}
+                        value={addClientCustomFieldValues[field.label] ?? field.default_value ?? ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setAddClientCustomFieldValues((prev) => ({
+                            ...prev,
+                            [field.label]: val,
+                          }));
+                        }}
+                        className="text-xs h-8"
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setIsAddClientModalOpen(false)}>

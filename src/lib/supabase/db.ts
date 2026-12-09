@@ -2395,6 +2395,7 @@ export async function fetchVaultCredentialsFromDb(): Promise<VaultCredential[]> 
     assigned_employee_ids: row.assigned_employee_ids || [],
     assigned_employee_names: row.assigned_employee_names || undefined,
     notes: row.notes || undefined,
+    custom_fields: Array.isArray(row.custom_fields) ? row.custom_fields : undefined,
     password_history: row.password_history || [],
     last_password_changed_at: row.last_password_changed_at || row.created_at,
     rotation_reminder_days: row.rotation_reminder_days || 90,
@@ -2424,6 +2425,7 @@ export async function insertVaultCredentialToDb(cred: VaultCredential): Promise<
     assigned_employee_ids: cred.assigned_employee_ids || [],
     assigned_employee_names: cred.assigned_employee_names || null,
     notes: cred.notes || null,
+    custom_fields: cred.custom_fields || [],
     password_history: cred.password_history || [],
     last_password_changed_at: cred.last_password_changed_at || now,
     rotation_reminder_days: cred.rotation_reminder_days || 90,
@@ -2453,6 +2455,7 @@ export async function updateVaultCredentialInDb(id: string, updates: Partial<Vau
   if (updates.account_holder_name !== undefined) dbUpdates.account_holder_name = updates.account_holder_name || null;
   if (updates.category !== undefined) dbUpdates.category = updates.category;
   if (updates.client_id !== undefined) dbUpdates.client_id = isUuid(updates.client_id) ? updates.client_id : null;
+  if (updates.custom_fields !== undefined) dbUpdates.custom_fields = updates.custom_fields || [];
   if (updates.client_name !== undefined) dbUpdates.client_name = updates.client_name || null;
   if (updates.assigned_employee_ids !== undefined) dbUpdates.assigned_employee_ids = updates.assigned_employee_ids;
   if (updates.assigned_employee_names !== undefined) dbUpdates.assigned_employee_names = updates.assigned_employee_names || null;

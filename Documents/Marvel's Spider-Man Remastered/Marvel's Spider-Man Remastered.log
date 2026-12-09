@@ -1,0 +1,367 @@
+09:26:39:354 (00015532) > [Startup] Marvel's Spider-Man Remastered
+09:26:39:354 (00015532) > [Startup] ==============
+09:26:39:354 (00015532) > [Startup] 
+09:26:39:354 (00015532) > [Startup] Build: v1.812.1.0
+09:26:39:354 (00015532) > [Startup] Windows 11.0 (build 26200)
+09:26:39:354 (00015532) > [Startup] Game directory: C:\Users\<username>\OneDrive\Documents\Marvel's Spider-Man Remastered\
+09:26:39:354 (00015532) > [Startup] 
+09:26:39:354 (00015532) > [Startup] Memory statistics:
+09:26:39:354 (00015532) > [Startup]   Total RAM = 15.3 GB (15690 MB)
+09:26:39:354 (00015532) > [Startup]   Avail RAM = 6.2 GB (6319 MB)
+09:26:39:354 (00015532) > [Startup]   Total virtual memory = 131072.0 GB (134217727 MB)
+09:26:39:354 (00015532) > [Startup]   Avail virtual memory = 131062.7 GB (134208162 MB)
+09:26:39:354 (00015532) > [Startup]   Total page file = 32.3 GB (33098 MB)
+09:26:39:354 (00015532) > [Startup]   Avail page file = 17.7 GB (18148 MB)
+09:26:39:354 (00015532) > [Startup] 
+09:26:39:354 (00015532) > [NxApp] PreInit
+09:26:39:354 (00015532) > [SwapChain] Initializing...
+09:26:39:354 (00015532) > [DXGI] Initializing...
+09:26:46:404 (00015532) > [DXGI] Successfully initialized.
+09:26:46:404 (00015532) > [Render] Enumerating adapters:
+09:26:46:407 (00015532) > [Render] 	Adapter 0:
+09:26:46:407 (00015532) > [Monitor] 		Description             : NVIDIA GeForce RTX 4050 Laptop GPU
+09:26:46:407 (00015532) > [Monitor] 		Vendor                  : nVidia (10de)
+09:26:46:407 (00015532) > [Monitor] 		Device                  : 28e1
+09:26:46:407 (00015532) > [Monitor] 		Sub system              : 18541043
+09:26:46:407 (00015532) > [Monitor] 		Revision                : 161
+09:26:46:407 (00015532) > [Monitor] 		Dedicated Video Memory  : 5920 MB
+09:26:46:407 (00015532) > [Monitor] 		Dedicated System Memory : 0000 MB
+09:26:46:407 (00015532) > [Monitor] 		Shared System Memory    : 7845 MB
+09:26:46:407 (00015532) > [Monitor] 
+09:26:46:407 (00015532) > [Render] Loading NVAPI...
+09:26:46:419 (00015532) > [Render] Done loading NVAPI
+09:26:46:419 (00015532) > [Render] 	Adapter 1:
+09:26:46:419 (00015532) > [Monitor] 		Description             : AMD Radeon(TM) Graphics
+09:26:46:419 (00015532) > [Monitor] 		Vendor                  : AMD (1002)
+09:26:46:419 (00015532) > [Monitor] 		Device                  : 1681
+09:26:46:419 (00015532) > [Monitor] 		Sub system              : 18541043
+09:26:46:419 (00015532) > [Monitor] 		Revision                : 10
+09:26:46:419 (00015532) > [Monitor] 		Dedicated Video Memory  : 0483 MB
+09:26:46:419 (00015532) > [Monitor] 		Dedicated System Memory : 0000 MB
+09:26:46:419 (00015532) > [Monitor] 		Shared System Memory    : 7845 MB
+09:26:46:419 (00015532) > [Monitor] 
+09:26:46:419 (00015532) > [Render] Loading ADL...
+09:26:46:498 (00015532) > [Render] AGS init succeeded
+09:26:46:498 (00015532) > [Render] AGS Radeon Software Version: 25.10.36.04
+09:26:46:498 (00015532) > [Render] Done loading ADL and AGS
+09:26:46:500 (00015532) > [Render] 	Adapter 2:
+09:26:46:500 (00015532) > [Monitor] 		Description             : Microsoft Basic Render Driver
+09:26:46:500 (00015532) > [Monitor] 		Vendor                  : Unknown (1414)
+09:26:46:500 (00015532) > [Monitor] 		Device                  : 8c
+09:26:46:500 (00015532) > [Monitor] 		Sub system              : 0
+09:26:46:500 (00015532) > [Monitor] 		Revision                : 0
+09:26:46:500 (00015532) > [Monitor] 		Dedicated Video Memory  : 0000 MB
+09:26:46:500 (00015532) > [Monitor] 		Dedicated System Memory : 0000 MB
+09:26:46:500 (00015532) > [Monitor] 		Shared System Memory    : 7845 MB
+09:26:46:500 (00015532) > [Monitor] 
+09:26:46:500 (00015532) > [Render] Enumerating monitors:
+09:26:46:500 (00015532) > [Render] 	Monitor 0: handle = 0000000000010001, aspect = 1.60, rounded aspect = 1.60
+09:26:46:500 (00015532) > [Render] 
+09:26:46:500 (00015532) > [Render] 	Monitor handle = 0000000000010001, pixel aspect ratio = 1.00
+09:26:46:500 (00015532) > [SwapChain] Successfully initialized.
+09:26:46:500 (00015532) > [Render] Enumerating Display Modes:
+09:26:46:680 (00015532) > [Render] Querying ADL for Eyefinity modes
+09:26:46:682 (00015532) > [Render] Querying NVAPI for Surround modes
+09:26:47:285 (00015532) > [Render] NvAPI_Mosaic_GetDisplayViewportsByResolution() - no surround modes detected
+09:26:47:285 (00015532) > [Render] 	Monitor '1 (NVIDIA GeForce RTX 4050 Laptop GPU(1))' (0000000000010001):
+09:26:47:285 (00015532) > [Render] 		- Mode  0 :  800 x  600 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  1 :  800 x  600 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  2 :  800 x  600 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  3 :  800 x  600 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  4 :  800 x  600 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  5 :  800 x  600 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  6 :  800 x  600 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  7 :  800 x  600 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  8 :  800 x  600 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode  9 :  800 x  600 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 10 :  800 x  600 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 11 :  800 x  600 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 12 :  800 x  600 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 13 :  800 x  600 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 14 : 1024 x  768 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 15 : 1024 x  768 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 16 : 1024 x  768 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 17 : 1024 x  768 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 18 : 1024 x  768 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 19 : 1024 x  768 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 20 : 1024 x  768 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 21 : 1024 x  768 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 22 : 1024 x  768 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 23 : 1024 x  768 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 24 : 1024 x  768 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 25 : 1024 x  768 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 26 : 1024 x  768 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 27 : 1024 x  768 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 28 : 1152 x  864 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 29 : 1152 x  864 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 30 : 1152 x  864 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 31 : 1152 x  864 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 32 : 1152 x  864 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 33 : 1152 x  864 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 34 : 1152 x  864 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 35 : 1152 x  864 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 36 : 1152 x  864 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 37 : 1152 x  864 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 38 : 1152 x  864 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 39 : 1152 x  864 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 40 : 1152 x  864 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 41 : 1152 x  864 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 42 : 1280 x  720 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 43 : 1280 x  720 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 44 : 1280 x  720 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 45 : 1280 x  720 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 46 : 1280 x  720 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 47 : 1280 x  720 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 48 : 1280 x  720 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 49 : 1280 x  720 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 50 : 1280 x  720 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 51 : 1280 x  720 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 52 : 1280 x  720 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 53 : 1280 x  720 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 54 : 1280 x  720 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 55 : 1280 x  720 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 56 : 1280 x  960 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 57 : 1280 x  960 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 58 : 1280 x  960 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 59 : 1280 x  960 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 60 : 1280 x  960 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 61 : 1280 x  960 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 62 : 1280 x  960 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 63 : 1280 x  960 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 64 : 1280 x  960 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 65 : 1280 x  960 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 66 : 1280 x  960 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 67 : 1280 x  960 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 68 : 1280 x  960 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 69 : 1280 x  960 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 70 : 1280 x 1024 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 71 : 1280 x 1024 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 72 : 1280 x 1024 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 73 : 1280 x 1024 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 74 : 1280 x 1024 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 75 : 1280 x 1024 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 76 : 1280 x 1024 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 77 : 1280 x 1024 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 78 : 1280 x 1024 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 79 : 1280 x 1024 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 80 : 1280 x 1024 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 81 : 1280 x 1024 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 82 : 1280 x 1024 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 83 : 1280 x 1024 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 84 : 1366 x  768 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 85 : 1366 x  768 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 86 : 1366 x  768 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 87 : 1366 x  768 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 88 : 1366 x  768 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 89 : 1366 x  768 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 90 : 1366 x  768 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 91 : 1366 x  768 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 92 : 1366 x  768 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 93 : 1366 x  768 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 94 : 1366 x  768 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 95 : 1366 x  768 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 96 : 1366 x  768 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 97 : 1366 x  768 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 98 : 1400 x 1050 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 99 : 1400 x 1050 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 100 : 1400 x 1050 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 101 : 1400 x 1050 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 102 : 1400 x 1050 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 103 : 1400 x 1050 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 104 : 1400 x 1050 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 105 : 1400 x 1050 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 106 : 1400 x 1050 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 107 : 1400 x 1050 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 108 : 1400 x 1050 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 109 : 1400 x 1050 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 110 : 1400 x 1050 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 111 : 1400 x 1050 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 112 : 1440 x 1080 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 113 : 1440 x 1080 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 114 : 1440 x 1080 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 115 : 1440 x 1080 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 116 : 1440 x 1080 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 117 : 1440 x 1080 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 118 : 1440 x 1080 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 119 : 1440 x 1080 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 120 : 1440 x 1080 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 121 : 1440 x 1080 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 122 : 1440 x 1080 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 123 : 1440 x 1080 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 124 : 1440 x 1080 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 125 : 1440 x 1080 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 126 : 1600 x  900 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 127 : 1600 x  900 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 128 : 1600 x  900 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 129 : 1600 x  900 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 130 : 1600 x  900 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 131 : 1600 x  900 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 132 : 1600 x  900 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 133 : 1600 x  900 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 134 : 1600 x  900 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 135 : 1600 x  900 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 136 : 1600 x  900 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 137 : 1600 x  900 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 138 : 1600 x  900 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 139 : 1600 x  900 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 140 : 1600 x 1024 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 141 : 1600 x 1024 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 142 : 1600 x 1024 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 143 : 1600 x 1024 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 144 : 1600 x 1024 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 145 : 1600 x 1024 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 146 : 1600 x 1024 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 147 : 1600 x 1024 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 148 : 1600 x 1024 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 149 : 1600 x 1024 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 150 : 1600 x 1024 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 151 : 1600 x 1024 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 152 : 1600 x 1024 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 153 : 1600 x 1024 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 154 : 1600 x 1200 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 155 : 1600 x 1200 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 156 : 1600 x 1200 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 157 : 1600 x 1200 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 158 : 1600 x 1200 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 159 : 1600 x 1200 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 160 : 1600 x 1200 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 161 : 1600 x 1200 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 162 : 1600 x 1200 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 163 : 1600 x 1200 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 164 : 1600 x 1200 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 165 : 1600 x 1200 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 166 : 1600 x 1200 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 167 : 1600 x 1200 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 168 : 1920 x 1080 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 169 : 1920 x 1080 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 170 : 1920 x 1080 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 171 : 1920 x 1080 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 172 : 1920 x 1080 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 173 : 1920 x 1080 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 174 : 1920 x 1080 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 175 : 1920 x 1080 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 176 : 1920 x 1080 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 177 : 1920 x 1080 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 178 : 1920 x 1080 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 179 : 1920 x 1080 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 180 : 1920 x 1080 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 181 : 1920 x 1080 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 182 : 1920 x 1200 @  60 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 183 : 1920 x 1200 @  30 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 184 : 1920 x 1200 @  48 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 185 : 1920 x 1200 @  75 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 186 : 1920 x 1200 @ 100 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 187 : 1920 x 1200 @ 120 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] 		- Mode 188 : 1920 x 1200 @ 144 Hz, stereo = 0, hdr = 0
+09:26:47:285 (00015532) > [Render] ***** Additional Monitor Output Info *****
+09:26:47:285 (00015532) > [Render] 		BitsPerColor: 8
+09:26:47:285 (00015532) > [Render] 		Primaries: R=0.5811;0.3594  G=0.3564;0.5703  B=0.1611;0.1152  White-Point=0.3135;0.3291
+09:26:47:285 (00015532) > [Render] 		HDR: No (Color Space: DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709)
+09:26:47:285 (00015532) > [Render] 		Luminance: Min=0.5000 Max=270.0000 MaxFullFrame=270.0000
+09:26:47:285 (00015532) > [Render] ******************************************
+09:26:47:285 (00015532) > [Render] 
+09:26:47:637 (00015532) > [D3D] Max supported feature level: 11.0
+09:26:47:637 (00015532) > [Render] Disabled D3D12 experimentals
+09:26:47:816 (00015532) > [Render] VMEM Budget: 5152 MB
+09:26:47:816 (00015532) > [Render] VMEM Avaialbe: 5145 MB
+09:26:47:816 (00015532) > [Render] GPU node count: 1
+09:26:47:838 (00015532) > [NxApp] PreInit successful.
+09:26:49:760 (00015532) > [NxUpscaler] DLSS init, code = 0x00000001, info: NVSDK_NGX_Result_Success
+09:26:49:760 (00015532) > [NxUpscaler] DLSS allocate params, code = 0x00000001, info: NVSDK_NGX_Result_Success
+09:26:49:771 (00015532) > [NxApp] Querying GPU Driver Info...
+09:26:49:771 (00015532) > [NxApp] Enumerating available display adapters:
+09:26:49:796 (00015532) > [NxApp] 		AMD Radeon(TM) Graphics
+09:26:49:796 (00015532) > [NxApp] 		NVIDIA GeForce RTX 4050 Laptop GPU (active)
+09:26:49:796 (00015532) > [NxApp] Successfully found GPU Driver Info
+09:26:51:328 (00015532) > [NxApp] Querying GPU Driver Info...
+09:26:51:328 (00015532) > [NxApp] Enumerating available display adapters:
+09:26:51:352 (00015532) > [NxApp] 		AMD Radeon(TM) Graphics
+09:26:51:354 (00015532) > [NxApp] 		NVIDIA GeForce RTX 4050 Laptop GPU (active)
+09:26:51:354 (00015532) > [NxApp] Successfully found GPU Driver Info
+09:26:51:354 (00015532) > [NxApp] Driver Desc: NVIDIA GeForce RTX 4050 Laptop GPU
+09:26:51:354 (00015532) > [NxApp] Driver Version: 591.62
+09:26:51:354 (00015532) > [**************************************************Display + Graphics Settings**************************************************] 
+09:26:51:354 (00015532) > [Settings] DirectX Version: 12
+09:26:51:354 (00015532) > [Settings] Window mode: Fullscreen
+09:26:51:354 (00015532) > [Settings] Fullscreen display mode:
+09:26:51:354 (00015532) > [Settings] 	Displaying on monitor: 0
+09:26:51:354 (00015532) > [Settings] 	Resolution: 1920x1200
+09:26:51:354 (00015532) > [Settings] 	OS reported Refresh rate: 144
+09:26:51:354 (00015532) > [Settings] 	VSync: On
+09:26:51:354 (00015532) > [Settings] 	HDR: Off
+09:26:51:354 (00015532) > [Settings] 	Resolution modifier 1.000000
+09:26:51:354 (00015532) > [Settings] 	Dynamic resolution FPS target: 30
+09:26:51:354 (00015532) > [Settings] Anti aliasing: TAA
+
+09:26:51:354 (00015532) > [Settings] Upscale method: DLSS
+
+09:26:51:354 (00015532) > [Settings] Upscale quality: Quality
+
+09:26:51:354 (00015532) > [Settings] Graphics Options:
+09:26:51:354 (00015532) > [Settings] 	RT Reflections: Off
+09:26:51:354 (00015532) > [Settings] 	Texture Quality: High
+09:26:51:354 (00015532) > [Settings] 	Texture Filtering: Anisotropic4x
+09:26:51:354 (00015532) > [Settings] 	Shadow Quality: High
+09:26:51:354 (00015532) > [Settings] 	Depth of Field: High
+09:26:51:354 (00015532) > [Settings] 	Level of Detail: High
+09:26:51:354 (00015532) > [Settings] 	Vehicle Detail: High
+09:26:51:354 (00015532) > [Settings] 	Crowd Detail: High
+09:26:51:354 (00015532) > [Settings] 	Hair Quality: High
+09:26:51:354 (00015532) > [Settings] 	Ambient Occlusion: SSAO
+09:26:51:354 (00015532) > [Settings] 	Screen Space Reflections: Normal
+09:26:51:354 (00015532) > [Settings] 	Particle Lighting: High
+
+09:26:51:354 (00015532) > [Settings] 	Bloom: On
+09:26:51:354 (00015532) > [Settings] 	Vignette: On
+09:26:51:354 (00015532) > [Settings] 	Chromatic Aberration: On
+09:26:51:354 (00015532) > [Settings] 	Motion Blur: 1.000000
+09:26:51:354 (00015532) > [Settings] 	FOV Correction: 1.000000
+09:26:51:354 (00015532) > [Settings] 	Film Grain Strength: 1.000000
+09:26:51:354 (00015532) > [Settings] 	Lens Flares: On
+09:26:51:354 (00015532) > [Settings] 	Screen Effects: On
+09:26:51:354 (00015532) > [**************************************************Display + Graphics Settings**************************************************] 
+09:26:51:354 (00015532) > [NxApp] Creating window...
+09:26:51:354 (00022664) > [GameWindow] UpdateState bVisible true
+09:26:51:385 (00022664) > [Input] Keyboard language: "English (India)" (id: 16393)
+09:26:51:385 (00022664) > [Input] Keyboard physical layout: "India" (id: 00004009)
+09:26:51:385 (00022664) > [Input] Human Input Device  "Portable Device Control device"   product 0 vendor 0 version 0 usage 13 usagePage 1
+09:26:51:385 (00022664) > [Input] Human Input Device  "HID-compliant vendor-defined device"   product 514 vendor 10248 version 1793 usage 1 usagePage 65280
+09:26:51:385 (00022664) > [Input] Human Input Device  "HID-compliant vendor-defined device"   product 514 vendor 10248 version 1793 usage 199 usagePage 65280
+09:26:51:385 (00022664) > [Input] Human Input Device  "HID-compliant device"   product 273 vendor 1118 version 1 usage 245 usagePage 64000
+09:26:51:385 (00022664) > [Input] Human Input Device  "Microsoft Input Configuration Device"   product 0 vendor 0 version 0 usage 0 usagePage 0
+09:26:51:385 (00022664) > [Input] Human Input Device  "HID-compliant vendor-defined device"   product 6582 vendor 2821 version 0 usage 130 usagePage 65328
+09:26:51:385 (00022664) > [Input] Human Input Device  "ASUS Precision Touchpad"   product 514 vendor 10248 version 1793 usage 5 usagePage 13
+09:26:51:385 (00022664) > [Input] Human Input Device  "HID-compliant wireless radio controls"   product 6582 vendor 2821 version 0 usage 12 usagePage 1
+09:26:51:385 (00022664) > [Input] Human Input Device  "HID-compliant device"   product 273 vendor 1118 version 1 usage 245 usagePage 64000
+09:26:51:385 (00022664) > [Input] Human Input Device  "HID-compliant consumer control device"   product 0 vendor 1118 version 0 usage 1 usagePage 12
+09:26:51:385 (00022664) > [Input] Keyboard            "Standard PS/2 Keyboard"   type 4 subType 0 mode 1 function 12 indicators 3 total 101
+09:26:51:390 (00022664) > [Input] Keyboard            "HID Keyboard Device"   type 81 subType 0 mode 1 function 12 indicators 3 total 8
+09:26:51:390 (00022664) > [Input] Mouse               "HID-compliant mouse"   id 256 buttons 2 sampleRate 0 horizontalWheel no
+09:26:51:403 (00022664) > [Input] Using LibScePad
+09:26:51:408 (00022664) > [XInput] Enumerating available xusb hid devices:
+
+09:26:51:412 (00015532) > [NxApp] Window created.
+09:26:51:412 (00015532) > [NxApp] Initializing swapchain...
+09:26:51:412 (00037760) > [SwapChain] Creating...
+09:26:51:412 (00037760) > [NxSwapChainImpl] Swapchain native backbuffer (windows) resolution: 1920x1200
+09:26:51:423 (00037760) > [DXGI] Created swapchain.
+09:26:51:444 (00037760) > [SwapChain] Gamma correction is enabled.
+09:26:51:444 (00037760) > [SwapChain] Successfully created.
+09:26:51:444 (00037760) > [NxSwapChainImpl] Swapchain native backbuffer (windows) resolution: 1920x1200
+09:26:51:444 (00015532) > [NxApp] Swapchain initialized
+09:26:51:444 (00015532) > [NxApp] Initializing renderer...
+09:26:51:444 (00015532) > [NxApp] Renderer initialized
+09:26:51:481 (00015532) > [Render] File cache.pso contains 8933 pipelines and 0 duplicates
+09:26:51:481 (00015532) > [Render] File C:\Users\<username>\AppData\Roaming\Insomniac Games\Marvel's Spider-Man Remastered\\cache.pso contains 12 pipelines and 12 duplicates
+09:26:51:481 (00015532) > [Render] Support for Shader Model 6.6: Yes
+09:26:51:481 (00015532) > [Render] Is UMA: No Is Cache Coherent: No
+09:26:51:481 (00015532) > [Render] Using Cpu Buffer Optimize: No
+09:26:54:415 (00015532) > [Crash] Memory statistics:
+09:26:54:415 (00015532) > [Crash]   Total RAM = 15.3 GB (15690 MB)
+09:26:54:415 (00015532) > [Crash]   Avail RAM = 4.5 GB (4569 MB)
+09:26:54:415 (00015532) > [Crash]   Total virtual memory = 131072.0 GB (134217727 MB)
+09:26:54:415 (00015532) > [Crash]   Avail virtual memory = 131021.1 GB (134165601 MB)
+09:26:54:415 (00015532) > [Crash]   Total page file = 32.3 GB (33098 MB)
+09:26:54:415 (00015532) > [Crash]   Avail page file = 10.9 GB (11147 MB)
+09:26:54:415 (00015532) > [Crash] Unhandled exception at address 0x00000000393bdb3c (code: 0xc0000005): "Access violation"
+09:26:54:840 (00015532) > [Crash] Created minidump at "C:\Users\ROHIT\OneDrive\Documents\Marvel's Spider-Man Remastered\Marvel's Spider-Man Remastered-v1.812.1.0 2026-09-19-09-26-54.mdmp".

@@ -1,0 +1,37 @@
+
+{
+	"track": "magione",
+	"number_of_sessions": 1,
+	"players": [
+		{
+			"name": "rohitaju21",
+			"car": "lotus_elise_sc",
+			"skin": "0_racing_green"
+		}],
+	"sessions": [
+		{
+			"event": 0,
+			"name": "Time Attack",
+			"type": 5,
+			"lapsCount": 0,
+			"duration": 30,
+			"laps": [],
+			"lapstotal": [0],
+			"bestLaps": []
+		}],
+	"extras": [
+		{
+			"name": "timeattack",
+			"points": -797
+		}, 
+		{
+			"name": "special_event",
+			"guid": "",
+			"max": 0,
+			"tier": -1
+		}, 
+		{
+			"name": "bestlap",
+			"time": 0
+		}]
+}

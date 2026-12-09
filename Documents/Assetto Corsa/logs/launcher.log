@@ -1,0 +1,268 @@
+9/1/2026 8:05:10 AM 
+Skipped MoveUGC
+1: IGNOREDPI
+ PID: 12012
+
+AC Launcher ver. 0.18.115.5097
+Running on: Microsoft Windows NT 6.2.9200.0 x64
+Searching for .config at: AssettoCorsa.exe -> E:\steam\steamapps\common\assettocorsa\AssettoCorsa.exe.Config
+Current Culture: en-US / en-US
+Length:1
+assembly loading: Steamworks.NET.dll
+Loading E:\steam\steamapps\common\assettocorsa\launcher\support\Steamworks.NET.dll
+assembly loading: CEF3.dll
+Loading E:\steam\steamapps\common\assettocorsa\launcher\support\CEF3.dll
+Initializing Steam: True.
+Steam ID: 76561198648411447
+assembly loading: AC.CEF3.dll
+Loading E:\steam\steamapps\common\assettocorsa\launcher\support\AC.CEF3.dll
+OnBeforeCommandLineProcessing - switches: 25 - args: 0
+bwsi
+content-image-texture-target=3553,3553,3553,3553,3553,3553,3553,3553,3553,3553,3553,3553,3553,3553
+disable-backing-store-limit
+disable-cast
+disable-dhcp-wpad
+disable-extensions
+disable-gpu
+disable-gpu-compositing
+disable-renderer-accessibility
+disable-spell-checking
+enable-direct-write
+enable-widevine-cdm
+font-cache-shared-handle=1468
+force-device-scale-factor=1
+js-flags="--expose-gc"
+lang=en-US
+log-file=C:\Users\ROHIT\OneDrive\Documents\Assetto Corsa\logs\launcher_debug.log
+log-severity=info
+no-proxy-server
+no-sandbox
+num-raster-threads=2
+remote-debugging-port=30150
+user-agent=Assetto Corsa Launcher
+video-image-texture-target=3553
+winhttp-proxy-resolver
+MainProcess
+App Language set to: 
+Locale Dictionary Refresh
+App Language set to: en
+Locale Dictionary Initialized
+Hardware acceleration: True
+App Language set to: 
+9/1/2026 8:05:13 AM : Create main window
+assembly loading: SlimDX.dll
+Loading E:\steam\steamapps\common\assettocorsa\launcher\support\SlimDX.dll
+9/1/2026 8:05:19 AM : Themes found:
+9/1/2026 8:05:19 AM : 	Assetto Corsa v.0.19.0130.5100  *
+9/1/2026 8:05:19 AM : Set to fullscreen
+Showing main window
+9/1/2026 8:05:21 AM : WPF in software mode
+9/1/2026 8:05:22 AM : Browser Attached
+9/1/2026 8:05:22 AM : lu: about:blank
+9/1/2026 8:05:22 AM : Browser not set
+9/1/2026 8:05:22 AM : Unable to load about:blank
+9/1/2026 8:05:22 AM : Type:Normal
+No controllers with assigned controls defined in controls.ini
+Steam callback timer active
+ls: about:blank
+le: about:blank
+9/1/2026 8:05:23 AM : _browserControl added
+9/1/2026 8:05:24 AM : Intro Complete
+9/1/2026 8:05:24 AM : >>>E:\steam\steamapps\common\assettocorsa\launcher\themes\default
+9/1/2026 8:05:24 AM : lu: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/video/player.html?video=file%3a%2f%2f%2fE%3a%2fsteam%2fsteamapps%2fcommon%2fassettocorsa%2flauncher%2fthemes%2fdefault%2fvideo%2fintro.ogv&volume=0.5
+ls: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/video/player.html?video=file%3a%2f%2f%2fE%3a%2fsteam%2fsteamapps%2fcommon%2fassettocorsa%2flauncher%2fthemes%2fdefault%2fvideo%2fintro.ogv&volume=0.5 *
+9/1/2026 8:05:24 AM : \\.\DISPLAY1 0 / 1920
+9/1/2026 8:05:24 AM : Width limited: 2560
+9/1/2026 8:05:24 AM : Current screen: 1920 x 1200
+9/1/2026 8:05:24 AM : GetWindowRect: 0 x 0 -- 0,0,0,0
+9/1/2026 8:05:24 AM : Window 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:24 AM : Resize 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:24 AM : Starting theme engine
+Requesthandler Steam API: True
+9/1/2026 8:05:25 AM : Received forcetotheme
+9/1/2026 8:05:25 AM : Viewing theme
+9/1/2026 8:05:25 AM : _bC: 1920x1200 1920x1200 - True
+le: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/video/player.html?video=file%3a%2f%2f%2fE%3a%2fsteam%2fsteamapps%2fcommon%2fassettocorsa%2flauncher%2fthemes%2fdefault%2fvideo%2fintro.ogv&volume=0.5 *
+9/1/2026 8:05:25 AM : \\.\DISPLAY1 0 / 1920
+9/1/2026 8:05:25 AM : Width limited: 2560
+9/1/2026 8:05:25 AM : Current screen: 1920 x 1200
+9/1/2026 8:05:25 AM : GetWindowRect: 1920 x 1200 -- 0,1920,1200,0
+9/1/2026 8:05:25 AM : Window 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:25 AM : Resize 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:25 AM : BHS
+9/1/2026 8:05:25 AM : Dispatcher invoked: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/video/player.html?video=file%3a%2f%2f%2fE%3a%2fsteam%2fsteamapps%2fcommon%2fassettocorsa%2flauncher%2fthemes%2fdefault%2fvideo%2fintro.ogv&volume=0.5
+9/1/2026 8:05:25 AM : Loading theme URL: False
+9/1/2026 8:05:25 AM : Dispatcher operation completed.
+9/1/2026 8:05:46 AM : lu: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/index.html
+ls: ac://home
+ls: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/index.html *
+9/1/2026 8:05:46 AM : \\.\DISPLAY1 0 / 1920
+9/1/2026 8:05:46 AM : Width limited: 2560
+9/1/2026 8:05:46 AM : Current screen: 1920 x 1200
+9/1/2026 8:05:46 AM : GetWindowRect: 1920 x 1200 -- 0,1920,1200,0
+9/1/2026 8:05:46 AM : Window 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:46 AM : Resize 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:46 AM : Starting theme engine
+le: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/index.html *
+9/1/2026 8:05:46 AM : Dispatcher invoked: file:///E:/steam/steamapps/common/assettocorsa/launcher/themes/default/index.html
+9/1/2026 8:05:46 AM : Loading theme URL: True
+9/1/2026 8:05:46 AM : Including default JS libraries
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\init.js (156573)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\jquery-1.9.1.js (277978)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\jquery.easing.js (9336)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\jquery.flot.js (106797)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\jquery.selectbox.js (15469)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\jquery.stickyfloat.js (6728)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\jquery.ui.js (448297)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\ac.utils.js (28706)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\__ACClasses.js (12937)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\__AC.js (18411)
+9/1/2026 8:05:46 AM : Loading script E:\steam\steamapps\common\assettocorsa\launcher\themes\.base\__ACUI.js (2093)
+9/1/2026 8:05:46 AM : \\.\DISPLAY1 0 / 1920
+9/1/2026 8:05:46 AM : Width limited: 2560
+9/1/2026 8:05:46 AM : Current screen: 1920 x 1200
+9/1/2026 8:05:46 AM : GetWindowRect: 1920 x 1200 -- 0,1920,1200,0
+9/1/2026 8:05:46 AM : Window 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:46 AM : Resize 0/0 x 0/0 (1.25/1.25)
+9/1/2026 8:05:46 AM : Loading game data
+9/1/2026 8:05:46 AM : Dispatcher operation completed.
+9/1/2026 8:05:46 AM : * Loading track metadata
+9/1/2026 8:05:46 AM : * Loading car metadata
+9/1/2026 8:05:47 AM : * Initializing
+9/1/2026 8:05:47 AM : * Loaded 44 tracks
+9/1/2026 8:05:48 AM : * Loaded 180 cars
+9/1/2026 8:05:48 AM : * Initializing UI
+9/1/2026 8:05:48 AM : * Loading content
+9/1/2026 8:05:48 AM : * Populating lists
+9/1/2026 8:05:48 AM : * Populating car lists
+9/1/2026 8:05:48 AM : * Problems with cars: ks_ferrari_488_challenge_evo,ks_ferrari_488_gt3_2020,ks_lamborghini_countach_s1,ks_lamborghini_gallardo_sl_s3 .json file missing or invalid
+9/1/2026 8:05:48 AM : * Populating brand lists
+9/1/2026 8:05:48 AM : * Populating track lists
+9/1/2026 8:05:48 AM : * Populating track meta data
+9/1/2026 8:05:48 AM : * Populating track countries
+9/1/2026 8:05:48 AM : * Populating car tags
+9/1/2026 8:05:48 AM : * Populating favorites
+9/1/2026 8:05:48 AM : * Setting defaults
+9/1/2026 8:05:48 AM : \\.\DISPLAY1 0 / 1920
+9/1/2026 8:05:48 AM : Width limited: 2560
+9/1/2026 8:05:48 AM : Current screen: 1920 x 1200
+9/1/2026 8:05:48 AM : GetWindowRect: 0 x 0 -- 0,0,0,0
+9/1/2026 8:05:48 AM : Window 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:05:48 AM : Resize 1536/1920 x 960/1200 (1.25/1.25)
+Available Video Modes
+1: 640 x 480 @ 60Hz
+2: 640 x 480 @ 60Hz
+3: 640 x 480 @ 144Hz
+4: 640 x 480 @ 144Hz
+5: 800 x 600 @ 60Hz
+6: 800 x 600 @ 60Hz
+7: 800 x 600 @ 144Hz
+8: 800 x 600 @ 144Hz
+9: 1024 x 768 @ 60Hz
+10: 1024 x 768 @ 60Hz
+11: 1024 x 768 @ 144Hz
+12: 1024 x 768 @ 144Hz
+13: 1280 x 720 @ 60Hz
+14: 1280 x 720 @ 60Hz
+15: 1280 x 720 @ 144Hz
+16: 1280 x 720 @ 144Hz
+17: 1280 x 800 @ 60Hz
+18: 1280 x 800 @ 60Hz
+19: 1280 x 800 @ 144Hz
+20: 1280 x 800 @ 144Hz
+21: 1280 x 1024 @ 60Hz
+22: 1280 x 1024 @ 60Hz
+23: 1280 x 1024 @ 144Hz
+24: 1280 x 1024 @ 144Hz
+25: 1600 x 1000 @ 60Hz
+26: 1600 x 1000 @ 60Hz
+27: 1600 x 1000 @ 144Hz
+28: 1600 x 1000 @ 144Hz
+29: 1600 x 1200 @ 60Hz
+30: 1600 x 1200 @ 60Hz
+31: 1600 x 1200 @ 144Hz
+32: 1600 x 1200 @ 144Hz
+33: 1680 x 1050 @ 60Hz
+34: 1680 x 1050 @ 60Hz
+35: 1680 x 1050 @ 144Hz
+36: 1680 x 1050 @ 144Hz
+37: 1920 x 1080 @ 60Hz
+38: 1920 x 1080 @ 60Hz
+39: 1920 x 1080 @ 144Hz
+40: 1920 x 1080 @ 144Hz
+41: 1920 x 1200 @ 60Hz
+42: 1920 x 1200 @ 144Hz
+Listing files for C:\Users\ROHIT\OneDrive\Documents\Assetto Corsa\\cfg\ppfilters\
+Listing files for E:\steam\steamapps\common\assettocorsa\\system\cfg\ppfilters\
+9/1/2026 8:05:49 AM : * Loading modules
+9/1/2026 8:05:49 AM : * Background loading special events
+9/1/2026 8:05:49 AM : * Initializing modules
+9/1/2026 8:05:49 AM : * Applying localization - neutral
+9/1/2026 8:05:49 AM : * UI Initialized
+9/1/2026 8:05:49 AM : Received UIReady
+9/1/2026 8:05:49 AM : Monitoring for: acs.exe
+9/1/2026 8:05:49 AM : UI Ready at: 9/1/2026 8:05:49 AM
+Locale Dictionary Refresh
+App Language set to: en
+Locale Dictionary Refresh
+9/1/2026 8:06:00 AM : * Loaded 203 special events
+9/1/2026 8:06:00 AM : * Background loading career events
+9/1/2026 8:06:00 AM : * Synchronizing Steam achievements
+9/1/2026 8:06:03 AM : Viewing theme
+9/1/2026 8:06:03 AM : _bC: 1920x1200 1920x1200 - True
+9/1/2026 8:07:36 AM >> acs start call
+9/1/2026 8:07:36 AM >> acs spawner 
+9/1/2026 8:07:36 AM : >> NoResize
+9/1/2026 8:07:39 AM : 9/1/2026 8:07:39 AM !>> acs.exe active
+9/1/2026 8:07:39 AM : 1536 / VSW: 1536 / W: 1536
+9/1/2026 8:07:40 AM : Could not connect named pipe.
+9/1/2026 8:09:52 AM : Close requested
+9/1/2026 8:09:52 AM : Not an emergency shutdown
+9/1/2026 8:09:52 AM : Viewing theme
+9/1/2026 8:09:52 AM : _bC: 1920x1200 1920x1200 - True
+9/1/2026 8:09:55 AM : Close requested
+9/1/2026 8:09:55 AM : Not an emergency shutdown
+9/1/2026 8:09:55 AM : Viewing theme
+9/1/2026 8:09:55 AM : _bC: 1920x1200 1920x1200 - True
+9/1/2026 8:09:55 AM : 9/1/2026 8:09:55 AM !>> acs.exe stopped
+9/1/2026 8:09:55 AM : 1536 / VSW: 1536 / W: 1536
+9/1/2026 8:09:55 AM : Regaining focus
+9/1/2026 8:09:55 AM : OSC - Returned from session: ignoring resize request. W: 159.2
+9/1/2026 8:09:55 AM : OSC - Returned from session: ignoring resize request. W: 1536
+Listing files for C:\Users\ROHIT\OneDrive\Documents\Assetto Corsa\\cfg\ppfilters\
+Listing files for E:\steam\steamapps\common\assettocorsa\\system\cfg\ppfilters\
+9/1/2026 8:09:55 AM : \\.\DISPLAY1 0 / 1920
+9/1/2026 8:09:55 AM : Width limited: 2560
+9/1/2026 8:09:55 AM : Current screen: 1920 x 1200
+9/1/2026 8:09:55 AM : GetWindowRect: 1920 x 1200 -- 0,1920,1200,0
+9/1/2026 8:09:55 AM : Window 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:09:55 AM : Resize 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:10:00 AM : Return from session timer end.
+9/1/2026 8:10:05 AM >> acs start call
+9/1/2026 8:10:05 AM >> acs spawner 
+9/1/2026 8:10:05 AM : >> NoResize
+9/1/2026 8:10:07 AM : 9/1/2026 8:10:07 AM !>> acs.exe active
+9/1/2026 8:10:07 AM : 1536 / VSW: 1536 / W: 1536
+9/1/2026 8:10:08 AM : Could not connect named pipe.
+9/1/2026 8:11:07 AM : 9/1/2026 8:11:07 AM !>> acs.exe stopped
+9/1/2026 8:11:07 AM : 1536 / VSW: 1536 / W: 1536
+9/1/2026 8:11:07 AM : Regaining focus
+9/1/2026 8:11:07 AM : OSC - Returned from session: ignoring resize request. W: 159.2
+9/1/2026 8:11:07 AM : OSC - Returned from session: ignoring resize request. W: 1536
+Listing files for C:\Users\ROHIT\OneDrive\Documents\Assetto Corsa\\cfg\ppfilters\
+Listing files for E:\steam\steamapps\common\assettocorsa\\system\cfg\ppfilters\
+9/1/2026 8:11:07 AM : \\.\DISPLAY1 0 / 1920
+9/1/2026 8:11:07 AM : Width limited: 2560
+9/1/2026 8:11:07 AM : Current screen: 1920 x 1200
+9/1/2026 8:11:07 AM : GetWindowRect: 1920 x 1200 -- 0,1920,1200,0
+9/1/2026 8:11:07 AM : Window 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:11:07 AM : Resize 1536/1920 x 960/1200 (1.25/1.25)
+9/1/2026 8:11:11 AM : Close requested
+9/1/2026 8:11:11 AM : Not an emergency shutdown
+9/1/2026 8:11:11 AM : Viewing theme
+9/1/2026 8:11:11 AM : _bC: 1920x1200 1920x1200 - True
+9/1/2026 8:11:12 AM : Return from session timer end.
+9/1/2026 8:11:16 AM : Close requested
+9/1/2026 8:11:16 AM : Not an emergency shutdown
+9/1/2026 8:11:16 AM : Viewing theme
+9/1/2026 8:11:16 AM : _bC: 1920x1200 1920x1200 - True

@@ -1,0 +1,25 @@
+
+{
+	"cpu_occupancy": 
+	{
+		"encountered": 0,
+		"max_time_sec": 0
+	},
+	"low_fps": 
+	{
+		"encountered": 0,
+		"max_time_sec": 0
+	},
+	"high_cpu_occupancy_events": [
+		{
+			"timestamp_sec": 0,
+			"event_length_sec": 0
+		}],
+	"low_fps_events": [
+		{
+			"timestamp_sec": 0,
+			"event_length_sec": 0
+		}],
+	"average_low_fps_events": [],
+	"average_high_cpu_events": []
+}

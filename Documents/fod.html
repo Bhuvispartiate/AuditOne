@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventNetworking & Management Platform</title>
+    <script src="https://unpkg.com/framer-motion@3/dist/framer-motion.js"></script>
+    <script src="https://unpkg.com/gsap@3.24.2"></script>
+    <script src="https://unpkg.com/three.js"></script>
+    <style>
+        :root {
+            --primary-color: #1a1a1a;
+            --secondary-color: transparent;
+            --accent-color: #6c5ce7;
+            --text-primary: #2d3436;
+            --text-secondary: #3561a8;
+            --bg-gray-800: #ffffff;
+        }
+
+        html {
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-gray-800);
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+
+<div id="home" class="container mx-auto px-4 pt-65">
+    <section class="mb-9 animate-themes"
+           style={{
+               overflow-x: auto,
+               transition: "all 0.3s ease-out",
+               position: relative
+           }}
+            role="click">
+        <div id="hero"></div>
+        <h1 class="text-5xl md:text-6xl font-bold mb-4 hover:bg-blue-900/20 text-white"
+             style={{word-by-word: 'Where Events, Networking & Opportunities Become One Ecosystem'}}
+               role="click" aria-label="Loading Title Card">
+            <span id="title-text"></span>
+        </h1>
+        <p class="text-xl text-gray-300 mt-8 md:text-2xl font-semibold">
+           The Future of Professional Networking & Platform Integration
+       </p>
+    </section>
+
+    <!-- Sticky Scroll Section -->
+    <div class="sticky top-0 z-50" id="scroll-section">
+        <!-- Sticky content would appear here -->
+    </div>
+
+    <!-- scrolled sections -->
+    <div id="screen1"></div>
+    <div id="screen2"></div>
+    <div id="screen3"></div>
+</div>
+
+<!-- Scroll Section -->
+<div class="relative z-50" id="scroll-section">
+    <!-- Sticky scroll section with background animation -->
+    .scroll-section {
+        position: relative;
+        top: 0;
+        left: 0;
+        width: 100%;
+        max-width: 1200px;
+        height: 60vh;
+        overflow-y: auto;
+        transition: .8s ease-out;
+        background-size: cover;
+    }
+
+    .scroll-section::before {
+        content: '';
+        position: absolute;
+        width: 100%;
+        top: 0;
+        left: -100%;
+        height: 30px;
+        background: linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.9),
+            rgba(255, 255, 255, 0.8)
+        );
+    }
+
+    .scroll-section#center {
+        top: 50%;
+        transform: translateY(-50%);
+    }
+</div>
+
+<!-- Sticky Content -->
+<div id="content" class="relative z-10" role="click">
+    <!-- Sticky content would appear here -->
+</div>
+
+<!-- Horizontal Scroll Section -->
+<div id="horizontal-scroll-section"></div>
+
+<!-- Comparison Transformation -->
+<div id="comparison-section"></div>
+
+<!-- Social Proof Section -->
+<div id="social-proof-section"></div>
+
+<!-- Footer -->
+<footer class="container mx-auto px-4 py-8 mt-12">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-9">
+        <div class="bg-gray-800 p-6 rounded-lg shadow-sm transition-all hover:shadow-md"
+               style={{ max-width: '700px', min-height: '2rem' }}>
+            <h2 class="text-3xl font-bold text-primary">Build Something Together</h2>
+            <div class="flex flex-col md:flex-row gap-6">
+                <div class="flex justify-between items-center mb-4">
+                    <a href="#" class="text-gray-200 hover:text-gray-500"
+                           style={{font-size: '1.2rem', font-weight: 'bold' }}>
+                        Start Your Platform
+                      </a>
+                    <button class="bg-blue-900 text-white px-4 py-2 rounded-full hover:bg-blue-870 transition-colors flex items-center gap-1">
+                        Book Demo
+                      </button>
+                  </div>
+                </div>
+                <p class="text-gray-300">
+                    Social Proof Section continues...
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-8">
+        <div class="container mx-auto px-4 flex justify-between items-center text-sm">
+            <p class="text-gray-400">
+                <span>Connect with us for the latest tech innovations</span>
+            </p>
+        </div>
+    </footer>
+
+<script>
+// Animate scroll section
+document.addEventListener('DOMContentLoaded', function() {
+    let scrolled = document.querySelectorAll('.scroll-section');
+    let horizontalScroll = document.querySelector('.horizontal-scroll-section');
+
+    // Initialize animations when scroll starts or ends
+    window.addEventListener('click', function() {
+        if (window.scrollY > 0) {
+            setScroll({
+                trigger: 'start'
+            });
+        } else if (window.scrollY < -50) {
+            setScroll({
+                trigger: 'end'
+            });
+        }
+    });
+
+    // Animate the horizontal scroll section
+    function startHorizontalScroll() {
+        horizontalScroll.style.opacity = 0;
+        lenis.dives('.horizontal-scroll-section').setScroll('go');
+        setTimeout(() => {
+            lenis.dives('.horizontal-scroll-section').setScroll('stop');
+        }, 200);
+    }
+
+    // Animate the title text
+    document.querySelector('.title-text').addEventListener('click', function() {
+        let titleText = 'Here Are Your Top 5 Features of EventNetworking & Platform Integration';
+        if (window.scrollY > 0) {
+            setTimeout(() => {
+                window.scrollY -= 30;
+            }, 50);
+        } else if (window.scrollY < -20) {
+            window.scrollY += 40;
+        }
+    });
+
+    // Add animations to sections
+    let scrollTrigger = GSAP.get('scroll').getStartEvent();
+    let titleText = document.getElementById('title-text');
+    titleText.addEventListener('click', function() {
+        setTimeout(() => {
+            window.scrollY -= 30;
+        }, 50);
+    });
+
+    // Add animation for feature cards
+    document.querySelectorAll('.feature-card').forEach(card => {
+        card.style.opacity = '0.6';
+        card.style.animation = `frame ${this.cssKey}'s transition transform ease-out`;
+    });
+</script>
+</body>
+</html>
