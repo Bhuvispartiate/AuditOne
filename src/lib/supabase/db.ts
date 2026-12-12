@@ -578,6 +578,10 @@ export async function updateServiceInDb(id: string, updates: Partial<Service>): 
 
 export async function deleteServiceFromDb(id: string): Promise<void> {
   const supabase = createClient();
+  // Remove dependent service_engagements first so service_engagements_service_id_fkey does not block deletion
+  const { error: engErr } = await supabase.from("service_engagements").delete().eq("service_id", id);
+  if (engErr) throw new Error(engErr.message);
+
   const { error } = await supabase.from("services").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }

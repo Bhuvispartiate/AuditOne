@@ -495,7 +495,7 @@ export default function Client360ProfilePage() {
       return;
     }
     if (!editPan.trim()) {
-      toast.error("PAN Card is a mandatory required field.");
+      toast.error("PAN is a mandatory required field.");
       return;
     }
 
@@ -626,6 +626,128 @@ export default function Client360ProfilePage() {
   const clientEngagementsAll = pmsStore.getEngagementsByClientId(clientId);
 
   const rawClientTasks = allStoreTasks.filter((t) => t.client_id === clientId);
+  const handleDownloadClientStatement = () => {
+    if (!client) return;
+    type StatementRow = {
+      date: string;
+      transaction: string;
+      title: string;
+      description: string;
+      amount: number;
+      payment: number;
+    };
+
+    const rows: StatementRow[] = [];
+
+    // 1. Invoices
+    clientInvoices.forEach((inv) => {
+      const firstItem = inv.items?.[0];
+      const title = firstItem?.description || inv.invoice_number || "Invoice";
+      const desc =
+        inv.items && inv.items.length > 1
+          ? inv.items.map((it) => it.description).filter(Boolean).join("; ")
+          : inv.notes || firstItem?.description || "";
+      rows.push({
+        date: inv.invoice_date || inv.created_at?.slice(0, 10) || "",
+        transaction: "Invoice",
+        title,
+        description: desc,
+        amount: Number((inv as any).total_amount ?? (inv as any).grand_total) || 0,
+        payment: 0,
+      });
+    });
+
+    // 2. Payments & Tax Withheld (TDS)
+    const clientPayments = pmsStore
+      .getPayments()
+      .filter((p) => p.client_id === client.id);
+    clientPayments.forEach((pay) => {
+      rows.push({
+        date: pay.payment_date || pay.created_at?.slice(0, 10) || "",
+        transaction: "Payment Received",
+        title: (pay as any).reference_number || pay.payment_mode || "Payment",
+        description: (pay as any).notes || `Payment via ${pay.payment_mode}`,
+        amount: 0,
+        payment: Number(((pay as any).amount_received ?? (pay as any).amount)) || 0,
+      });
+      if (Number((pay as any).tds_deducted) > 0) {
+        rows.push({
+          date: pay.payment_date || pay.created_at?.slice(0, 10) || "",
+          transaction: "Tax Withheld",
+          title: (pay as any).reference_number || "TDS Deducted",
+          description: `TDS withheld on ${(pay as any).reference_number || "payment"}`,
+          amount: 0,
+          payment: Number((pay as any).tds_deducted) || 0,
+        });
+      }
+    });
+
+    // 3. Receipts (Setoff / Advance)
+    const clientReceipts = pmsStore
+      .getReceipts()
+      .filter((r) => r.client_id === client.id);
+    clientReceipts.forEach((rec) => {
+      rows.push({
+        date: (rec as any).receipt_date || rec.created_at?.slice(0, 10) || "",
+        transaction: "Payment Received",
+        title: rec.receipt_number || "Receipt",
+        description: (rec as any).notes || `${rec.payment_mode || "Receipt"} (${rec.status})`,
+        amount: 0,
+        payment: Number(((rec as any).total_amount ?? (rec as any).amount)) || 0,
+      });
+    });
+
+    rows.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+    let runningOutstanding = 0;
+    let runningReceived = 0;
+    const csvLines: string[] = [
+      ["Date", "Transaction", "Title", "Description", "Amount", "Payment", "Outstanding Balance", "Received Balance"].join(","),
+      [
+        client.created_at?.slice(0, 10) || "",
+        "Opening Balance",
+        "Opening Balance",
+        `Opening balance for ${client.client_name}`,
+        "0.00",
+        "0.00",
+        "0.00",
+        "0.00",
+      ]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .join(","),
+    ];
+
+    rows.forEach((r) => {
+      runningOutstanding = Math.round((runningOutstanding + r.amount - r.payment + Number.EPSILON) * 100) / 100;
+      runningReceived = Math.round((runningReceived + r.payment + Number.EPSILON) * 100) / 100;
+      csvLines.push(
+        [
+          r.date,
+          r.transaction,
+          r.title,
+          r.description,
+          r.amount.toFixed(2),
+          r.payment.toFixed(2),
+          runningOutstanding.toFixed(2),
+          runningReceived.toFixed(2),
+        ]
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .join(",")
+      );
+    });
+
+    const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${client.client_code || "client"}-statement.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success(`Downloaded statement for ${client.client_name}.`);
+  };
+
   const clientTasks = isEmployee
     ? rawClientTasks.filter((t) => isTaskAssignedToEmployee(t, empId))
     : rawClientTasks;
@@ -757,18 +879,18 @@ export default function Client360ProfilePage() {
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
+              <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
                 {client.client_code}
               </span>
-              <span className="font-mono text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
+              <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
                 📁 {client.folder_name || (client.nick_name ? `${client.nick_name} ${client.client_code}` : client.client_code)}
               </span>
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs font-semibold">
                 {client.constitution}
               </Badge>
               <Badge
                 variant={client.status === "Active" ? "success" : "secondary"}
-                className="text-xs"
+                className="text-xs font-semibold"
               >
                 {client.status}
               </Badge>
@@ -799,18 +921,33 @@ export default function Client360ProfilePage() {
             <Button
               type="button"
               size="sm"
+              variant="outline"
+              onClick={handleDownloadClientStatement}
+              className="border-slate-300 text-slate-700 hover:bg-slate-100 gap-1.5 shadow-xs font-semibold"
+            >
+              <Download className="h-4 w-4" />
+              <span>Download Statement</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleDownloadClientStatement}
+              className="border-slate-300 text-slate-700 hover:bg-slate-100 gap-1.5 shadow-xs font-semibold"
+            >
+              <Download className="h-4 w-4" />
+              <span>Download Statement</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
               onClick={() => handleOpenEditModal("basic")}
-              className="bg-neutral-900 hover:bg-black text-white gap-1.5 shadow-xs font-semibold"
+              className="border-slate-300 text-slate-700 hover:bg-slate-100 gap-1.5 shadow-xs font-semibold"
             >
               <Pencil className="h-4 w-4" />
               <span>Edit Profile</span>
             </Button>
-            <Link to={`/invoices/new?clientId=${client.id}`}>
-              <Button size="sm" variant="outline" className="border-slate-300 gap-1.5 shadow-xs">
-                <Receipt className="h-4 w-4 text-blue-600" />
-                <span>Raise Invoice</span>
-              </Button>
-            </Link>
             <Button
               type="button"
               size="sm"
@@ -966,37 +1103,6 @@ export default function Client360ProfilePage() {
                   <span className="font-semibold text-slate-500 block">Internal Instructions & Remarks</span>
                   <p className="text-slate-700 text-xs mt-1 leading-relaxed">{client.remarks || "No specific instructions recorded."}</p>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Upcoming Deadlines */}
-            <Card className="shadow-xs">
-              <CardHeader className="pb-3 border-b border-slate-100">
-                <CardTitle className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-blue-600" />
-                  Upcoming Compliance Due Dates
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 space-y-3">
-                {clientTasks.filter((t) => t.status !== "Completed").length === 0 ? (
-                  <p className="text-xs text-slate-500 py-4 text-center">No active deliverable deadlines.</p>
-                ) : (
-                  clientTasks
-                    .filter((t) => t.status !== "Completed")
-                    .slice(0, 5)
-                    .map((t) => (
-                      <div key={t.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
-                        <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-800">{t.title}</span>
-                          <Badge variant="outline" className="text-[10px]">{t.priority}</Badge>
-                        </div>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                          <Clock className="h-3 w-3" />
-                          <span>Due: {formatDate(t.due_date)}</span>
-                        </div>
-                      </div>
-                    ))
-                )}
               </CardContent>
             </Card>
           </div>
@@ -1361,23 +1467,11 @@ export default function Client360ProfilePage() {
                       ) : (
                         availableCatalogServices.map((srv) => (
                           <option key={srv.id} value={srv.id}>
-                            {srv.service_name} — Default: ₹{srv.default_fee}
+                            {srv.service_name}
                           </option>
                         ))
                       )}
                     </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700">Agreed Fee (₹)</label>
-                    <input
-                      type="number"
-                      value={agreedFee}
-                      onChange={(e) => setAgreedFee(e.target.value)}
-                      disabled={availableCatalogServices.length === 0}
-                      className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs"
-                      placeholder="Agreed Fee"
-                      required
-                    />
                   </div>
                   <div>
                     <Button
@@ -1420,6 +1514,11 @@ export default function Client360ProfilePage() {
                                   return;
                                 }
                                 try {
+                                  pmsStore.addActivityLog(
+                                    `Deleted subscribed service "${eng.service_name}" (previous fee: ${formatCurrency(eng.agreed_fee)}, frequency: ${eng.billing_frequency}) for ${client.client_name}`,
+                                    "client",
+                                    client.id
+                                  );
                                   await pmsStore.deleteServiceEngagement(eng.id);
                                   toast.success(`Removed service "${eng.service_name}".`);
                                 } catch (err: any) {
@@ -1434,13 +1533,7 @@ export default function Client360ProfilePage() {
                           )}
                         </div>
                       </div>
-                      <div className={`grid ${isEmployee ? "grid-cols-2" : "grid-cols-3"} gap-2 text-xs rounded-xl bg-slate-50 border border-slate-300 p-2.5`}>
-                        {!isEmployee && (
-                          <div>
-                            <span className="text-[10px] text-slate-500 font-medium block">Agreed fees</span>
-                            <span className="font-bold text-slate-900">{formatCurrency(eng.agreed_fee)}</span>
-                          </div>
-                        )}
+                      <div className="grid grid-cols-2 gap-2 text-xs rounded-xl bg-slate-50 border border-slate-300 p-2.5">
                         <div>
                           <span className="text-[10px] text-slate-500 font-medium block">Start date</span>
                           <span className="font-semibold text-slate-800">{formatDate(eng.start_date)}</span>
@@ -2602,7 +2695,7 @@ export default function Client360ProfilePage() {
                 <TabsContent value="registrations" className="m-0 space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">PAN Card *</Label>
+                      <Label className="text-xs font-semibold text-slate-700">PAN *</Label>
                       <Input
                         value={editPan}
                         onChange={(e) => setEditPan(e.target.value.toUpperCase())}

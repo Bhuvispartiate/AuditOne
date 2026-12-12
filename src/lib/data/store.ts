@@ -878,6 +878,15 @@ class PMSDataStore {
           client_id: verifiedClientRecord.client_id,
           created_at: new Date().toISOString(),
         };
+        if (!this.clientPortalSettings.some((s) => s.client_id === verifiedClientRecord.client_id)) {
+          this.clientPortalSettings.push({
+            id: `cps-${verifiedClientRecord.client_id}`,
+            client_id: verifiedClientRecord.client_id,
+            access_enabled: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        }
         this.currentUser = clientUser;
         this.authenticated = true;
         this.persist();
@@ -927,6 +936,15 @@ class PMSDataStore {
           created_at: new Date().toISOString(),
         };
 
+        if (!this.clientPortalSettings.some((s) => s.client_id === verifiedClientRecord.client_id)) {
+          this.clientPortalSettings.push({
+            id: `cps-${verifiedClientRecord.client_id}`,
+            client_id: verifiedClientRecord.client_id,
+            access_enabled: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        }
         this.currentUser = clientUser;
         this.authenticated = true;
         this.persist();

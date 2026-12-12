@@ -861,7 +861,7 @@ function TasksContent() {
           }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             {!isEmployee && (
               <input
                 type="checkbox"
@@ -870,31 +870,36 @@ function TasksContent() {
                   e.stopPropagation();
                   toggleSelectTask(task.id);
                 }}
-                className="h-3.5 w-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0"
+                className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0"
                 title="Select Task"
               />
             )}
-            {!isEmployee && (
-              <GripVertical className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-            )}
-            <span className="font-mono text-[10px] font-bold text-[#111827] bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg">
+            <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">
               {task.task_code}
             </span>
-            <Badge
-              variant={
+            <span
+              className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                 task.priority === "Urgent"
-                  ? "destructive"
+                  ? "bg-rose-100 text-rose-800"
                   : task.priority === "High"
-                    ? "warning"
-                    : "outline"
-              }
-              className="text-[10px] rounded-full"
+                    ? "bg-orange-100 text-orange-800"
+                    : "bg-amber-100/90 text-amber-800"
+              }`}
             >
-              {task.priority}
-            </Badge>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  task.priority === "Urgent"
+                    ? "bg-rose-600"
+                    : task.priority === "High"
+                      ? "bg-orange-600"
+                      : "bg-amber-500"
+                }`}
+              />
+              <span>{task.priority}</span>
+            </span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               type="button"
               size="icon"
@@ -964,21 +969,27 @@ function TasksContent() {
           </div>
         </div>
 
-        <div>
-          <button
-            type="button"
-            onClick={() => handleOpenDetail(task.id)}
-            className="text-left group/title w-full"
-          >
-            <h4 className="font-extrabold text-sm text-[#111827] leading-snug group-hover/title:text-violet-700 transition-colors">
-              {task.title}
-            </h4>
-          </button>
-          {/* Client Allotment Display */}
-          <div className="mt-1 flex items-center justify-between gap-1 text-[11px]">
+        <div className="space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => handleOpenDetail(task.id)}
+              className="text-left group/title min-w-0 flex-1"
+            >
+              <h4 className="font-extrabold text-base sm:text-lg text-[#111827] leading-snug group-hover/title:text-violet-700 transition-colors truncate">
+                {task.title}
+              </h4>
+            </button>
+            <span className="text-xs font-medium text-slate-500 shrink-0">
+              {task.project_name || parentProj?.project_name || "Project"}
+            </span>
+          </div>
+
+          {/* Client & Billing Pills on One Row */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             {task.client_name || parentProj?.client_name ? (
-              <span className="font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg flex items-center gap-1 truncate max-w-[85%]">
-                <Building2 className="h-3 w-3 text-emerald-600 shrink-0" />
+              <span className="font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5 max-w-[60%]">
+                <Building2 className="h-3.5 w-3.5 text-teal-600 shrink-0" />
                 <span className="truncate">{task.client_name || parentProj?.client_name}</span>
               </span>
             ) : (
@@ -988,57 +999,37 @@ function TasksContent() {
                   e.stopPropagation();
                   handleOpenDetail(task.id);
                 }}
-                className="text-[10px] text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded-md font-bold flex items-center gap-1 transition-all"
+                className="text-[11px] text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1 transition-all"
                 title="Click to allot client in task overview"
               >
-                <Building2 className="h-2.5 w-2.5 text-amber-600" />
+                <Building2 className="h-3 w-3 text-amber-600" />
                 <span>+ Allot Client</span>
               </button>
             )}
-            <span className="text-[10px] text-slate-400 font-mono truncate">
-              {task.project_name || parentProj?.project_name}
-            </span>
-          </div>
 
-          {/* Billing Status Badge & Quick Bill Action */}
-          {task.is_billable ? (
-            <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
-              <span className={`px-2 py-0.5 rounded-md font-extrabold flex items-center gap-1 border ${task.billing_status === "Billed"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                : task.billing_status === "Partially Billed"
-                  ? "bg-sky-50 text-sky-800 border-sky-300"
-                  : "bg-amber-50 text-amber-900 border-amber-300"
-                }`}>
-                <Receipt className="h-2.5 w-2.5" />
-                <span>₹{(task.billing_amount || 0).toLocaleString("en-IN")} • {task.billing_status || "To Be Billed"}</span>
+            {task.is_billable && (
+              <span
+                className={`px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1.5 border ${
+                  task.billing_status === "Billed"
+                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                    : task.billing_status === "Partially Billed"
+                      ? "bg-sky-50 text-sky-800 border-sky-200"
+                      : "bg-amber-50 text-amber-900 border-amber-200"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    task.billing_status === "Billed"
+                      ? "bg-emerald-600"
+                      : task.billing_status === "Partially Billed"
+                        ? "bg-sky-600"
+                        : "bg-amber-500"
+                  }`}
+                />
+                <span>₹{(task.billing_amount || 0).toLocaleString("en-IN")} · {task.billing_status || "To Be Billed"}</span>
               </span>
-
-              {pmsStore.isTaskEligibleForBilling(task) && (
-                <Link
-                  to={`/finance?tab=single-invoice&clientId=${task.client_id || ""}&taskId=${task.id}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] shadow-2xs"
-                  title="Initiate Single Invoice for this billable deliverable"
-                >
-                  <span>Bill Task</span>
-                </Link>
-              )}
-            </div>
-          ) : (
-            task.client_id && pmsStore.isTaskEligibleForBilling(task) && (
-              <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px]">
-                <Link
-                  to={`/finance?tab=single-invoice&clientId=${task.client_id}&taskId=${task.id}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-700 hover:bg-slate-900 text-white font-bold text-[10px] shadow-2xs"
-                  title="Create invoice for this deliverable task"
-                >
-                  <Plus className="h-2.5 w-2.5" />
-                  <span>Bill Task</span>
-                </Link>
-              </div>
-            )
-          )}
+            )}
+          </div>
         </div>
 
         {/* Category & Sub-category badge if not in sub-category view */}
@@ -1050,7 +1041,7 @@ function TasksContent() {
           </div>
         )}
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-2 space-y-1 text-[11px] text-slate-600">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2.5 space-y-1.5 text-xs text-slate-700">
           <div className="flex items-center justify-between gap-2">
             {task.assigned_employees && task.assigned_employees.length > 1 ? (
               <span
@@ -1113,7 +1104,7 @@ function TasksContent() {
               onChange={(e) =>
                 handleStatusChange(task.id, e.target.value as TaskStatus)
               }
-              className="h-7 rounded-lg border border-slate-300 bg-white px-2 text-[10px] font-bold text-[#111827] focus:outline-none"
+              className="h-11 rounded-full border border-slate-300 bg-white px-4 text-xs font-bold text-[#111827] focus:outline-none"
             >
               {statusNames.map((st) => (
                 <option key={st} value={st}>
@@ -1126,7 +1117,7 @@ function TasksContent() {
             type="button"
             size="sm"
             onClick={() => handleOpenDetail(task.id)}
-            className="h-7 px-2.5 rounded-lg bg-neutral-900 hover:bg-black text-white text-[10px] font-bold"
+            className="h-11 px-6 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-bold"
           >
             Overview
           </Button>

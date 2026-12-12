@@ -134,7 +134,9 @@ export function ClientDetailsPage() {
                   Relationship Manager
                 </span>
                 <span className="font-medium text-slate-700 mt-0.5 block">
-                  {client.relationship_manager_name || "Assigned Practice Partner"}
+                  {client.relationship_manager_name ||
+                    pmsStore.getEmployees().find((e) => e.id === client.relationship_manager_id)?.full_name ||
+                    "Assigned Practice Partner"}
                 </span>
               </div>
             </CardContent>

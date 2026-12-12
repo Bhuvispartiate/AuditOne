@@ -47,7 +47,34 @@
 @layer base {
   * {
     @apply border-border;
-    font-family: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    text-transform: lowercase;
+  }
+
+  h1::first-letter,
+  h2::first-letter,
+  h3::first-letter,
+  h4::first-letter,
+  h5::first-letter,
+  h6::first-letter {
+    text-transform: uppercase;
+  }
+
+  input[type="date"] {
+    position: relative;
+    text-align: center;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+    cursor: pointer;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
   body {
     @apply bg-[#F6F5FB] text-[#1E1E4F] antialiased selection:bg-[#E0A95C]/30 selection:text-[#1E1E4F];
@@ -59,7 +86,7 @@
   }
   h1, h2, h3, h4, h5, h6 {
     color: #1E1E4F;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans', Inter, sans-serif;
     letter-spacing: -0.025em;
   }
   p, span, td, th, input, select, textarea, button {

@@ -74,6 +74,9 @@ export default function NewClientOnboardingPage() {
   const [folderName, setFolderName] = useState("");
   const [folderManuallyEdited, setFolderManuallyEdited] = useState(false);
   const [referenceName, setReferenceName] = useState("");
+  const [aadharNo, setAadharNo] = useState("");
+  const [nameAsPerAadhar, setNameAsPerAadhar] = useState("");
+  const [fatherName, setFatherName] = useState("");
   const [constitution, setConstitution] = useState<ClientConstitution>("Private Limited");
   const [category, setCategory] = useState("Information Technology & ITES");
   const [natureOfIncome, setNatureOfIncome] = useState("Business");
@@ -462,6 +465,8 @@ export default function NewClientOnboardingPage() {
     clientStatus,
     remarks,
     selectedRetainers,
+    category,
+    natureOfIncome,
   });
 
   const loadCompanyProfile = (profile: any) => {
@@ -492,6 +497,8 @@ export default function NewClientOnboardingPage() {
     setClientStatus(profile?.clientStatus ?? "Active");
     setRemarks(profile?.remarks ?? "");
     setSelectedRetainers(profile?.selectedRetainers ?? []);
+    setCategory(profile?.category ?? "Information Technology & ITES");
+    setNatureOfIncome(profile?.natureOfIncome ?? "Business");
   };
 
   const switchProprietorCompany = (nextIdx: number) => {
@@ -743,8 +750,8 @@ export default function NewClientOnboardingPage() {
                 (nickName.trim() ? `${nickName.trim()} ${previewClientCode}` : undefined),
               reference_name: referenceName || undefined,
               constitution: "Proprietorship",
-              category,
-              nature_of_income: natureOfIncome,
+              category: prof.category ?? category,
+              nature_of_income: prof.natureOfIncome ?? natureOfIncome,
               remarks: prof.remarks ?? remarks,
               relationship_manager_id: compRmId,
               relationship_manager_name: compRm?.full_name,

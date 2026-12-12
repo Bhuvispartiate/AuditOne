@@ -334,9 +334,6 @@ export default function TrackersPage() {
                   Categories
                 </Badge>
               </div>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Select a practice category to view and manage live spreadsheets, registers, and compliance checklists.
-              </p>
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
@@ -830,30 +827,6 @@ export default function TrackersPage() {
               <span className="text-[11px] text-slate-400 block">
                 Paste any Google Sheet, Microsoft Excel Online, or web spreadsheet URL.
               </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Tracker Type</label>
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { id: "sheets", label: "Google Sheets" },
-                  { id: "excel", label: "MS Excel" },
-                  { id: "drive", label: "Google Drive" },
-                  { id: "link", label: "Web Link" },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTrackerType(t.id as any)}
-                    className={`h-8 rounded-xl text-[11px] font-semibold border transition-all ${trackerType === t.id
-                      ? "border-[#272769] bg-[#272769]/10 text-[#272769]"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="space-y-1.5">

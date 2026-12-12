@@ -485,20 +485,23 @@ export async function verifyUserAuthorization(email: string): Promise<{
 
   // 3. Query ONLY the client_contacts table for this single email
   try {
-    const { data: contact, error: contactErr } = await supabase
+    const { data: contacts, error: contactErr } = await supabase
       .from("client_contacts")
       .select("id, contact_person, email, mobile_number, designation, is_primary, client_id, clients(id, client_name, client_code, created_at)")
       .ilike("email", normalized)
-      .maybeSingle();
+      .limit(1);
+
+    const contact = Array.isArray(contacts) && contacts.length > 0 ? contacts[0] : null;
 
     if (contact && !contactErr && contact.client_id) {
-      const { data: portalSetting } = await supabase
+      const { data: portalSettings } = await supabase
         .from("client_portal_settings")
-        .select("is_enabled")
+        .select("access_enabled")
         .eq("client_id", contact.client_id)
-        .maybeSingle();
+        .limit(1);
 
-      const isEnabled = portalSetting ? portalSetting.is_enabled : false;
+      const portalSetting = Array.isArray(portalSettings) && portalSettings.length > 0 ? portalSettings[0] : null;
+      const isEnabled = portalSetting ? Boolean(portalSetting.access_enabled) : false;
       if (!isEnabled) {
         return {
           authorized: false,

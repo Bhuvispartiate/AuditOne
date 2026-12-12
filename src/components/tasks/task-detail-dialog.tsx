@@ -54,6 +54,14 @@ export function TaskDetailDialog({
   const [showAddSubtaskForm, setShowAddSubtaskForm] = useState(false);
   const [showSubtasks, setShowSubtasks] = useState(false);
   const [showTimeline, setShowTimeline] = useState(true);
+  const [reimbursementEnabledByMode, setReimbursementEnabledByMode] = useState<{
+    billable: boolean;
+    non_billable: boolean;
+  }>({ billable: false, non_billable: false });
+  const [reimbursementItemsByMode, setReimbursementItemsByMode] = useState<{
+    billable: Array<{ id: string; title: string; description: string; amount: number; gst_rate: number }>;
+    non_billable: Array<{ id: string; title: string; description: string; amount: number; gst_rate: number }>;
+  }>({ billable: [], non_billable: [] });
   const [subTitle, setSubTitle] = useState("");
   const [subStartDate, setSubStartDate] = useState("");
   const [subDueDate, setSubDueDate] = useState("");
@@ -378,7 +386,7 @@ export function TaskDetailDialog({
               </h4>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {!task.parent_task_id && (
                 <>
                   {/* 1. Allotted Client */}
@@ -748,9 +756,19 @@ export function TaskDetailDialog({
                   </div>
                 )
               ) : (
-                <p className="text-xs text-slate-500">
-                  This deliverable is marked Non-Billable. Switch to &quot;Billable&quot; above to configure fee items in the Billing Overview.
-                </p>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                  <p className="text-xs text-slate-600">
+                    This deliverable is marked Non-Billable. You can still configure Non-Billable Reimbursement Charges in Billing Overview.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setIsBillingOverviewOpen(true)}
+                    className="h-7 px-3 rounded-lg bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs shrink-0"
+                  >
+                    Open Billing Overview
+                  </Button>
+                </div>
               )}
             </div>
           )}

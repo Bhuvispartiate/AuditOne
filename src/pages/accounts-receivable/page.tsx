@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   TrendingUp,
   AlertCircle,
@@ -42,14 +42,23 @@ import { WhatsAppChatDialog } from "@/components/whatsapp/whatsapp-chat-dialog";
 import { toast } from "sonner";
 
 export default function AccountsReceivablePage() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<
     "overview" | "client-wise" | "invoice-wise" | "advances" | "history" | "overdue"
   >("overview");
   const [search, setSearch] = useState("");
   const [, setTick] = useState(0);
 
-  // Client Financial Overview Modal State
-  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  // Client Account Statement URL param state (persists across refresh)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedClientId = searchParams.get("clientId");
+  const setSelectedClientId = (id: string | null) => {
+    if (id) {
+      setSearchParams({ clientId: id });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   // WhatsApp reminder modal
   const [whatsAppModal, setWhatsAppModal] = useState<{
@@ -205,6 +214,270 @@ export default function AccountsReceivablePage() {
     return pmsStore.getClientFinancialLedger(selectedClientId);
   }, [selectedClientId]);
 
+  if (selectedClientId) {
+    const selectedClient = pmsStore.getClientById(selectedClientId);
+    const clientInvoices = pmsStore
+      .getInvoices()
+      .filter((inv) => inv.client_id === selectedClientId);
+    const clientPayments = pmsStore
+      .getPayments()
+      .filter((p) => p.client_id === selectedClientId);
+    const clientReceipts = pmsStore
+      .getReceipts()
+      .filter((r) => r.client_id === selectedClientId);
+
+    type ArStatementRow = {
+      id: string;
+      date: string;
+      transaction: string;
+      title: string;
+      description: string;
+      amount: number;
+      payment: number;
+      targetRoute: string;
+    };
+
+    const stRows: ArStatementRow[] = [];
+    clientInvoices.forEach((inv) => {
+      const firstItem = inv.items?.[0];
+      stRows.push({
+        id: `inv-${inv.id}`,
+        date: inv.invoice_date || inv.created_at?.slice(0, 10) || "",
+        transaction: "Invoice",
+        title: firstItem?.description || inv.invoice_number || "Invoice",
+        description: inv.notes || firstItem?.description || "",
+        amount: Number((inv as any).total_amount ?? (inv as any).grand_total ?? 0),
+        payment: 0,
+        targetRoute: `/invoices/${inv.id}`,
+      });
+    });
+    clientPayments.forEach((pay) => {
+      stRows.push({
+        id: `pay-${pay.id}`,
+        date: pay.payment_date || pay.created_at?.slice(0, 10) || "",
+        transaction: "Payment Received",
+        title: (pay as any).reference_number || pay.payment_mode || "Payment",
+        description: (pay as any).notes || `Payment via ${pay.payment_mode}`,
+        amount: 0,
+        payment: Number((pay as any).amount_received ?? (pay as any).amount ?? 0),
+        targetRoute: "/receipts",
+      });
+      if (Number((pay as any).tds_deducted) > 0) {
+        stRows.push({
+          id: `tds-${pay.id}`,
+          date: pay.payment_date || pay.created_at?.slice(0, 10) || "",
+          transaction: "Tax Withheld",
+          title: (pay as any).reference_number || "TDS Deducted",
+          description: `TDS withheld on ${(pay as any).reference_number || "payment"}`,
+          amount: 0,
+          payment: Number((pay as any).tds_deducted) || 0,
+          targetRoute: "/receipts",
+        });
+      }
+    });
+    clientReceipts.forEach((rec) => {
+      stRows.push({
+        id: `rec-${rec.id}`,
+        date: (rec as any).receipt_date || rec.created_at?.slice(0, 10) || "",
+        transaction: "Payment Received",
+        title: rec.receipt_number || "Receipt",
+        description: (rec as any).notes || `${rec.payment_mode || "Receipt"} (${rec.status})`,
+        amount: 0,
+        payment: Number((rec as any).total_amount ?? (rec as any).amount ?? 0),
+        targetRoute: "/receipts",
+      });
+    });
+    stRows.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+    let outBal = 0;
+    let recBal = 0;
+    const computedRows = stRows.map((r) => {
+      outBal = Math.round((outBal + r.amount - r.payment + Number.EPSILON) * 100) / 100;
+      recBal = Math.round((recBal + r.payment + Number.EPSILON) * 100) / 100;
+      return { ...r, outstanding: outBal, received: recBal };
+    });
+
+    return (
+      <div className="space-y-6 pb-12">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedClientId(null)}
+            className="rounded-xl border-slate-300 text-xs font-bold self-start"
+          >
+            ← Back to Accounts Receivable
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+              className="rounded-xl border-slate-300 text-xs font-bold gap-1.5"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              <span>Print Statement</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                const csvLines: string[] = [
+                  ["Date", "Transaction", "Title", "Description", "Amount", "Payment", "Outstanding Balance", "Received Balance"].join(","),
+                  [
+                    selectedClient?.created_at?.slice(0, 10) || "",
+                    "Opening Balance",
+                    "Opening Balance",
+                    `Opening balance for ${selectedClient?.client_name || ""}`,
+                    "0.00",
+                    "0.00",
+                    "0.00",
+                    "0.00",
+                  ]
+                    .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+                    .join(","),
+                  ...computedRows.map((r) =>
+                    [
+                      r.date,
+                      r.transaction,
+                      r.title,
+                      r.description,
+                      r.amount.toFixed(2),
+                      r.payment.toFixed(2),
+                      r.outstanding.toFixed(2),
+                      r.received.toFixed(2),
+                    ]
+                      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+                      .join(",")
+                  ),
+                ];
+                const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = `${selectedClient?.client_code || "client"}-bank-statement.csv`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                toast.success(`Downloaded statement for ${selectedClient?.client_name || "Client"}.`);
+              }}
+              className="rounded-xl bg-neutral-900 hover:bg-black text-white text-xs font-bold gap-1.5"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download CSV</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Formal Bank Statement Header */}
+        <Card className="rounded-2xl border border-slate-300 bg-white shadow-xs overflow-hidden">
+          <div className="bg-slate-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                Client Account Statement
+              </p>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white">
+                {selectedClient?.client_name || "Client"}
+              </h1>
+              <p className="text-xs text-slate-300">
+                Account Code: {selectedClient?.client_code || "—"} • Click any row to open its Invoice or Receipt
+              </p>
+            </div>
+            <div className="text-left sm:text-right text-xs text-slate-300">
+              <p>Statement Date: {formatDate(new Date().toISOString().slice(0, 10))}</p>
+              <p>Currency: INR (₹)</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50/70 text-xs">
+            <div className="p-4">
+              <span className="text-[10px] font-bold uppercase text-slate-500 block">Opening Balance</span>
+              <span className="text-sm font-extrabold text-slate-900">₹0.00</span>
+            </div>
+            <div className="p-4">
+              <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Invoiced (Amount)</span>
+              <span className="text-sm font-extrabold text-slate-900">
+                {formatCurrency(computedRows.reduce((s, r) => s + r.amount, 0))}
+              </span>
+            </div>
+            <div className="p-4">
+              <span className="text-[10px] font-bold uppercase text-emerald-700 block">Received Balance</span>
+              <span className="text-sm font-extrabold text-emerald-700">{formatCurrency(recBal)}</span>
+            </div>
+            <div className="p-4">
+              <span className="text-[10px] font-bold uppercase text-rose-700 block">Outstanding Balance</span>
+              <span className="text-sm font-extrabold text-rose-700">{formatCurrency(outBal)}</span>
+            </div>
+          </div>
+        </Card>
+
+        <div className="rounded-[24px] border border-slate-200 bg-white overflow-hidden shadow-2xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
+                <tr>
+                  <th className="py-3 px-4">Date</th>
+                  <th className="py-3 px-4">Transaction</th>
+                  <th className="py-3 px-4">Title</th>
+                  <th className="py-3 px-4">Description</th>
+                  <th className="py-3 px-4 text-right">Amount</th>
+                  <th className="py-3 px-4 text-right">Payment</th>
+                  <th className="py-3 px-4 text-right">Outstanding Balance</th>
+                  <th className="py-3 px-4 text-right">Received Balance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <tr className="bg-slate-50/50 text-slate-500">
+                  <td className="py-3 px-4">{selectedClient?.created_at?.slice(0, 10) || "—"}</td>
+                  <td className="py-3 px-4 font-semibold">Opening Balance</td>
+                  <td className="py-3 px-4">Opening Balance</td>
+                  <td className="py-3 px-4">Opening balance for {selectedClient?.client_name}</td>
+                  <td className="py-3 px-4 text-right">₹0.00</td>
+                  <td className="py-3 px-4 text-right">₹0.00</td>
+                  <td className="py-3 px-4 text-right font-bold">₹0.00</td>
+                  <td className="py-3 px-4 text-right font-bold">₹0.00</td>
+                </tr>
+                {computedRows.map((row) => (
+                  <tr
+                    key={row.id}
+                    onClick={() => navigate(row.targetRoute)}
+                    className="hover:bg-indigo-50/50 cursor-pointer transition-colors"
+                  >
+                    <td className="py-3 px-4 whitespace-nowrap">{formatDate(row.date)}</td>
+                    <td className="py-3 px-4">
+                      <Badge variant="outline" className="text-[10px]">
+                        {row.transaction}
+                      </Badge>
+                    </td>
+                    <td className="py-3 px-4 font-bold text-[#272769] hover:underline">
+                      {row.title}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600 max-w-xs truncate">{row.description}</td>
+                    <td className="py-3 px-4 text-right font-semibold">
+                      {row.amount > 0 ? formatCurrency(row.amount) : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-right font-semibold text-emerald-700">
+                      {row.payment > 0 ? formatCurrency(row.payment) : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-slate-900">
+                      {formatCurrency(row.outstanding)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-emerald-700">
+                      {formatCurrency(row.received)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pb-16">
       {/* Header */}
@@ -324,23 +597,21 @@ export default function AccountsReceivablePage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all whitespace-nowrap shrink-0 text-xs ${
-                  isActive
-                    ? "bg-[#272769] text-white shadow-xs font-black"
-                    : "text-[#55557A] hover:text-[#1E1E4F] hover:bg-[#E3E2F5] font-semibold"
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all whitespace-nowrap shrink-0 text-xs ${isActive
+                  ? "bg-[#272769] text-white shadow-xs font-black"
+                  : "text-[#55557A] hover:text-[#1E1E4F] hover:bg-[#E3E2F5] font-semibold"
+                  }`}
               >
                 <Icon className={`h-3.5 w-3.5 ${isActive ? "text-white" : "text-[#55557A]"}`} />
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : tab.variant === "destructive"
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isActive
+                      ? "bg-white/20 text-white"
+                      : tab.variant === "destructive"
                         ? "bg-rose-200 text-rose-900"
                         : "bg-[#E3E2F5] text-[#272769]"
-                    }`}
+                      }`}
                   >
                     {tab.count}
                   </span>
@@ -425,14 +696,56 @@ export default function AccountsReceivablePage() {
                 <div
                   className="bg-emerald-600 h-full rounded-full transition-all duration-500"
                   style={{
-                    width: `${
-                      metrics.total_invoiced > 0
-                        ? Math.min(100, (metrics.total_received / metrics.total_invoiced) * 100)
-                        : 100
-                    }%`,
+                    width: `${metrics.total_invoiced > 0
+                      ? Math.min(100, (metrics.total_received / metrics.total_invoiced) * 100)
+                      : 100
+                      }%`,
                   }}
                 />
               </div>
+            </div>
+          </Card>
+
+          {/* Clickable Client List in Overview */}
+          <Card className="p-6 rounded-[24px] border border-slate-200 bg-white shadow-2xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Clients</h3>
+                <p className="text-xs text-slate-500">Click any client to open their full statement.</p>
+              </div>
+              <Badge variant="secondary" className="text-xs font-bold">
+                {clientOutstandingList.length} Clients
+              </Badge>
+            </div>
+            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+              {clientOutstandingList.length === 0 ? (
+                <p className="py-8 text-center text-xs text-slate-400">No clients found.</p>
+              ) : (
+                clientOutstandingList.map((row) => (
+                  <button
+                    key={row.client.id}
+                    type="button"
+                    onClick={() => setSelectedClientId(row.client.id)}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-indigo-50/50 transition-colors"
+                  >
+                    <div>
+                      <p className="text-xs font-black text-slate-900">
+                        {row.client.client_name || row.client.legal_name}
+                      </p>
+                      <p className="text-[10px] text-slate-400">{row.client.client_code}</p>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs">
+                      <span className="text-slate-600 font-semibold">
+                        Received: {formatCurrency(row.totalPaid)}
+                      </span>
+                      <span className="font-extrabold text-rose-700">
+                        Outstanding: {formatCurrency(row.outstanding)}
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-slate-400" />
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
           </Card>
         </div>
@@ -540,11 +853,10 @@ export default function AccountsReceivablePage() {
                       <td className="py-3 px-4 text-center">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] font-bold ${
-                            inv.status === "Overdue"
-                              ? "bg-rose-50 text-rose-800 border-rose-200"
-                              : "bg-blue-50 text-blue-800 border-blue-200"
-                          }`}
+                          className={`text-[10px] font-bold ${inv.status === "Overdue"
+                            ? "bg-rose-50 text-rose-800 border-rose-200"
+                            : "bg-blue-50 text-blue-800 border-blue-200"
+                            }`}
                         >
                           {inv.status}
                         </Badge>
@@ -669,11 +981,10 @@ export default function AccountsReceivablePage() {
                       <td className="py-3 px-4 text-center">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] font-bold ${
-                            r.receipt_type === "Advance"
-                              ? "bg-indigo-50 text-[#272769] border-indigo-200"
-                              : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          }`}
+                          className={`text-[10px] font-bold ${r.receipt_type === "Advance"
+                            ? "bg-indigo-50 text-[#272769] border-indigo-200"
+                            : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            }`}
                         >
                           {r.receipt_type}
                         </Badge>
@@ -710,6 +1021,7 @@ export default function AccountsReceivablePage() {
           ) : (
             overdueInvoices.map((inv) => {
               const client = clients.find((c) => c.id === inv.client_id);
+
               return (
                 <Card
                   key={inv.id}
@@ -763,160 +1075,6 @@ export default function AccountsReceivablePage() {
         </div>
       )}
 
-      {/* SECTION 9C: CLIENT FINANCIAL OVERVIEW MODAL */}
-      {selectedClientLedger && (
-        <Dialog open={Boolean(selectedClientId)} onOpenChange={(open) => !open && setSelectedClientId(null)}>
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[24px] border border-slate-200 p-6 space-y-4">
-            <DialogHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <DialogTitle className="text-lg font-black text-slate-900">
-                    {selectedClientLedger.client.client_name || selectedClientLedger.client.legal_name}
-                  </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500">
-                    Code: {selectedClientLedger.client.client_code} • GSTIN:{" "}
-                    {selectedClientLedger.client.registration?.gstin || (selectedClientLedger.client as any).gstin || "Unregistered"}
-                  </DialogDescription>
-                </div>
-                <Badge variant="outline" className="text-xs font-bold bg-[#E3E2F5] text-[#272769]">
-                  Financial Statement
-                </Badge>
-              </div>
-            </DialogHeader>
-
-            {/* Summary Metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-              <div>
-                <span className="text-[9px] uppercase font-bold text-slate-400 block">Total Billed</span>
-                <span className="text-xs font-black text-slate-800">
-                  {formatCurrency(selectedClientLedger.totalInvoiced)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] uppercase font-bold text-slate-400 block">Total Collected</span>
-                <span className="text-xs font-black text-emerald-700">
-                  {formatCurrency(selectedClientLedger.totalReceived)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] uppercase font-bold text-slate-400 block">Outstanding</span>
-                <span className="text-xs font-black text-rose-700">
-                  {formatCurrency(selectedClientLedger.totalOutstanding)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] uppercase font-bold text-slate-400 block">Available Advance</span>
-                <span className="text-xs font-black text-[#272769]">
-                  {formatCurrency(selectedClientLedger.advanceBalance)}
-                </span>
-              </div>
-            </div>
-
-            {/* Invoices List */}
-            <div className="space-y-2">
-              <span className="text-xs font-black uppercase text-slate-700 tracking-wider">Invoices</span>
-              <div className="rounded-xl border border-slate-200 overflow-hidden">
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-                    <tr>
-                      <th className="p-2 text-left">Invoice #</th>
-                      <th className="p-2 text-left">Date</th>
-                      <th className="p-2 text-right">Total</th>
-                      <th className="p-2 text-right">Paid</th>
-                      <th className="p-2 text-right">Outstanding</th>
-                      <th className="p-2 text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {selectedClientLedger.invoices.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="p-4 text-center text-slate-400">
-                          No invoices issued yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      selectedClientLedger.invoices.map((i) => (
-                        <tr key={i.id}>
-                          <td className="p-2 font-mono font-bold text-slate-900">{i.invoice_number}</td>
-                          <td className="p-2 text-slate-600">{formatDate(i.invoice_date)}</td>
-                          <td className="p-2 text-right font-mono font-bold">
-                            {formatCurrency(i.net_payable ?? i.grand_total)}
-                          </td>
-                          <td className="p-2 text-right font-mono text-emerald-700">{formatCurrency(i.paid_amount)}</td>
-                          <td className="p-2 text-right font-mono font-black text-rose-700">
-                            {formatCurrency(i.outstanding_balance)}
-                          </td>
-                          <td className="p-2 text-center">
-                            <Badge variant="outline" className="text-[9px] font-bold">
-                              {i.status}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Receipts List */}
-            <div className="space-y-2">
-              <span className="text-xs font-black uppercase text-slate-700 tracking-wider">
-                Receipts &amp; Set-Off Payments
-              </span>
-              <div className="rounded-xl border border-slate-200 overflow-hidden">
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-                    <tr>
-                      <th className="p-2 text-left">Receipt #</th>
-                      <th className="p-2 text-left">Date</th>
-                      <th className="p-2 text-left">Bank Ref</th>
-                      <th className="p-2 text-center">Type</th>
-                      <th className="p-2 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {selectedClientLedger.receipts.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="p-4 text-center text-slate-400">
-                          No receipts recorded for this client.
-                        </td>
-                      </tr>
-                    ) : (
-                      selectedClientLedger.receipts.map((r) => (
-                        <tr key={r.id}>
-                          <td className="p-2 font-mono font-bold text-slate-900">{r.receipt_number}</td>
-                          <td className="p-2 text-slate-600">{formatDate(r.transaction_date)}</td>
-                          <td className="p-2 font-mono text-slate-600">{r.bank_reference}</td>
-                          <td className="p-2 text-center">
-                            <Badge variant="outline" className="text-[9px] font-bold">
-                              {r.receipt_type}
-                            </Badge>
-                          </td>
-                          <td className="p-2 text-right font-mono font-black text-emerald-700">
-                            {formatCurrency(r.amount)}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setSelectedClientId(null)}
-                className="rounded-xl text-xs font-bold"
-              >
-                Close Statement
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-
       {/* WhatsApp Dialog */}
       {whatsAppModal.open && whatsAppModal.client && (
         <WhatsAppChatDialog
@@ -924,11 +1082,10 @@ export default function AccountsReceivablePage() {
           onOpenChange={(open) => !open && setWhatsAppModal({ open: false })}
           contextType="client"
           client={whatsAppModal.client}
-          customInitialMessage={`Dear ${whatsAppModal.client.client_name}, this is a gentle reminder regarding invoice #${
-            whatsAppModal.invoice?.invoice_number || ""
-          } for ₹${(whatsAppModal.invoice?.outstanding_balance || 0).toLocaleString(
-            "en-IN"
-          )} which is currently overdue. Kindly arrange payment at your earliest convenience.`}
+          customInitialMessage={`Dear ${whatsAppModal.client.client_name}, this is a gentle reminder regarding invoice #${whatsAppModal.invoice?.invoice_number || ""
+            } for ₹${(whatsAppModal.invoice?.outstanding_balance || 0).toLocaleString(
+              "en-IN"
+            )} which is currently overdue. Kindly arrange payment at your earliest convenience.`}
         />
       )}
     </div>

@@ -27,6 +27,8 @@ export default function ServicesPage() {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
+  const [selectedServiceForClients, setSelectedServiceForClients] = useState<Service | null>(null);
+  const [clientSearch, setClientSearch] = useState("");
 
   useEffect(() => {
     const unsub = pmsStore.subscribe(() => setTick((t) => t + 1));
@@ -112,6 +114,104 @@ export default function ServicesPage() {
       toast.error(`Database error: ${err.message || "Failed to save service."}`);
     }
   };
+
+  if (selectedServiceForClients) {
+    const allServiceEngagements = pmsStore
+      .getAllEngagements()
+      .filter((e) => e.service_id === selectedServiceForClients.id);
+    const q = clientSearch.trim().toLowerCase();
+    const engagements = q
+      ? allServiceEngagements.filter(
+          (e) =>
+            (e.client_name || "").toLowerCase().includes(q) ||
+            (e.billing_frequency || "").toLowerCase().includes(q) ||
+            (e.status || "").toLowerCase().includes(q)
+        )
+      : allServiceEngagements;
+
+    return (
+      <div className="space-y-6 pb-12">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedServiceForClients(null);
+                setClientSearch("");
+              }}
+              className="rounded-xl border-slate-300 text-xs font-bold mb-2"
+            >
+              ← Back to Services
+            </Button>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
+              {selectedServiceForClients.service_name} — Subscribed Clients
+            </h1>
+            <p className="text-xs sm:text-sm text-[#6b7280]">
+              All clients who have availed this service ({engagements.length}).
+            </p>
+          </div>
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
+            <Input
+              type="search"
+              placeholder="Search subscribed clients..."
+              value={clientSearch}
+              onChange={(e) => setClientSearch(e.target.value)}
+              className="pl-10 h-10 rounded-2xl border-[#e5e7eb] text-xs font-medium bg-white"
+            />
+          </div>
+        </div>
+
+        {engagements.length === 0 ? (
+          <Card className="rounded-[24px] border-[1.5px] border-dashed border-slate-300 bg-white">
+            <CardContent className="py-16 text-center text-xs text-slate-500">
+              No clients have availed this service yet.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {engagements.map((eng) => (
+              <Card
+                key={eng.id}
+                className="rounded-[24px] border-[1.5px] border-slate-300 bg-white shadow-xs"
+              >
+                <CardContent className="p-5 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      {eng.client_name || "Client"}
+                    </h3>
+                    <Badge
+                      variant={eng.status === "Active" ? "success" : "secondary"}
+                      className="text-[10px]"
+                    >
+                      {eng.status}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs rounded-xl bg-slate-50 border border-slate-200 p-3">
+                    <div>
+                      <span className="text-[10px] text-slate-500 block">Agreed Fee</span>
+                      <span className="font-extrabold text-slate-900">
+                        {formatCurrency(eng.agreed_fee)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500 block">Frequency</span>
+                      <span className="font-bold text-slate-800">{eng.billing_frequency}</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Start Date: {formatDate(eng.start_date)}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 pb-12">
@@ -214,7 +314,8 @@ export default function ServicesPage() {
           {filteredServices.map((srv) => (
             <Card
               key={srv.id}
-              className="group rounded-[24px] border-[1.5px] border-slate-300 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_28px_rgba(17,24,39,0.07)] hover:border-neutral-900 transition-all duration-200 flex flex-col justify-between"
+              onClick={() => setSelectedServiceForClients(srv)}
+              className="group rounded-[24px] border-[1.5px] border-slate-300 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_28px_rgba(17,24,39,0.07)] hover:border-neutral-900 transition-all duration-200 flex flex-col justify-between cursor-pointer"
             >
               <CardContent className="p-5 flex-1 flex flex-col justify-between space-y-4">
                 {/* Top Badges */}
@@ -266,7 +367,10 @@ export default function ServicesPage() {
                 </div>
 
                 {/* Footer Action */}
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#f3f4f6]">
+                <div
+                  className="flex items-center justify-end gap-2 pt-3 border-t border-[#f3f4f6]"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <Button
                     type="button"
                     size="sm"
@@ -301,6 +405,8 @@ export default function ServicesPage() {
           ))}
         </div>
       )}
+
+
 
       {/* Add / Edit Service Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
