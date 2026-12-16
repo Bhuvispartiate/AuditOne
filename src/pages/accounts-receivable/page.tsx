@@ -323,51 +323,192 @@ export default function AccountsReceivablePage() {
             <Button
               type="button"
               size="sm"
-              onClick={() => {
-                const csvLines: string[] = [
-                  ["Date", "Transaction", "Title", "Description", "Amount", "Payment", "Outstanding Balance", "Received Balance"].join(","),
-                  [
-                    selectedClient?.created_at?.slice(0, 10) || "",
-                    "Opening Balance",
-                    "Opening Balance",
-                    `Opening balance for ${selectedClient?.client_name || ""}`,
-                    "0.00",
-                    "0.00",
-                    "0.00",
-                    "0.00",
-                  ]
-                    .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-                    .join(","),
-                  ...computedRows.map((r) =>
-                    [
-                      r.date,
-                      r.transaction,
-                      r.title,
-                      r.description,
-                      r.amount.toFixed(2),
-                      r.payment.toFixed(2),
-                      r.outstanding.toFixed(2),
-                      r.received.toFixed(2),
-                    ]
-                      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-                      .join(",")
+              onClick={async () => {
+                const esc = (val: string) =>
+                  String(val)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+                const clientName = selectedClient?.client_name || selectedClient?.legal_name || "Client";
+                const clientCode = selectedClient?.client_code || "N/A";
+                const openingDate = selectedClient?.created_at?.slice(0, 10) || "-";
+                const statementDate = formatDate(new Date().toISOString().slice(0, 10));
+                const rowsHtml = [
+                  `<tr>
+                    <td>${esc(openingDate)}</td>
+                    <td><span class="badge badge-neutral">Opening Balance</span></td>
+                    <td class="title-cell">Opening Balance</td>
+                    <td class="desc-cell">Opening balance for ${esc(clientName)}</td>
+                    <td class="num">${esc(formatCurrency(0))}</td>
+                    <td class="num">${esc(formatCurrency(0))}</td>
+                    <td class="num bold">${esc(formatCurrency(0))}</td>
+                    <td class="num bold">${esc(formatCurrency(0))}</td>
+                  </tr>`,
+                  ...computedRows.map(
+                    (r) => `<tr>
+                    <td>${esc(formatDate(r.date))}</td>
+                    <td><span class="badge ${r.payment > 0 ? "badge-green" : "badge-blue"}">${esc(r.transaction)}</span></td>
+                    <td class="title-cell">${esc(r.title)}</td>
+                    <td class="desc-cell">${esc(r.description)}</td>
+                    <td class="num">${r.amount > 0 ? esc(formatCurrency(r.amount)) : "—"}</td>
+                    <td class="num green">${r.payment > 0 ? esc(formatCurrency(r.payment)) : "—"}</td>
+                    <td class="num bold">${esc(formatCurrency(r.outstanding))}</td>
+                    <td class="num bold green">${esc(formatCurrency(r.received))}</td>
+                  </tr>`
                   ),
-                ];
-                const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement("a");
-                link.href = url;
-                link.download = `${selectedClient?.client_code || "client"}-bank-statement.csv`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                URL.revokeObjectURL(url);
-                toast.success(`Downloaded statement for ${selectedClient?.client_name || "Client"}.`);
+                ].join("\n");
+
+                const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Account Statement - ${esc(clientName)}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #0f172a; line-height: 1.5; }
+    .container { max-width: 1000px; margin: 0 auto; background: #ffffff; padding: 40px 40px 56px 40px; }
+    .header { padding: 0 0 24px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .eyebrow { font-size: 12px; font-weight: 600; color: #927022; margin-bottom: 6px; }
+    .client-name { font-family: Georgia, "Times New Roman", serif !important; font-size: 30px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; line-height: 1.15; }
+    .meta { font-size: 12px; color: #64748b; margin-top: 8px; }
+    .header-right { text-align: right; font-size: 12px; color: #64748b; line-height: 1.7; }
+    .header-right strong { color: #0f172a; font-weight: 600; }
+    .summary { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; background: #ffffff; margin-bottom: 8px; }
+    .summary-item { padding: 20px 20px; border-right: 1px solid #f1f5f9; }
+    .summary-item:first-child { padding-left: 4px; }
+    .summary-item:last-child { border-right: none; }
+    .summary-label { font-size: 11px; font-weight: 500; color: #64748b; margin-bottom: 6px; }
+    .summary-value { font-family: Georgia, "Times New Roman", serif !important; font-size: 20px; font-weight: 700; color: #0f172a; }
+    .summary-value.hero { font-size: 28px; color: #b91c1c; }
+    .summary-value.green { color: #059669; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead { background: #ffffff; border-bottom: 1px solid #e2e8f0; }
+    th { padding: 14px 12px; text-align: left; font-size: 11px; font-weight: 500; color: #64748b; white-space: nowrap; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td { padding: 16px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #334155; }
+    .title-cell { font-weight: 700; color: #0f172a; max-width: 180px; }
+    .desc-cell { color: #64748b; max-width: 240px; }
+    .bold { font-weight: 700; color: #0f172a; }
+    .green { color: #059669; }
+    .badge { display: inline-block; padding: 0; font-size: 12px; font-weight: 500; color: #334155; background: transparent; white-space: nowrap; }
+    .badge-neutral { background: transparent; color: #475569; }
+    .badge-green { background: transparent; color: #059669; }
+    .badge-blue { background: transparent; color: #334155; }
+    .footer { padding: 20px 4px 0 4px; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
+    .footer strong { color: #0f172a; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="eyebrow">Client account statement</div>
+        <div class="client-name">${esc(clientName)}</div>
+        <div class="meta">Account code ${esc(clientCode)}</div>
+      </div>
+      <div class="header-right">
+        <div>Statement date <strong>${esc(statementDate)}</strong></div>
+        <div>Currency <strong>INR (₹)</strong></div>
+      </div>
+    </div>
+    <div class="summary">
+      <div class="summary-item">
+        <div class="summary-label">Outstanding balance</div>
+        <div class="summary-value hero">${esc(formatCurrency(outBal))}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Opening balance</div>
+        <div class="summary-value">${esc(formatCurrency(0))}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Total invoiced</div>
+        <div class="summary-value">${esc(formatCurrency(computedRows.reduce((s, r) => s + r.amount, 0)))}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Received</div>
+        <div class="summary-value green">${esc(formatCurrency(recBal))}</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Transaction</th>
+            <th>Title</th>
+            <th>Description</th>
+            <th class="num">Amount</th>
+            <th class="num">Payment</th>
+            <th class="num">Outstanding Balance</th>
+            <th class="num">Received Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+    </div>
+    <div class="footer">
+      <span>Generated on ${esc(statementDate)}</span>
+      <span>Linear Audit • Practice OS</span>
+    </div>
+  </div>
+</body>
+</html>`;
+
+                try {
+                  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+                    import("html2canvas"),
+                    import("jspdf"),
+                  ]);
+                  const container = document.createElement("div");
+                  container.style.position = "fixed";
+                  container.style.left = "-9999px";
+                  container.style.top = "0";
+                  container.style.width = "1000px";
+                  container.style.background = "#ffffff";
+                  container.innerHTML = htmlContent;
+                  document.body.appendChild(container);
+                  await new Promise((r) => setTimeout(r, 80));
+                  const canvas = await html2canvas(container, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: "#ffffff",
+                  });
+                  document.body.removeChild(container);
+
+                  const imgData = canvas.toDataURL("image/png");
+                  const pdf = new jsPDF("p", "mm", "a4");
+                  const pageWidth = pdf.internal.pageSize.getWidth();
+                  const pageHeight = pdf.internal.pageSize.getHeight();
+                  const imgWidth = pageWidth;
+                  const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                  let heightLeft = imgHeight;
+                  let position = 0;
+
+                  pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+                  heightLeft -= pageHeight;
+                  while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                  }
+
+                  pdf.save(`${selectedClient?.client_code || "client"}-account-statement.pdf`);
+                  toast.success(`Downloaded PDF statement for ${clientName}.`);
+                } catch (err) {
+                  console.error(err);
+                  toast.error("Failed to generate PDF statement.");
+                }
               }}
               className="rounded-xl bg-neutral-900 hover:bg-black text-white text-xs font-bold gap-1.5"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Download CSV</span>
+              <span>Download PDF</span>
             </Button>
           </div>
         </div>

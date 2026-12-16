@@ -1,14 +1,18 @@
 import { createClient as createSupabaseClient, SupabaseClient } from "@supabase/supabase-js";
 
 export const SUPERADMIN_EMAIL = (
-  import.meta.env.VITE_SUPERADMIN_EMAIL || "rohitaju21@gmail.com"
+  import.meta.env.VITE_SUPERADMIN_EMAIL || ""
 )
   .trim()
   .toLowerCase();
 
 export function isSuperAdminEmail(email?: string | null): boolean {
   if (!email || !SUPERADMIN_EMAIL) return false;
-  return email.trim().toLowerCase() === SUPERADMIN_EMAIL;
+  const normalized = email.trim().toLowerCase();
+  return SUPERADMIN_EMAIL.split(",")
+    .map((e: string) => e.trim())
+    .filter(Boolean)
+    .includes(normalized);
 }
 
 export function isSupabaseConfigured(): boolean {

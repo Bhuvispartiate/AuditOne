@@ -60,6 +60,7 @@ interface StageKanbanBoardProps {
   tasks: Task[];
   taskStatuses: TaskStatusConfig[];
   isEmployee: boolean;
+  onSelectTask?: (taskId: string) => void;
 }
 
 export function StageKanbanBoard({
@@ -72,6 +73,7 @@ export function StageKanbanBoard({
   tasks,
   taskStatuses,
   isEmployee,
+  onSelectTask,
 }: StageKanbanBoardProps) {
   // Selected Milestone (null = Milestones Box View, set = Stages Kanban View)
   const [selectedMilestoneId, setSelectedMilestoneId] = useState<string | null>(null);
@@ -114,6 +116,16 @@ export function StageKanbanBoard({
   const [taskAssigneeId, setTaskAssigneeId] = useState("");
   const [taskStartDay, setTaskStartDay] = useState(1);
   const [taskDurationDays, setTaskDurationDays] = useState(3);
+  const [taskStartDate, setTaskStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [taskDueDate, setTaskDueDate] = useState(() => new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10));
+  const [assignedEmployeeIds, setAssignedEmployeeIds] = useState<string[]>([]);
+  const [empSearch, setEmpSearch] = useState("");
+  const [checklistSteps, setChecklistSteps] = useState<string[]>([]);
+  const [stepInput, setStepInput] = useState("");
+  const [whatsappEnabled, setWhatsappEnabled] = useState(true);
+  const [isBillable, setIsBillable] = useState(false);
+  const [billingAmount, setBillingAmount] = useState("");
+  const [billingDescription, setBillingDescription] = useState("");
 
   // Clicked Stage -> Stage Tasks Overview Modal
   const [activeStageId, setActiveStageId] = useState<string | null>(null);
@@ -277,7 +289,7 @@ export function StageKanbanBoard({
     toast.success("Stage added to Kanban.");
   };
 
-  const handleCreateTask = (e: React.FormEvent) => {
+  const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!taskModalTarget || !taskName.trim()) {
       toast.error("Enter a Task Name.");
@@ -308,6 +320,12 @@ export function StageKanbanBoard({
       }
     }
 
+    const selectedEmps = employees.filter((emp) => assignedEmployeeIds.includes(emp.id));
+    const primaryEmp = selectedEmps[0] || assignee;
+    const diffDays = Math.max(
+      1,
+      Math.round((new Date(taskDueDate).getTime() - new Date(taskStartDate).getTime()) / 86400000) || 1
+    );
     pmsStore.addWorkflowTaskInSubStage(
       workflow.id,
       milestone.id,
@@ -321,18 +339,62 @@ export function StageKanbanBoard({
             ? `Deliverable for ${chosenClient.client_name} under ${stage.stage_name}`
             : `Deliverable under ${stage.stage_name}`),
         start_day_offset: taskStartDay,
-        duration_days: taskDurationDays,
+        duration_days: diffDays,
         priority: taskPriority,
         status: taskStatus,
-        assigned_employee_id: assignee?.id,
-        assigned_employee_name: assignee?.full_name,
-        subtasks: [],
+        assigned_employee_id: primaryEmp?.id,
+        assigned_employee_name: primaryEmp?.full_name,
+        subtasks: checklistSteps.map((s, idx) => ({
+          id: `ws-${Date.now()}-${idx}`,
+          title: s,
+          status: "Open" as TaskStatus,
+          priority: taskPriority,
+          start_day_offset: taskStartDay,
+          duration_days: 1,
+        })),
         default_comments: [],
       }
     );
-    toast.success(`Task "${taskName.trim()}" added to ${stage.stage_name}.`);
+    await pmsStore.addTask({
+      workflow_id: workflow.id,
+      title: taskName.trim(),
+      client_id: chosenClient?.id,
+      client_name: chosenClient?.client_name,
+      description:
+        taskDesc.trim() ||
+        (chosenClient
+          ? `Deliverable for ${chosenClient.client_name} under ${stage.stage_name}`
+          : `Deliverable under ${stage.stage_name}`),
+      priority: taskPriority,
+      status: taskStatus,
+      start_date: taskStartDate,
+      due_date: taskDueDate,
+      assigned_employee_id: primaryEmp?.id,
+      assigned_employee_name: selectedEmps.map((e) => e.full_name).join(", ") || primaryEmp?.full_name,
+      assigned_employee_ids: selectedEmps.length > 0 ? selectedEmps.map((e) => e.id) : primaryEmp ? [primaryEmp.id] : [],
+      assigned_employees: (selectedEmps.length > 0 ? selectedEmps : primaryEmp ? [primaryEmp] : []).map((e) => ({
+        id: e.id,
+        full_name: e.full_name,
+        designation: e.designation_name || e.employee_code,
+        email: e.email,
+      })),
+      whatsapp_enabled: whatsappEnabled,
+      is_billable: isBillable,
+      billing_amount: isBillable ? Number(billingAmount) || 0 : 0,
+      billing_description: isBillable ? billingDescription.trim() || undefined : undefined,
+      created_by: pmsStore.getCurrentUser().id,
+      created_by_name: pmsStore.getCurrentUser().full_name,
+    });
+    toast.success(`Deliverable task "${taskName.trim()}" created.`);
     setTaskName("");
     setTaskDesc("");
+    setChecklistSteps([]);
+    setStepInput("");
+    setAssignedEmployeeIds([]);
+    setEmpSearch("");
+    setIsBillable(false);
+    setBillingAmount("");
+    setBillingDescription("");
     setTaskClientId("");
     setTaskClientSearch("");
     setIsTaskClientDropdownOpen(false);
@@ -856,31 +918,147 @@ export function StageKanbanBoard({
                                 No tasks in this stage yet.
                               </div>
                             ) : (
-                              stageTasks.map((t) => (
-                                <div
-                                  key={t.id}
-                                  onClick={() => setActiveStageId(stage.id)}
-                                  className="rounded-2xl border border-slate-300 bg-white p-3 space-y-1.5 cursor-pointer hover:border-indigo-500 hover:shadow-xs transition-all"
-                                >
-                                  <div className="flex items-start justify-between gap-2">
-                                    <span className="text-xs font-bold text-[#111827] leading-snug">
+                              stageTasks.map((t) => {
+                                const matchedTask = tasks.find(
+                                  (task) =>
+                                    task.id === t.id ||
+                                    (task.title === t.task_name && task.workflow_id === workflow.id)
+                                );
+                                const displayId = matchedTask?.task_code || t.id.slice(0, 7).toUpperCase();
+                                const displayPriority = matchedTask?.priority || t.priority || "Medium";
+                                const displayClient = matchedTask?.client_name;
+                                const displayAssignee =
+                                  matchedTask?.assigned_employee_name ||
+                                  t.assigned_employee_name ||
+                                  "Unassigned";
+                                const displayStatus = matchedTask?.status || t.status || "Open";
+                                const subCount =
+                                  matchedTask?.subtasks?.length ?? t.subtasks?.length ?? 0;
+                                const commentCount = t.default_comments?.length ?? 0;
+                                const dateLabel =
+                                  matchedTask?.start_date || matchedTask?.due_date
+                                    ? `${matchedTask.start_date || "—"} → ${matchedTask.due_date || "—"}`
+                                    : `${t.duration_days || 1}d`;
+
+                                return (
+                                  <div
+                                    key={t.id}
+                                    className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-2xs hover:border-slate-300 transition-all"
+                                  >
+                                    {/* Header: ID + Priority + Delete */}
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-600">
+                                          {displayId}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">
+                                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                          {displayPriority}
+                                        </span>
+                                      </div>
+                                      {!isEmployee && (
+                                        <button
+                                          type="button"
+                                          onClick={async (e) => {
+                                            e.stopPropagation();
+                                            if (matchedTask) {
+                                              await pmsStore.deleteTask(matchedTask.id);
+                                            }
+                                            toast.success(`Removed "${t.task_name}".`);
+                                          }}
+                                          className="p-1 text-rose-500 hover:text-rose-700 rounded-md hover:bg-rose-50"
+                                          title="Delete task"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    {/* Title */}
+                                    <div className="text-sm font-extrabold text-slate-900 leading-snug">
                                       {t.task_name}
-                                    </span>
-                                    <Badge variant="outline" className="text-[10px] shrink-0">
-                                      {t.priority || "Medium"}
-                                    </Badge>
+                                    </div>
+
+                                    {/* Client Pill */}
+                                    {displayClient && (
+                                      <div>
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-50/60 text-emerald-700 text-[11px] font-semibold">
+                                          {displayClient}
+                                        </span>
+                                      </div>
+                                    )}
+
+                                    {/* Info Panel */}
+                                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 space-y-1.5 text-[11px] text-slate-600">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="truncate font-medium">{displayAssignee}</span>
+                                        <span className="font-semibold text-indigo-600 shrink-0">
+                                          💬 {commentCount}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="truncate text-slate-500">{dateLabel}</span>
+                                        <span className="font-bold text-slate-700 shrink-0">
+                                          {subCount} sub
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Footer: Status dropdown + Overview button */}
+                                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                      <select
+                                        value={displayStatus}
+                                        onChange={async (e) => {
+                                          const nextStatus = e.target.value as TaskStatus;
+                                          if (matchedTask) {
+                                            await pmsStore.updateTask(matchedTask.id, {
+                                              status: nextStatus,
+                                            });
+                                          }
+                                        }}
+                                        className="h-9 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+                                      >
+                                        {taskStatuses.map((st) => (
+                                          <option key={st.id} value={st.label}>
+                                            {st.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={async () => {
+                                          if (matchedTask && onSelectTask) {
+                                            onSelectTask(matchedTask.id);
+                                            return;
+                                          }
+                                          const created = await pmsStore.addTask({
+                                            workflow_id: workflow.id,
+                                            title: t.task_name,
+                                            description: t.description || "",
+                                            priority: t.priority || "Medium",
+                                            status: t.status || "Open",
+                                            start_date: new Date().toISOString().slice(0, 10),
+                                            due_date: new Date(
+                                              Date.now() + (t.duration_days || 3) * 86400000
+                                            )
+                                              .toISOString()
+                                              .slice(0, 10),
+                                            assigned_employee_id: t.assigned_employee_id,
+                                            assigned_employee_name: t.assigned_employee_name,
+                                            created_by: pmsStore.getCurrentUser().id,
+                                            created_by_name: pmsStore.getCurrentUser().full_name,
+                                          });
+                                          onSelectTask?.(created.id);
+                                        }}
+                                        className="h-9 px-4 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-bold"
+                                      >
+                                        Overview
+                                      </Button>
+                                    </div>
                                   </div>
-                                  {t.description && (
-                                    <p className="text-[11px] text-slate-500 line-clamp-2">
-                                      {t.description}
-                                    </p>
-                                  )}
-                                  <div className="flex items-center justify-between pt-1 text-[10px] text-slate-500">
-                                    <span>{t.subtasks?.length || 0} Subtask(s)</span>
-                                    <span className="font-bold text-indigo-700">Manage →</span>
-                                  </div>
-                                </div>
-                              ))
+                                );
+                              })
                             )}
                           </div>
                         </div>
@@ -894,240 +1072,37 @@ export function StageKanbanBoard({
         })()
       )}
 
-      {/* CLICKED STAGE -> EXACT TASKS PAGE KANBAN & TASK/SUBTASK DETAIL WORKSPACE */}
-      {activeStageContext && (
-        <StageTasksDialog
-          open={Boolean(activeStageContext)}
-          onOpenChange={(isOpen) => !isOpen && setActiveStageId(null)}
-          workflowId={workflow.id}
-          milestone={activeStageContext.milestone}
-          milestoneIndex={activeStageContext.milestoneIndex}
-          stage={activeStageContext.stage}
-          stageIndex={activeStageContext.stageIndex}
-          tasks={activeStageContext.tasks}
-          employees={employees}
-          taskStatuses={taskStatuses}
-          isEmployee={isEmployee}
-        />
-      )}
-
-      {/* CLICKED TASK -> SUBTASKS KANBAN VIEW MODAL */}
-      <Dialog
-        open={Boolean(activeTaskContext)}
-        onOpenChange={(open) => !open && setActiveTaskId(null)}
-      >
-        <DialogContent className="sm:max-w-5xl rounded-[24px] max-h-[88vh] overflow-y-auto">
-          {activeTaskContext && (
-            <>
-              <DialogHeader>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pr-6">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <Badge className="rounded-full bg-[#EFE8DC] text-[#201815] text-[10px] font-bold">
-                        {activeTaskContext.milestone.title}
-                      </Badge>
-                      <Badge variant="outline" className="rounded-full text-[10px] font-bold">
-                        {activeTaskContext.stage.stage_name}
-                      </Badge>
-                      <Badge variant="secondary" className="rounded-full text-[10px] font-bold">
-                        Subtasks Kanban View
-                      </Badge>
-                    </div>
-                    <DialogTitle className="text-lg font-extrabold text-[#111827]">
-                      {activeTaskContext.task.task_name} — Subtasks
-                    </DialogTitle>
-                    <DialogDescription className="text-xs mt-0.5">
-                      {activeTaskContext.task.description ||
-                        "Click or drag subtask cards across Kanban status columns."}
-                    </DialogDescription>
-                  </div>
-                </div>
-              </DialogHeader>
-
-              {/* Admin: Add Subtask Inline Form */}
-              {!isEmployee && (
-                <form
-                  onSubmit={handleAddSubtask}
-                  className="rounded-2xl border border-slate-300 bg-slate-50/80 p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
-                >
-                  <div className="sm:col-span-5 space-y-1">
-                    <label className="text-[10px] font-bold uppercase text-slate-500">
-                      New Subtask Name *
-                    </label>
-                    <Input
-                      placeholder="e.g. Verify GSTR-1 B2B Invoices"
-                      value={newSubTitle}
-                      onChange={(e) => setNewSubTitle(e.target.value)}
-                      className="h-9 rounded-xl bg-white border-slate-300 text-xs"
-                    />
-                  </div>
-                  <div className="sm:col-span-3 space-y-1">
-                    <label className="text-[10px] font-bold uppercase text-slate-500">
-                      Assignee
-                    </label>
-                    <select
-                      value={newSubAssigneeId}
-                      onChange={(e) => setNewSubAssigneeId(e.target.value)}
-                      className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                    >
-                      <option value="">Unassigned</option>
-                      {employees
-                        .filter((e) => e.is_active)
-                        .map((e) => (
-                          <option key={e.id} value={e.id}>
-                            {e.full_name}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                  <div className="sm:col-span-2 space-y-1">
-                    <label className="text-[10px] font-bold uppercase text-slate-500">
-                      Column Status
-                    </label>
-                    <select
-                      value={newSubStatus}
-                      onChange={(e) => setNewSubStatus(e.target.value as TaskStatus)}
-                      className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                    >
-                      {taskStatuses.map((st) => (
-                        <option key={st.id} value={st.label}>
-                          {st.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Button
-                      type="submit"
-                      size="sm"
-                      className="w-full h-9 rounded-xl bg-neutral-900 hover:bg-black text-white text-xs font-bold gap-1"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Subtask
-                    </Button>
-                  </div>
-                </form>
-              )}
-
-              {/* Subtasks Kanban Columns */}
-              <div className="overflow-x-auto pb-2">
-                <div className="grid grid-flow-col auto-cols-[minmax(220px,1fr)] gap-3 items-start">
-                  {taskStatuses.map((statusCol) => {
-                    const colSubs = (activeTaskContext.task.subtasks || []).filter(
-                      (sub) => getSubtaskStatus(sub) === statusCol.label
-                    );
-                    return (
-                      <div
-                        key={statusCol.id}
-                        onDragOver={(e) => {
-                          if (!isEmployee) e.preventDefault();
-                        }}
-                        onDrop={() => {
-                          if (isEmployee || !draggingSubtaskId) return;
-                          updateSubtaskStatus(
-                            activeTaskContext.task.id,
-                            draggingSubtaskId,
-                            statusCol.label
-                          );
-                          setDraggingSubtaskId(null);
-                        }}
-                        className="rounded-2xl border-[1.5px] border-slate-300 bg-slate-50/80 p-3 min-h-[220px] space-y-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                          <span className="text-xs font-extrabold text-[#111827]">
-                            {statusCol.label}
-                          </span>
-                          <Badge variant="secondary" className="rounded-full text-[10px]">
-                            {colSubs.length}
-                          </Badge>
-                        </div>
-
-                        {colSubs.length === 0 ? (
-                          <p className="text-[11px] text-slate-400 text-center py-6">
-                            No subtasks
-                          </p>
-                        ) : (
-                          colSubs.map((sub) => (
-                            <div
-                              key={sub.id}
-                              draggable={!isEmployee}
-                              onDragStart={() => setDraggingSubtaskId(sub.id)}
-                              className="rounded-xl border border-slate-300 bg-white p-3 space-y-2 shadow-2xs"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <span className="text-xs font-bold text-[#111827] leading-snug">
-                                  {sub.title}
-                                </span>
-                                {!isEmployee && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      pmsStore.deleteWorkflowSubtaskFromHierarchy(
-                                        workflow.id,
-                                        activeTaskContext.task.id,
-                                        sub.id
-                                      )
-                                    }
-                                    className="text-slate-400 hover:text-rose-600 shrink-0"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </button>
-                                )}
-                              </div>
-
-                              <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
-                                <span className="truncate">
-                                  {sub.assigned_employee_name || "Unassigned"}
-                                </span>
-                                {!isEmployee && (
-                                  <select
-                                    value={getSubtaskStatus(sub)}
-                                    onChange={(e) =>
-                                      updateSubtaskStatus(
-                                        activeTaskContext.task.id,
-                                        sub.id,
-                                        e.target.value
-                                      )
-                                    }
-                                    className="h-6 rounded-lg border border-slate-300 bg-slate-50 px-1.5 text-[10px] font-semibold text-[#111827]"
-                                  >
-                                    {taskStatuses.map((st) => (
-                                      <option key={st.id} value={st.label}>
-                                        {st.label}
-                                      </option>
-                                    ))}
-                                  </select>
-                                )}
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
       {/* Add Task Modal */}
       <Dialog
         open={Boolean(taskModalTarget)}
         onOpenChange={(open) => !open && setTaskModalTarget(null)}
       >
-        <DialogContent className="sm:max-w-lg rounded-[24px]">
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto rounded-[24px]">
           <DialogHeader>
-            <DialogTitle className="text-lg font-extrabold text-[#111827]">
-              Add Task to {taskModalTarget?.stage.stage_name}
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Milestone: {taskModalTarget?.milestone.title}
-            </DialogDescription>
+            <div className="flex items-center justify-between gap-3 pr-6">
+              <div>
+                <DialogTitle className="text-lg font-extrabold text-[#111827]">
+                  Create deliverable task
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  {taskModalTarget?.milestone.title} • {taskModalTarget?.stage.stage_name}
+                </DialogDescription>
+              </div>
+              <Badge variant="outline" className="text-xs font-bold">
+                {taskModalTarget?.stage.stage_name}
+              </Badge>
+            </div>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
-            <div className="space-y-1 relative">
-              <label className="text-xs font-bold text-slate-700">Client</label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* LEFT COLUMN */}
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/40 p-4 space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Task Details
+                  </div>
+                  <div className="space-y-1 relative">
+                    <label className="text-xs font-bold text-slate-700">Allotted Client *</label>
               <Input
                 type="text"
                 value={
@@ -1207,96 +1182,294 @@ export function StageKanbanBoard({
               )}
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Task Name *</label>
-              <Input
-                placeholder="e.g. Comp. 1 — Sales Register Reconciliation"
-                value={taskName}
-                onChange={(e) => setTaskName(e.target.value)}
-                className="h-9 rounded-xl border-slate-300 text-xs"
-                autoFocus
-                required
-              />
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">Task Title *</label>
+                    <Input
+                      placeholder="e.g. Scrutinize 26AS TDS credits against General Ledger"
+                      value={taskName}
+                      onChange={(e) => setTaskName(e.target.value)}
+                      className="h-9 rounded-xl border-slate-300 text-xs bg-white"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Subtasks & Step Checklist */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/40 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">
+                      Subtasks &amp; Step Checklist ({checklistSteps.length})
+                    </span>
+                    <span className="text-[10px] text-slate-400">Break deliverable into steps</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="e.g. Request 26AS portal download from client"
+                      value={stepInput}
+                      onChange={(e) => setStepInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (stepInput.trim()) {
+                            setChecklistSteps((prev) => [...prev, stepInput.trim()]);
+                            setStepInput("");
+                          }
+                        }
+                      }}
+                      className="h-9 rounded-xl border-slate-300 text-xs bg-white"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        if (stepInput.trim()) {
+                          setChecklistSteps((prev) => [...prev, stepInput.trim()]);
+                          setStepInput("");
+                        }
+                      }}
+                      className="h-9 rounded-xl text-xs font-bold shrink-0"
+                    >
+                      Add Step
+                    </Button>
+                  </div>
+                  {checklistSteps.length === 0 ? (
+                    <p className="text-[11px] italic text-slate-400">No checklist steps added yet.</p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                      {checklistSteps.map((step, i) => (
+                        <div
+                          key={`${step}-${i}`}
+                          className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                        >
+                          <span className="truncate">{step}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setChecklistSteps((prev) => prev.filter((_, idx) => idx !== i))
+                            }
+                            className="text-rose-500 hover:text-rose-700 text-[11px] font-bold ml-2"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN */}
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/40 p-4 space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Execution &amp; Assignment
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-700">Assigned Team Members</label>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200">
+                          {assignedEmployeeIds.length} Selected
+                        </Badge>
+                        {assignedEmployeeIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setAssignedEmployeeIds([])}
+                            className="text-[11px] text-slate-500 hover:text-slate-900"
+                          >
+                            Clear all
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {assignedEmployeeIds.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-2">
+                        {assignedEmployeeIds.map((empId) => {
+                          const emp = employees.find((e) => e.id === empId);
+                          if (!emp) return null;
+                          return (
+                            <span
+                              key={emp.id}
+                              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-800"
+                            >
+                              {emp.full_name}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAssignedEmployeeIds((prev) => prev.filter((id) => id !== emp.id))
+                                }
+                                className="text-slate-400 hover:text-slate-800 ml-0.5"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <Input
+                      placeholder="Search employees by name, role, or code..."
+                      value={empSearch}
+                      onChange={(e) => setEmpSearch(e.target.value)}
+                      className="h-9 rounded-xl border-slate-300 text-xs bg-white"
+                    />
+                    {empSearch.trim().length > 0 && (
+                      <div className="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+                        {employees
+                          .filter(
+                            (emp) =>
+                              emp.is_active &&
+                              `${emp.full_name} ${emp.employee_code} ${emp.designation_name || ""}`
+                                .toLowerCase()
+                                .includes(empSearch.trim().toLowerCase())
+                          )
+                          .slice(0, 8)
+                          .map((emp) => {
+                            const selected = assignedEmployeeIds.includes(emp.id);
+                            return (
+                              <button
+                                key={emp.id}
+                                type="button"
+                                onClick={() => {
+                                  setAssignedEmployeeIds((prev) =>
+                                    selected ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]
+                                  );
+                                  setEmpSearch("");
+                                }}
+                                className="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex items-center justify-between"
+                              >
+                                <span>{emp.full_name}</span>
+                                {selected && <Check className="h-3.5 w-3.5 text-indigo-600" />}
+                              </button>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Priority</label>
+                      <select
+                        value={taskPriority}
+                        onChange={(e) => setTaskPriority(e.target.value as ProjectPriority)}
+                        className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
+                      >
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Urgent">Urgent</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Initial Status</label>
+                      <select
+                        value={taskStatus}
+                        onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
+                        className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
+                      >
+                        {taskStatuses.map((st) => (
+                          <option key={st.id} value={st.label}>
+                            {st.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Start Date</label>
+                      <Input
+                        type="date"
+                        value={taskStartDate}
+                        onChange={(e) => setTaskStartDate(e.target.value)}
+                        className="h-9 rounded-xl border-slate-300 text-xs bg-white"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">Due Date</label>
+                      <Input
+                        type="date"
+                        value={taskDueDate}
+                        onChange={(e) => setTaskDueDate(e.target.value)}
+                        className="h-9 rounded-xl border-slate-300 text-xs bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* WhatsApp communication */}
+                <label className="flex items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 cursor-pointer">
+                  <div className="space-y-1">
+                    <div className="text-xs font-bold text-slate-900">Whatsapp communication</div>
+                    <div className="text-[11px] text-emerald-700">
+                      One-click client WhatsApp updates
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={whatsappEnabled}
+                    onChange={(e) => setWhatsappEnabled(e.target.checked)}
+                    className="h-4 w-4 rounded border-emerald-400 text-emerald-600 mt-0.5"
+                  />
+                </label>
+              </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Description</label>
-              <Textarea
-                placeholder="Deliverable details..."
-                value={taskDesc}
-                onChange={(e) => setTaskDesc(e.target.value)}
-                className="min-h-[70px] rounded-xl border-slate-300 text-xs"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Assignee</label>
-                <select
-                  value={taskAssigneeId}
-                  onChange={(e) => setTaskAssigneeId(e.target.value)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  <option value="">Unassigned</option>
-                  {employees
-                    .filter((emp) => emp.is_active)
-                    .map((emp) => (
-                      <option key={emp.id} value={emp.id}>
-                        {emp.full_name}
-                      </option>
-                    ))}
-                </select>
+            {/* Task billing & finance integration */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-slate-900">
+                    Task billing &amp; finance integration
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {isBillable
+                      ? "Billable deliverable included in client invoice generation."
+                      : "Operational task excluded from client invoice generation and billing cycles."}
+                  </div>
+                </div>
+                <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsBillable(false)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                      !isBillable ? "bg-neutral-900 text-white" : "text-slate-600"
+                    }`}
+                  >
+                    Non-Billable
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsBillable(true)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                      isBillable ? "bg-neutral-900 text-white" : "text-slate-600"
+                    }`}
+                  >
+                    Billable
+                  </button>
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Priority</label>
-                <select
-                  value={taskPriority}
-                  onChange={(e) => setTaskPriority(e.target.value as ProjectPriority)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Urgent">Urgent</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Default Status</label>
-                <select
-                  value={taskStatus}
-                  onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  {taskStatuses.map((st) => (
-                    <option key={st.id} value={st.label}>
-                      {st.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Start Day</label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={taskStartDay}
-                  onChange={(e) => setTaskStartDay(Math.max(1, Number(e.target.value)))}
-                  className="h-9 rounded-xl border-slate-300 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Duration (Days)</label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={taskDurationDays}
-                  onChange={(e) => setTaskDurationDays(Math.max(1, Number(e.target.value)))}
-                  className="h-9 rounded-xl border-slate-300 text-xs"
-                />
-              </div>
+              {isBillable && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <Input
+                    type="number"
+                    placeholder="Billing Amount (₹)"
+                    value={billingAmount}
+                    onChange={(e) => setBillingAmount(e.target.value)}
+                    className="h-9 rounded-xl border-slate-300 text-xs bg-white"
+                  />
+                  <Input
+                    placeholder="Billing Description"
+                    value={billingDescription}
+                    onChange={(e) => setBillingDescription(e.target.value)}
+                    className="h-9 rounded-xl border-slate-300 text-xs bg-white"
+                  />
+                </div>
+              )}
             </div>
 
             <DialogFooter>

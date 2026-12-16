@@ -1093,14 +1093,7 @@ export default function VaultPage() {
                 <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
                   Credential Vault
                 </h1>
-                <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-800 border-emerald-300 gap-1 font-semibold">
-                  <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                  AES-256-GCM
-                </Badge>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Organize client logins by category and manage portal credentials securely.
-              </p>
             </div>
           </div>
         </div>

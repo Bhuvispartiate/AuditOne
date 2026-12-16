@@ -189,9 +189,35 @@ export default function WorkflowKanbanPage() {
     };
 
     await saveWorkflowTasks([...tplTasks, nextTask]);
+    const today = new Date().toISOString().slice(0, 10);
+    const due = new Date(Date.now() + nextTask.duration_days * 86400000).toISOString().slice(0, 10);
+    const createdTask = await pmsStore.addTask({
+      title: nextTask.task_name,
+      description: nextTask.description,
+      priority: nextTask.priority,
+      status: nextTask.status,
+      start_date: today,
+      due_date: due,
+      assigned_employee_id: emp?.id,
+      assigned_employee_name: emp?.full_name,
+      assigned_employee_ids: emp ? [emp.id] : [],
+      assigned_employees: emp
+        ? [
+          {
+            id: emp.id,
+            full_name: emp.full_name,
+            designation: emp.designation_name || emp.employee_code,
+            email: emp.email,
+          },
+        ]
+        : [],
+      created_by: pmsStore.getCurrentUser().id,
+      created_by_name: pmsStore.getCurrentUser().full_name,
+    });
     setTaskTitle("");
     setTaskDesc("");
-    toast.success(`Added task "${nextTask.task_name}" to workflow template.`);
+    setDetailTaskId(createdTask.id);
+    toast.success(`Created task "${nextTask.task_name}" and opened Task Overview.`);
   };
 
   const updateTemplateTask = async (
@@ -291,7 +317,7 @@ export default function WorkflowKanbanPage() {
           p.service_engagement_id === eng.id ||
           (p.client_id === eng.client_id &&
             (p.service_name || "").trim().toLowerCase() ===
-              (eng.service_name || "").trim().toLowerCase())
+            (eng.service_name || "").trim().toLowerCase())
       );
       if (proj) seenProjectIds.add(proj.id);
 
@@ -324,9 +350,9 @@ export default function WorkflowKanbanPage() {
 
     const scopedItems = isEmployee
       ? rawItems.filter(
-          (item) =>
-            item.project && isProjectAssignedToEmployee(item.project, empId, allTasks)
-        )
+        (item) =>
+          item.project && isProjectAssignedToEmployee(item.project, empId, allTasks)
+      )
       : rawItems;
 
     return scopedItems.map((item, idx) => {
@@ -449,7 +475,7 @@ export default function WorkflowKanbanPage() {
             (entry.engagement && p.service_engagement_id === entry.engagement.id) ||
             (p.client_id === entry.clientId &&
               (p.service_name || "").trim().toLowerCase() ===
-                (workflow.service_name || "").trim().toLowerCase())
+              (workflow.service_name || "").trim().toLowerCase())
         );
 
       if (targetProject) {
@@ -595,62 +621,27 @@ export default function WorkflowKanbanPage() {
                 View-Only Mode
               </Badge>
             )}
-            {!isEmployee && totalMissingTasks > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleSyncTasks}
-                className="bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold gap-1.5"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Sync Workflow Tasks ({totalMissingTasks})
-              </Button>
-            )}
 
             <div className="inline-flex rounded-xl border-[1.5px] border-slate-300 bg-slate-50 p-1">
               <button
                 type="button"
                 onClick={() => setViewMode("milestone_board")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  viewMode === "milestone_board"
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${viewMode === "milestone_board"
                     ? "bg-neutral-900 text-white"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 Stage Kanban
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("workflow_stages")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  viewMode === "workflow_stages"
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${viewMode === "workflow_stages"
                     ? "bg-neutral-900 text-white"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 Workflow Tasks Kanban
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("status_columns")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  viewMode === "status_columns"
-                    ? "bg-neutral-900 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Status Kanban
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("template_builder")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  viewMode === "status_columns"
-                    ? "bg-neutral-900 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Status Kanban
               </button>
             </div>
           </div>
@@ -715,6 +706,7 @@ export default function WorkflowKanbanPage() {
           tasks={allTasks}
           taskStatuses={pmsStore.getTaskStatuses()}
           isEmployee={isEmployee}
+          onSelectTask={(taskId) => setDetailTaskId(taskId)}
         />
       ) : viewMode === "template_builder" ? (
         /* KANBAN VIEW: TEMPLATE TASKS & SOP BUILDER */
@@ -1086,11 +1078,10 @@ export default function WorkflowKanbanPage() {
                       setDraggingWorkflowCard(null);
                     }
                   }}
-                  className={`w-[330px] shrink-0 rounded-[24px] border-[1.5px] p-4 space-y-3 transition-colors ${
-                    isOver
+                  className={`w-[330px] shrink-0 rounded-[24px] border-[1.5px] p-4 space-y-3 transition-colors ${isOver
                       ? "border-[#201815] bg-[#EFE8DC]/60"
                       : "border-slate-300 bg-slate-50/80"
-                  }`}
+                    }`}
                 >
                   {/* Column Header */}
                   <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-200">
@@ -1143,9 +1134,8 @@ export default function WorkflowKanbanPage() {
                               setDraggingWorkflowCard(null);
                               setDragOverColumnId(null);
                             }}
-                            className={`rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 shadow-xs hover:border-neutral-900 transition-all space-y-3 ${
-                              isEmployee ? "" : "cursor-grab active:cursor-grabbing"
-                            }`}
+                            className={`rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 shadow-xs hover:border-neutral-900 transition-all space-y-3 ${isEmployee ? "" : "cursor-grab active:cursor-grabbing"
+                              }`}
                           >
                             {/* Card Top Bar */}
                             <div className="flex items-center justify-between gap-2">
@@ -1273,11 +1263,10 @@ export default function WorkflowKanbanPage() {
                                         className="h-3.5 w-3.5 accent-neutral-900 pointer-events-none"
                                       />
                                       <span
-                                        className={`truncate ${
-                                          sub.status === "Completed"
+                                        className={`truncate ${sub.status === "Completed"
                                             ? "line-through text-slate-400"
                                             : "text-slate-700 font-medium"
-                                        }`}
+                                          }`}
                                       >
                                         {sub.title}
                                       </span>
@@ -1374,11 +1363,10 @@ export default function WorkflowKanbanPage() {
                       setDraggingWorkflowCard(null);
                     }
                   }}
-                  className={`w-[330px] shrink-0 rounded-[24px] border-[1.5px] p-4 space-y-3 transition-colors ${
-                    isOver
+                  className={`w-[330px] shrink-0 rounded-[24px] border-[1.5px] p-4 space-y-3 transition-colors ${isOver
                       ? "border-emerald-600 bg-emerald-100/60"
                       : "border-emerald-300 bg-emerald-50/40"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2 pb-2 border-b border-emerald-200">
                     <div className="min-w-0">
@@ -1419,9 +1407,8 @@ export default function WorkflowKanbanPage() {
                             setDraggingWorkflowCard(null);
                             setDragOverColumnId(null);
                           }}
-                          className={`rounded-2xl border-[1.5px] border-emerald-300 bg-white p-4 shadow-xs hover:border-neutral-900 transition-all space-y-2.5 ${
-                            isEmployee ? "" : "cursor-grab active:cursor-grabbing"
-                          }`}
+                          className={`rounded-2xl border-[1.5px] border-emerald-300 bg-white p-4 shadow-xs hover:border-neutral-900 transition-all space-y-2.5 ${isEmployee ? "" : "cursor-grab active:cursor-grabbing"
+                            }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md">
@@ -1515,11 +1502,10 @@ export default function WorkflowKanbanPage() {
                     setDraggingTaskId(null);
                   }
                 }}
-                className={`w-[305px] shrink-0 rounded-[24px] border-[1.5px] p-4 space-y-3 transition-colors ${
-                  isOver
+                className={`w-[305px] shrink-0 rounded-[24px] border-[1.5px] p-4 space-y-3 transition-colors ${isOver
                     ? "border-[#201815] bg-[#EFE8DC]/60"
                     : "border-slate-300 bg-slate-50/80"
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <h3 className="text-sm font-extrabold text-[#111827]">{statusCol}</h3>
@@ -1553,9 +1539,8 @@ export default function WorkflowKanbanPage() {
                             setSelectedEntryKey(entry.entryKey);
                             setIsDetailModalOpen(true);
                           }}
-                          className={`rounded-2xl border-[1.5px] border-slate-300 bg-white p-3.5 shadow-xs hover:border-neutral-900 space-y-2 ${
-                            isEmployee ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
-                          }`}
+                          className={`rounded-2xl border-[1.5px] border-slate-300 bg-white p-3.5 shadow-xs hover:border-neutral-900 space-y-2 ${isEmployee ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
+                            }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[10px] font-bold text-[#201815] bg-[#EFE8DC] border border-[#E2DACD] px-2 py-0.5 rounded-md truncate">
@@ -1617,15 +1602,6 @@ export default function WorkflowKanbanPage() {
                       ? "No assigned tasks available in this workflow."
                       : "Workflow tasks haven't been synced to this client's project yet."}
                   </p>
-                  {!isEmployee && (
-                    <Button
-                      size="sm"
-                      onClick={handleSyncTasks}
-                      className="bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-bold gap-1.5"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" /> Sync Workflow Tasks Now
-                    </Button>
-                  )}
                 </div>
               ) : (
                 <div className="space-y-4 pt-2">
@@ -2049,6 +2025,7 @@ export default function WorkflowKanbanPage() {
         }}
         onUpdated={() => setTick((t) => t + 1)}
         readOnly={isEmployee}
+        billingReadOnly
       />
     </div>
   );

@@ -373,9 +373,10 @@ export default function ServicesPage() {
                 >
                   <Button
                     type="button"
+                    variant="outline"
                     size="sm"
                     onClick={() => openEditModal(srv)}
-                    className="h-8 px-3.5 rounded-xl bg-[#f3f4f6] hover:bg-neutral-900 text-[#111827] hover:text-white text-xs font-bold gap-1.5 transition-colors shadow-none"
+                    className="h-8 px-3.5 rounded-xl border-slate-200 bg-white hover:bg-neutral-900 text-slate-900 hover:text-white text-xs font-bold gap-1.5 transition-colors shadow-none"
                   >
                     <Edit2 className="h-3.5 w-3.5" />
                     <span>Edit Service</span>

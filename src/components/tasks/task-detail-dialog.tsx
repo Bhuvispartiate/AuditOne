@@ -39,6 +39,7 @@ interface TaskDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   onUpdated?: () => void;
   readOnly?: boolean;
+  billingReadOnly?: boolean;
 }
 
 export function TaskDetailDialog({
@@ -47,6 +48,7 @@ export function TaskDetailDialog({
   onOpenChange,
   onUpdated,
   readOnly,
+  billingReadOnly,
 }: TaskDetailDialogProps) {
   const [, setTick] = useState(0);
   const [viewingTaskId, setViewingTaskId] = useState<string | null>(taskId);
@@ -660,6 +662,7 @@ export function TaskDetailDialog({
                   </Badge>
                 </div>
 
+                {!(readOnly || billingReadOnly || Boolean(task.workflow_id)) ? (
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
@@ -698,6 +701,11 @@ export function TaskDetailDialog({
                     </div>
                   )}
                 </div>
+                ) : (
+                  <Badge variant="outline" className="text-[10px] font-bold text-slate-500">
+                    Retainer / View Only
+                  </Badge>
+                )}
               </div>
 
               {task.is_billable ? (
