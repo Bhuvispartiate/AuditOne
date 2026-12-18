@@ -357,6 +357,7 @@ export function StageKanbanBoard({
     );
     await pmsStore.addTask({
       workflow_id: workflow.id,
+      category_id: "cat-workflow",
       title: taskName.trim(),
       client_id: chosenClient?.id,
       client_name: chosenClient?.client_name,
@@ -1034,6 +1035,7 @@ export function StageKanbanBoard({
                                           }
                                           const created = await pmsStore.addTask({
                                             workflow_id: workflow.id,
+                                            category_id: "cat-workflow",
                                             title: t.task_name,
                                             description: t.description || "",
                                             priority: t.priority || "Medium",

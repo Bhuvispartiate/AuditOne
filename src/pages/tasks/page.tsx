@@ -298,7 +298,7 @@ function TasksContent() {
   const allTasks = pmsStore
     .getTasks()
     .filter((t) => {
-      if (t.workflow_id) return false;
+      if (t.workflow_id || t.category_id === "cat-workflow") return false;
       if (t.category_id === "cat-general") return false;
       if (MOCK_TASK_PREFIXES.some((p) => t.id && t.id.startsWith(p))) return false;
       return true;

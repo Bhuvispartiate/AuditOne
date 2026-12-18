@@ -177,7 +177,9 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
   const isEmployee = isEmployeeRestricted(currentUser);
   const isSuperAdminUser = isSuperAdmin(currentUser);
   const employeeId = currentUser?.id || "";
-  const tasks = pmsStore.getTasks();
+  const tasks = pmsStore
+    .getTasks()
+    .filter((t) => !t.workflow_id && t.category_id !== "cat-workflow");
 
   const visibleTasks = isEmployee
     ? tasks.filter((t) => isTaskAssignedToEmployee(t, employeeId))

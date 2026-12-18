@@ -1564,7 +1564,6 @@ export default function Client360ProfilePage() {
                 setActiveTaskId(tid);
                 setIsTaskDetailOpen(true);
               }}
-              title="Client Delivery Timeline (Tasks & Subtasks)"
             />
           )}
 
