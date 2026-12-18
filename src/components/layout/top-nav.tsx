@@ -36,7 +36,7 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 sm:h-[68px] w-full items-center justify-between border-b border-[#E6E4F0] bg-white/95 px-3.5 sm:px-5 lg:px-7 backdrop-blur-md">
+    <header className="sticky top-0 z-10 flex h-16 sm:h-[68px] w-full items-center justify-between border-b border-[#E6E4F0] bg-white px-3.5 sm:px-5 lg:px-7">
       {/* Left: Mobile Hamburger Button & Brand */}
       <div className="flex items-center gap-2.5">
         <button

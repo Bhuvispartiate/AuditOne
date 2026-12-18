@@ -1086,7 +1086,7 @@ export default function VaultPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <div className="h-10 w-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
-              <KeyRound className="h-5 w-5 text-amber-400" />
+              <span className="sr-only">Vault</span>
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -1170,7 +1170,7 @@ export default function VaultPage() {
               <span className="text-xl font-bold text-slate-900 mt-0.5 block">{credentials.length}</span>
             </div>
             <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <KeyRound className="h-4 w-4" />
+              <span className="sr-only">Category</span>
             </div>
           </CardContent>
         </Card>
@@ -2005,9 +2005,6 @@ export default function VaultPage() {
               {clientCredentials.length === 0 ? (
                 <Card className="rounded-2xl border-slate-200 shadow-xs">
                   <CardContent className="py-14 text-center space-y-3">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                      <KeyRound className="h-6 w-6" />
-                    </div>
                     <p className="text-sm font-bold text-slate-900">No credentials stored yet</p>
                     <p className="text-xs text-slate-500 max-w-sm mx-auto">
                       Add login credentials (portal URL, username, password) for {currentClient.client_name} under {currentCategory.name}.

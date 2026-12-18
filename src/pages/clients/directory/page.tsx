@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { getConstitutionBadgeClass } from "@/lib/constitution-colors";
 import {
   Users2,
   Building2,
@@ -283,7 +284,15 @@ export default function ClientDirectoryPage() {
                           </div>
                         </td>
                         <td className="py-3.5 px-4 text-slate-700">
-                          {client.constitution || "—"}
+                          {client.constitution ? (
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full border text-xs font-semibold ${getConstitutionBadgeClass(client.constitution)}`}
+                            >
+                              {client.constitution}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="py-3.5 px-4 font-mono font-medium text-slate-800">
                           {client.registration?.pan || "—"}

@@ -121,19 +121,32 @@ export default function InvoicesListPage() {
             />
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-          >
-            <option value="ALL">All Invoice Statuses</option>
-            <option value="Draft">Draft</option>
-            <option value="Finalized">Finalized</option>
-            <option value="Partially Paid">Partially Paid</option>
-            <option value="Paid">Paid</option>
-            <option value="Overdue">Overdue</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
+          <div className="inline-flex flex-wrap items-center bg-[#F1EEE6] border border-[#E5E0D5] p-1 rounded-[14px] gap-1">
+            {[
+              { value: "ALL", label: "All" },
+              { value: "Draft", label: "Draft" },
+              { value: "Finalized", label: "Finalized" },
+              { value: "Partially Paid", label: "Partially Paid" },
+              { value: "Paid", label: "Paid" },
+              { value: "Overdue", label: "Overdue" },
+            ].map((opt) => {
+              const active = statusFilter === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.value)}
+                  className={`inline-flex items-center gap-1.5 px-[14px] py-[8px] rounded-[10px] text-[13px] transition-all ${
+                    active
+                      ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+                      : "bg-transparent text-slate-600 hover:text-[#14131A] font-medium"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </CardContent>
       </Card>
 

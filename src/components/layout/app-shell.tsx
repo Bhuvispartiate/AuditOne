@@ -58,7 +58,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
         <div className="min-h-screen bg-[#F6F5FB] text-[#1E1E4F] flex flex-col justify-center">
-          {children}
+          <div key={pathname}>
+            {children}
+          </div>
         </div>
         <Toaster position="top-right" richColors />
       </QueryClientProvider>
@@ -68,7 +70,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (isClientPortal) {
     return (
       <QueryClientProvider client={queryClient}>
-        <ClientLayout>{children}</ClientLayout>
+        <ClientLayout>
+          <div key={pathname}>
+            {children}
+          </div>
+        </ClientLayout>
         <Toaster position="top-right" richColors />
       </QueryClientProvider>
     );
@@ -104,8 +110,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <TopNav onOpenMobileMenu={() => setMobileMenuOpen(true)} />
           </div>
           <main className="flex-1 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6 bg-[#F6F5FB] print:overflow-visible print:p-0 print:bg-white">
-            <div className="mx-auto max-w-[1680px]">
-              {children}
+            <div
+              key={pathname}
+              className="mx-auto max-w-[1680px]"
+            >
+              <div key={pathname}>
+            {children}
+          </div>
             </div>
           </main>
         </div>

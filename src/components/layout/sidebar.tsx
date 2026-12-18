@@ -164,8 +164,9 @@ function formatRoleName(role?: string, isSuper = false): string {
 
 export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) {
   const { pathname } = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
-  const effectiveCollapsed = isMobile ? false : collapsed;
+  const [collapsed, setCollapsed] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const effectiveCollapsed = isMobile ? false : collapsed && !isHovered;
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -290,9 +291,9 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
   const toggleGroup = (groupId: string) => {
     if (effectiveCollapsed) {
       setCollapsed(false);
-      setOpenGroups((prev) => ({ ...prev, [groupId]: true }));
+      setOpenGroups({ [groupId]: true });
     } else {
-      setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+      setOpenGroups((prev) => (prev[groupId] ? {} : { [groupId]: true }));
     }
   };
 
@@ -307,26 +308,39 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
   return (
     <aside
-      style={{ zoom: 1.1 }}
+      onMouseEnter={() => !isMobile && setIsHovered(true)}
+      onMouseLeave={() => !isMobile && setIsHovered(false)}
+      style={{
+        zoom: 1.1,
+        background:
+          "radial-gradient(circle at 0% 0%, rgba(99,102,241,0.22), transparent 45%), radial-gradient(circle at 100% 100%, rgba(45,212,191,0.14), transparent 45%), linear-gradient(180deg, rgba(15,23,58,0.94) 0%, rgba(11,17,46,0.96) 52%, rgba(7,11,32,0.98) 100%)",
+        boxShadow:
+          "inset 0 1px 0 rgba(255,255,255,0.20), 0 24px 48px -12px rgba(23,21,74,0.45)",
+      }}
       className={cn(
-        "relative flex flex-col bg-[#272769] text-white select-none overflow-hidden shrink-0",
+        "relative flex flex-col text-white select-none overflow-hidden shrink-0 border border-white/15 backdrop-blur-xl",
         isMobile
-          ? "w-full h-full rounded-r-[28px] shadow-2xl border-r border-[#3B3B88]"
+          ? "w-full h-full rounded-r-[28px] shadow-2xl"
           : cn(
-            "rounded-[28px] border border-[#3B3B88] shadow-[0_12px_36px_rgba(30,30,79,0.35)] transition-all duration-300 ease-in-out z-30",
-            effectiveCollapsed ? "w-[78px]" : "w-[248px]"
+            "rounded-[28px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] z-30",
+            effectiveCollapsed ? "w-[80px]" : "w-[264px]"
           )
       )}
     >
       {/* Brand Header with Navy and Blue accents */}
-      <div className="flex h-[74px] items-center justify-between px-4 pt-1">
+      <div
+        className={cn(
+          "flex h-[74px] items-center pt-1",
+          effectiveCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-4"
+        )}
+      >
         <Link
           to="/dashboard"
           onClick={() => { if (isMobile) onClose?.(); }}
           className="flex items-center gap-3 overflow-hidden"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#32327D] border border-[#555EDB]/40 text-white shadow-xs">
-            <Zap className="h-4.5 w-4.5 fill-white text-white" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md text-white shadow-xs">
+            <Zap className="h-5 w-5 fill-white text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.65)]" />
           </div>
           {!effectiveCollapsed && (
             <div className="flex flex-col truncate">
@@ -370,7 +384,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
       </div>
 
       {!isMobile && effectiveCollapsed && (
-        <div className="flex justify-center pb-2">
+        <div className="flex justify-center pt-4 pb-6">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
@@ -384,7 +398,12 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
       )}
 
       {/* Primary Navigation */}
-      <div className="flex-1 overflow-y-auto px-3 py-1 space-y-1 scrollbar-none">
+      <div
+        className={cn(
+          "flex-1 overflow-y-auto px-3 py-1 scrollbar-none",
+          effectiveCollapsed ? "space-y-6" : "space-y-3"
+        )}
+      >
         {visibleSections.map((section) => {
           if (section.type === "single") {
             const item = section.item;
@@ -397,10 +416,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
               <div
                 key={item.href}
                 className={cn(
-                  "group flex items-center rounded-xl transition-all duration-150 relative",
+                  "group flex items-center rounded-[15px] transition-all duration-150 relative min-h-[44px]",
                   isActive
-                    ? "bg-[#32327D] text-white font-bold shadow-xs border border-[#555EDB]/40"
-                    : "!text-white hover:bg-[#32327D]/70 hover:text-white font-medium"
+                    ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-white font-bold border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
+                    : "!text-white hover:bg-white/[0.08] hover:text-white font-medium"
                 )}
               >
                 <Link
@@ -450,10 +469,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 onClick={() => toggleGroup(group.id)}
                 title={effectiveCollapsed ? group.title : undefined}
                 className={cn(
-                  "w-full group flex items-center justify-between rounded-xl px-3 py-2 text-[13px] font-semibold transition-all duration-150",
+                  "w-full group relative flex items-center justify-between rounded-[15px] px-3 min-h-[44px] text-[13px] font-semibold transition-all duration-150",
                   isGroupActive
-                    ? "bg-[#32327D] text-[#C7D2FE] border border-[#555EDB]/40 shadow-xs"
-                    : "!text-white hover:bg-[#32327D]/70 hover:text-white"
+                    ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-[#C7D2FE] border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
+                    : "!text-white hover:bg-white/[0.08] hover:text-white"
                 )}
                 style={isGroupActive ? { color: "#C7D2FE" } : { color: "#FFFFFF" }}
               >
@@ -482,7 +501,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
               {/* Collapsible Dropdown Sub-pages */}
               {!effectiveCollapsed && isOpen && (
-                <div className="ml-3 pl-3 border-l-2 border-[#555EDB]/40 space-y-1 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="ml-4 pl-3 space-y-1.5 py-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
                   {group.items.map((sub) => {
                     const SubIcon = sub.icon;
 
@@ -569,7 +588,9 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
                     const isSubActive =
                       pathname === sub.href ||
-                      (sub.href !== "/dashboard" && pathname.startsWith(sub.href)) ||
+                      (sub.href !== "/dashboard" &&
+                        pathname.startsWith(sub.href) &&
+                        !(sub.href === "/invoices" && pathname.startsWith("/invoices/approval"))) ||
                       (sub.href === "/employees" && (pathname === "/management" || pathname.startsWith("/admins")));
                     const taskBadge =
                       sub.href === "/tasks" && pendingTasksCount > 0
@@ -577,40 +598,50 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                         : undefined;
 
                     return (
-                      <Link
+                      <div
                         key={sub.href}
-                        to={sub.href}
-                        onClick={() => {
-                          if (isMobile) onClose?.();
-                        }}
                         className={cn(
-                          "group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[12px] transition-all duration-150",
-                          isSubActive
-                            ? "bg-[#32327D] text-white font-bold shadow-xs border border-[#555EDB]/40"
-                            : "text-slate-100 hover:text-white hover:bg-[#32327D]/60"
+                          "relative pl-3 before:content-[''] before:absolute before:-left-3 before:top-0 before:bottom-0 last:before:bottom-1/2 before:w-px before:bg-white/15 after:content-[''] after:absolute after:-left-3 after:top-0 after:h-1/2 after:w-3 after:rounded-bl-lg after:border-b after:border-l",
+                          isSubActive ? "after:border-[#a5a7ff]" : "after:border-white/15"
                         )}
-                        style={{ color: "#FFFFFF" }}
                       >
-                        <SubIcon
+                        <Link
+                          to={sub.href}
+                          onClick={() => {
+                            if (isMobile) onClose?.();
+                          }}
                           className={cn(
-                            "h-3.5 w-3.5 shrink-0",
-                            isSubActive ? "text-white" : "text-slate-200 group-hover:text-white"
+                            "group flex items-center gap-2.5 rounded-[14px] px-3 py-2 text-[12.5px] transition-all duration-150",
+                            isSubActive
+                              ? "bg-gradient-to-br from-white/[0.14] to-white/[0.04] text-white font-bold border border-white/15 shadow-[0_8px_20px_rgba(0,0,0,0.25)]"
+                              : "text-slate-100 hover:text-white hover:bg-white/[0.07]"
                           )}
-                          style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
-                        />
-                        <span className="truncate flex-1 tracking-tight" style={{ color: "#FFFFFF" }}>{sub.title}</span>
-                        {taskBadge !== undefined && (
-                          <span
-                            className="sidebar-task-badge ml-auto flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-black leading-none shadow-xs"
-                            style={{
-                              color: "#0F172A",
-                              backgroundColor: "#FFFFFF",
-                            }}
-                          >
-                            {taskBadge}
-                          </span>
-                        )}
-                      </Link>
+                          style={{ color: "#FFFFFF" }}
+                        >
+                          <SubIcon
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0",
+                              isSubActive ? "text-white" : "text-slate-200 group-hover:text-white"
+                            )}
+                            style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
+                          />
+                          <span className="truncate flex-1 tracking-tight" style={{ color: "#FFFFFF" }}>{sub.title}</span>
+                          {isSubActive && taskBadge === undefined && (
+                            <span className="h-2 w-2 rounded-full bg-[#5eead4] shadow-[0_0_8px_#5eead4] shrink-0" />
+                          )}
+                          {taskBadge !== undefined && (
+                            <span
+                              className="sidebar-task-badge ml-auto flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-black leading-none shadow-xs"
+                              style={{
+                                color: "#0F172A",
+                                backgroundColor: "#FFFFFF",
+                              }}
+                            >
+                              {taskBadge}
+                            </span>
+                          )}
+                        </Link>
+                      </div>
                     );
                   })}
                 </div>
@@ -622,7 +653,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
       {/* Bottom Utility Navigation */}
       {!isEmployee && (
-        <div className="px-3 pt-2 pb-2 border-t border-[#3B3B88] space-y-1">
+        <div className="px-3 pt-2 pb-2 space-y-1">
           {footerNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname ? pathname.startsWith(item.href) : false;
@@ -634,10 +665,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 to={item.href}
                 onClick={() => { if (isMobile) onClose?.(); }}
                 className={cn(
-                  "group flex items-center gap-3 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all duration-150",
+                  "group relative flex items-center gap-3 rounded-[15px] px-3.5 min-h-[44px] text-[13px] font-medium transition-all duration-150",
                   isActive
-                    ? "bg-[#3B44C4] text-white font-bold shadow-[0_2px_8px_rgba(40,48,150,0.3)] border border-[#555EDB]/40"
-                    : "!text-white hover:bg-[#32327D] hover:text-white"
+                    ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-white font-bold border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
+                    : "!text-white hover:bg-white/[0.08] hover:text-white"
                 )}
                 style={{ color: "#FFFFFF" }}
                 title={effectiveCollapsed ? item.title : undefined}
@@ -666,7 +697,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
       )}
 
       {/* Bottom User Profile Pill */}
-      <div className="p-3 border-t border-[#3B3B88]">
+      <div className="p-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button

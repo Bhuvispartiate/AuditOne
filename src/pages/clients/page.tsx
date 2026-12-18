@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
+import { getConstitutionBadgeClass, getConstitutionCardClass } from "@/lib/constitution-colors";
 import { isEmployeeRestricted, isClientAssignedToEmployee, canEmployeeEditClients } from "@/lib/access";
 import { toast } from "sonner";
 import { ClientExcelImportDialog } from "@/components/clients/client-excel-import-dialog";
@@ -232,7 +233,7 @@ export default function ClientsListPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-start">
           {filteredClients.map((client) => {
             const isActive = client.status === "Active";
             const folderName =
@@ -248,31 +249,33 @@ export default function ClientsListPage() {
                 className="block group"
               >
                 <Card
-                  className="rounded-2xl border-[1.5px] border-slate-300 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] group-hover:border-neutral-900 group-hover:shadow-[0_6px_18px_rgba(15,23,42,0.06)] transition-all duration-200 cursor-pointer"
+                  className="rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] group-hover:bg-[#17154a] group-hover:border-[#2d2c80] group-hover:shadow-[0_14px_30px_rgba(23,21,74,0.3)] transition-all duration-500 ease-out cursor-pointer"
                 >
-                  <CardContent className="p-4 sm:p-5">
+                  <CardContent className="p-5 sm:p-6">
                     {/* Top Row: Name/Code & Status Pill */}
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="min-w-0 flex-1">
-                        <span className="text-[14px] font-bold text-[#111827] group-hover:text-[#2563eb] transition-colors leading-snug block truncate">
+                        <span className="text-[15px] font-bold text-[#111827] group-hover:text-white transition-colors duration-300 leading-snug block">
                           {client.client_name}
                         </span>
-                        <div className="mt-1.5 space-y-0.5 text-[11px] leading-tight">
-                          <div className="font-mono text-[#6b7280]">
+                        <div className="mt-2.5 space-y-2 text-[12px] leading-relaxed">
+                          <div className="font-mono text-[#6b7280] group-hover:text-[#C7D2FE] transition-colors duration-300">
                             {client.client_code}
                           </div>
                           {client.constitution && (
-                            <div className="font-sans text-slate-600">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold transition-colors duration-300 ${getConstitutionBadgeClass(client.constitution)}`}
+                            >
                               {client.constitution}
-                            </div>
+                            </span>
                           )}
                           {folderName && (
-                            <div className="font-mono text-slate-700 font-semibold truncate">
+                            <div className="font-mono text-slate-700 group-hover:text-white/90 transition-colors duration-300 font-semibold truncate">
                               {folderName}
                             </div>
                           )}
                           {client.reference_name && (
-                            <div className="font-sans text-blue-700 font-semibold truncate">
+                            <div className="font-sans text-[#9A7B3A] group-hover:text-[#E6C98B] group-hover:border-white/15 transition-colors duration-300 font-semibold truncate pt-2.5 mt-2.5 border-t border-black/5">
                               Ref: {client.reference_name}
                             </div>
                           )}

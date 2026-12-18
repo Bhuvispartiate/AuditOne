@@ -402,37 +402,50 @@ export default function ReceiptsPage() {
             />
           </div>
 
-          <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl">
+          <div className="inline-flex items-center bg-[#F1EEE6] border border-[#E5E0D5] p-1 rounded-[14px] gap-1">
             <button
               type="button"
               onClick={() => setTypeFilter("ALL")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                typeFilter === "ALL" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+              className={`inline-flex items-center gap-2 px-[18px] py-[10px] rounded-[10px] text-[14px] transition-all ${
+                typeFilter === "ALL"
+                  ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+                  : "bg-transparent text-slate-600 hover:text-[#14131A] font-medium"
               }`}
             >
-              All Types
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={typeFilter === "ALL" ? "text-[#E6C98B]" : "text-slate-500"}>
+                <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>All Types</span>
             </button>
             <button
               type="button"
               onClick={() => setTypeFilter("Set-off Claim")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-2 px-[18px] py-[10px] rounded-[10px] text-[14px] transition-all ${
                 typeFilter === "Set-off Claim"
-                  ? "bg-white text-emerald-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+                  : "bg-transparent text-slate-600 hover:text-[#14131A] font-medium"
               }`}
             >
-              Set-off Claims
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={typeFilter === "Set-off Claim" ? "text-[#E6C98B]" : "text-slate-500"}>
+                <path d="m16 3 4 4-4 4" /><path d="M20 7H4" /><path d="m8 21-4-4 4-4" /><path d="M4 17h16" />
+              </svg>
+              <span>Set-off Claims</span>
             </button>
             <button
               type="button"
               onClick={() => setTypeFilter("Advance")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-2 px-[18px] py-[10px] rounded-[10px] text-[14px] transition-all ${
                 typeFilter === "Advance"
-                  ? "bg-white text-indigo-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+                  : "bg-transparent text-slate-600 hover:text-[#14131A] font-medium"
               }`}
             >
-              Advances
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={typeFilter === "Advance" ? "text-[#E6C98B]" : "text-slate-500"}>
+                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+              </svg>
+              <span>Advances</span>
             </button>
           </div>
         </CardContent>
