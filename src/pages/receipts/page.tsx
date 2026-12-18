@@ -333,97 +333,59 @@ export default function ReceiptsPage() {
     .reduce((sum, r) => sum + r.amount, 0);
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="max-w-[1080px] mx-auto space-y-6 pb-16">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#E3E2F5] text-[#272769] uppercase tracking-wider">
-              Billing Hub
-            </span>
-            <span className="text-xs text-slate-400 font-bold">•</span>
-            <span className="text-xs font-bold text-slate-500">Bank Statement Reconciliation</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#111827] mt-1">
-            Receipt Management
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Receipt management
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 font-medium">
+          <p className="text-sm text-slate-500 mt-0.5">
             Record client bank payments from statements, credit client advances, and allocate set-offs against outstanding invoices.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <Link to="/accounts-receivable">
-            <Button variant="outline" size="sm" className="rounded-xl border-slate-300 font-bold text-xs">
+            <Button variant="outline" size="sm" className="rounded-xl border-slate-200 font-semibold text-xs">
               Accounts Receivable
             </Button>
           </Link>
           <Button
             size="sm"
             onClick={handleOpenCreate}
-            className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs gap-1.5 shadow-xs"
+            className="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-xs gap-1.5"
           >
-            <Plus className="h-4 w-4 text-amber-300" />
-            <span>+ Create Receipt</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create Receipt</span>
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <Card className="rounded-[20px] border border-slate-200 bg-white shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-slate-500">Total Payments Recorded</span>
-              <div className="text-2xl font-black text-slate-900 mt-1">
-                {formatCurrency(totalReceivedAll)}
-              </div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-              <Receipt className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[20px] border border-emerald-200 bg-emerald-50/40 shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-emerald-900">Invoices Set-Off</span>
-              <div className="text-2xl font-black text-emerald-950 mt-1">
-                {formatCurrency(totalAllocatedAll)}
-              </div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[20px] border border-indigo-200 bg-indigo-50/40 shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-indigo-900">Total Advance Receipts</span>
-              <div className="text-2xl font-black text-[#272769] mt-1">
-                {formatCurrency(totalAdvanceReceipts)}
-              </div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-indigo-100 text-[#272769] flex items-center justify-center">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[20px] border border-slate-200 bg-white shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-slate-500">Total Receipts Count</span>
-              <div className="text-2xl font-black text-slate-900 mt-1">{receipts.length}</div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-              <FileCheck className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Summary Strip */}
+      <div className="rounded-2xl border border-slate-200 bg-white grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-slate-200 overflow-hidden">
+        <div className="p-5">
+          <span className="text-xs font-medium text-slate-500 block">Total Payments Recorded</span>
+          <div className="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">
+            {formatCurrency(totalReceivedAll)}
+          </div>
+        </div>
+        <div className="p-5">
+          <span className="text-xs font-medium text-slate-500 block">Invoices Set-Off</span>
+          <div className="text-xl font-bold text-emerald-700 mt-1.5 tabular-nums">
+            {formatCurrency(totalAllocatedAll)}
+          </div>
+        </div>
+        <div className="p-5">
+          <span className="text-xs font-medium text-slate-500 block">Total Advance Receipts</span>
+          <div className="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">
+            {formatCurrency(totalAdvanceReceipts)}
+          </div>
+        </div>
+        <div className="p-5">
+          <span className="text-xs font-medium text-slate-500 block">Total Receipts Count</span>
+          <div className="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{receipts.length}</div>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}

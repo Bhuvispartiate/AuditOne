@@ -118,33 +118,26 @@ export default function InvoiceApprovalPage() {
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="max-w-[1080px] mx-auto space-y-6 pb-16">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#E3E2F5] text-[#272769] uppercase tracking-wider">
-              Billing Hub
-            </span>
-            <span className="text-xs text-slate-400 font-bold">•</span>
-            <span className="text-xs font-bold text-slate-500">Central Verification &amp; Authorization</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#111827] mt-1">
-            Invoice Approval
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Invoice approval
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 font-medium">
+          <p className="text-sm text-slate-500 mt-0.5">
             Review single and bulk billing requests. Authorizing a request assigns an official GST invoice number and adds it to Accounts Receivable.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <Link to="/accounts-receivable">
-            <Button variant="outline" size="sm" className="rounded-xl border-slate-300 font-bold text-xs">
+            <Button variant="outline" size="sm" className="rounded-xl border-slate-200 font-semibold text-xs">
               Accounts Receivable
             </Button>
           </Link>
           <Link to="/invoices/single">
-            <Button size="sm" className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs shadow-xs">
+            <Button size="sm" className="rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-xs">
               Single Invoices
             </Button>
           </Link>

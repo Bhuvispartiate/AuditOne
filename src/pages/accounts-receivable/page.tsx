@@ -48,6 +48,9 @@ export default function AccountsReceivablePage() {
     "overview" | "client-wise" | "invoice-wise" | "advances" | "history" | "overdue"
   >("overview");
   const [search, setSearch] = useState("");
+  const [onlyWithBalance, setOnlyWithBalance] = useState(false);
+  const [stmtDateFrom, setStmtDateFrom] = useState("");
+  const [stmtDateTo, setStmtDateTo] = useState("");
   const [, setTick] = useState(0);
 
   // Client Account Statement URL param state (persists across refresh)
@@ -298,6 +301,13 @@ export default function AccountsReceivablePage() {
       return { ...r, outstanding: outBal, received: recBal };
     });
 
+    const filteredRows = computedRows.filter((r) => {
+      const d = (r.date || "").slice(0, 10);
+      if (stmtDateFrom && d && d < stmtDateFrom) return false;
+      if (stmtDateTo && d && d > stmtDateTo) return false;
+      return true;
+    });
+
     return (
       <div className="space-y-6 pb-12">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -310,17 +320,36 @@ export default function AccountsReceivablePage() {
           >
             ← Back to Accounts Receivable
           </Button>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => window.print()}
-              className="rounded-xl border-slate-300 text-xs font-bold gap-1.5"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span>Print Statement</span>
-            </Button>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <Input
+              type="date"
+              value={stmtDateFrom}
+              onChange={(e) => setStmtDateFrom(e.target.value)}
+              aria-label="Statement from date"
+              className="h-9 w-[150px] shrink-0 rounded-xl border-slate-300 text-xs bg-white"
+            />
+            <span className="text-xs text-slate-400 shrink-0">to</span>
+            <Input
+              type="date"
+              value={stmtDateTo}
+              onChange={(e) => setStmtDateTo(e.target.value)}
+              aria-label="Statement to date"
+              className="h-9 w-[150px] shrink-0 rounded-xl border-slate-300 text-xs bg-white"
+            />
+            {(stmtDateFrom || stmtDateTo) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setStmtDateFrom("");
+                  setStmtDateTo("");
+                }}
+                className="rounded-xl border-slate-300 text-xs font-bold"
+              >
+                Clear
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"
@@ -328,16 +357,42 @@ export default function AccountsReceivablePage() {
                 const clientName = selectedClient?.client_name || selectedClient?.legal_name || "Client";
                 const clientCode = selectedClient?.client_code || "N/A";
                 const statementDate = formatDate(new Date().toISOString().slice(0, 10));
+                const addrObj = (selectedClient as any)?.address;
+                const formattedAddress =
+                  typeof addrObj === "string"
+                    ? addrObj
+                    : addrObj
+                    ? [addrObj.line1, addrObj.line2, addrObj.city, addrObj.state, addrObj.pincode]
+                        .filter(Boolean)
+                        .join(", ")
+                    : (selectedClient as any)?.registered_address || "";
                 const htmlContent = buildPrivateBankStatementHtml({
                   clientName,
                   clientCode,
+                  legalName: selectedClient?.legal_name || clientName,
+                  constitution: selectedClient?.constitution || "",
+                  industry:
+                    (selectedClient as any)?.industry ||
+                    (selectedClient as any)?.nature_of_income ||
+                    "",
+                  email:
+                    (selectedClient as any)?.contact?.email ||
+                    (selectedClient as any)?.email ||
+                    "",
+                  phone:
+                    (selectedClient as any)?.contact?.phone ||
+                    (selectedClient as any)?.contact?.mobile ||
+                    (selectedClient as any)?.phone ||
+                    (selectedClient as any)?.mobile ||
+                    "",
+                  clientAddress: formattedAddress,
                   pan: selectedClient?.registration?.pan || (selectedClient as any)?.pan_number || "",
                   gstin: selectedClient?.registration?.gstin || (selectedClient as any)?.gstin || "Unregistered",
                   relationshipManager: selectedClient?.relationship_manager_name || "",
                   statementDate,
                   statementNumber: `STMT-${clientCode}-${new Date().toISOString().slice(0, 7)}`,
                   openingBalance: 0,
-                  transactions: computedRows.map((r) => ({
+                  transactions: filteredRows.map((r) => ({
                     id: r.id,
                     date: formatDate(r.date),
                     transaction: r.transaction,
@@ -451,7 +506,7 @@ export default function AccountsReceivablePage() {
                   <td className="py-3 px-4 text-right font-bold">₹0.00</td>
                   <td className="py-3 px-4 text-right font-bold">₹0.00</td>
                 </tr>
-                {computedRows.map((row) => (
+                {filteredRows.map((row) => (
                   <tr
                     key={row.id}
                     onClick={() => navigate(row.targetRoute)}
@@ -489,602 +544,232 @@ export default function AccountsReceivablePage() {
     );
   }
 
+  const filteredClients = clientOutstandingList.filter((row) => {
+    if (onlyWithBalance && row.outstanding <= 0) return false;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      const name = (row.client.client_name || row.client.legal_name || "").toLowerCase();
+      const code = (row.client.client_code || "").toLowerCase();
+      if (!name.includes(q) && !code.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const openInvoices = invoices.filter((i) => i.outstanding_balance > 0);
+  const recoveryPct =
+    metrics.total_invoiced > 0 ? (metrics.total_received / metrics.total_invoiced) * 100 : 0;
+  const nowMs = Date.now();
+  const agingBuckets = openInvoices.reduce(
+    (acc, inv) => {
+      const refDate = inv.due_date || inv.invoice_date;
+      const days = refDate ? Math.max(0, Math.floor((nowMs - new Date(refDate).getTime()) / 86400000)) : 0;
+      const bal = Number(inv.outstanding_balance || 0);
+      if (days <= 30) acc.b0_30 += bal;
+      else if (days <= 60) acc.b31_60 += bal;
+      else if (days <= 90) acc.b61_90 += bal;
+      else acc.b90Plus += bal;
+      return acc;
+    },
+    { b0_30: 0, b31_60: 0, b61_90: 0, b90Plus: 0 }
+  );
+  const agingTotal =
+    agingBuckets.b0_30 + agingBuckets.b31_60 + agingBuckets.b61_90 + agingBuckets.b90Plus || 1;
+  const advanceClients = clientOutstandingList.filter((r) => r.advanceBal > 0);
+
   return (
-    <div className="space-y-6 pb-16">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#E3E2F5] text-[#272769] uppercase tracking-wider">
-              Billing Hub
-            </span>
-            <span className="text-xs text-slate-400 font-bold">•</span>
-            <span className="text-xs font-bold text-slate-500">Aging &amp; Receivables Hub</span>
+    <div className="max-w-[1080px] mx-auto space-y-7 pb-16">
+      {/* Heading */}
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+          Accounts receivable
+        </h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          See what you have billed, what has been paid and who still owes you.
+        </p>
+      </div>
+
+      {/* Summary Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white grid grid-cols-1 lg:grid-cols-[1fr_1.25fr] overflow-hidden">
+        <div className="p-6 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-between gap-5">
+          <div>
+            <span className="text-xs font-semibold text-slate-500 block">Total outstanding</span>
+            <div className="text-4xl font-extrabold text-slate-900 tracking-tight mt-1.5 tabular-nums">
+              <span className="text-2xl font-semibold text-slate-400 mr-0.5">₹</span>
+              {metrics.total_outstanding.toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#111827] mt-1">
-            Accounts Receivable
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 font-medium">
-            Complete financial visibility: monitor billings, collections, outstanding balances, client advances, and aging ledgers.
-          </p>
+          <div>
+            <span className="text-xs font-semibold text-slate-500 block">Collection recovery</span>
+            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden my-2">
+              <div
+                className="h-full rounded-full bg-emerald-600 transition-all"
+                style={{ width: `${Math.min(100, recoveryPct).toFixed(1)}%` }}
+              />
+            </div>
+            <span className="text-xs text-slate-500 tabular-nums">
+              {recoveryPct.toFixed(1)}% of {formatCurrency(metrics.total_invoiced)} collected
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <Link to="/receipts">
-            <Button variant="outline" size="sm" className="rounded-xl border-slate-300 font-bold text-xs gap-1.5">
-              <Receipt className="h-3.5 w-3.5 text-slate-600" />
-              <span>Record Receipt</span>
-            </Button>
-          </Link>
-          <Link to="/invoices/single">
-            <Button size="sm" className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold text-xs shadow-xs">
-              Single Invoices
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* SECTION 9A: TOP 7 KPI CARDS */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        <Card className="rounded-[18px] border border-slate-200 bg-white shadow-2xs">
-          <CardContent className="p-3.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Invoiced</span>
-            <div className="text-base font-black text-slate-900 mt-0.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 divide-x divide-y divide-slate-200">
+          <div className="p-5">
+            <span className="text-xs text-slate-500 font-medium block">Total invoiced</span>
+            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
               {formatCurrency(metrics.total_invoiced)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[18px] border border-emerald-200 bg-emerald-50/40 shadow-2xs">
-          <CardContent className="p-3.5">
-            <span className="text-[10px] font-bold text-emerald-800 uppercase block">Total Received</span>
-            <div className="text-base font-black text-emerald-900 mt-0.5">
+            </span>
+          </div>
+          <div className="p-5">
+            <span className="text-xs text-slate-500 font-medium block">Total received</span>
+            <span className="text-base font-bold text-emerald-700 mt-1.5 block tabular-nums">
               {formatCurrency(metrics.total_received)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[18px] border border-rose-200 bg-rose-50/40 shadow-2xs">
-          <CardContent className="p-3.5">
-            <span className="text-[10px] font-bold text-rose-800 uppercase block">Total Outstanding</span>
-            <div className="text-base font-black text-rose-900 mt-0.5">
-              {formatCurrency(metrics.total_outstanding)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[18px] border border-indigo-200 bg-indigo-50/40 shadow-2xs">
-          <CardContent className="p-3.5">
-            <span className="text-[10px] font-bold text-[#272769] uppercase block">Client Advances</span>
-            <div className="text-base font-black text-[#272769] mt-0.5">
+            </span>
+          </div>
+          <div className="p-5">
+            <span className="text-xs text-slate-500 font-medium block">Client advances</span>
+            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
               {formatCurrency(metrics.total_client_advances)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[18px] border border-blue-200 bg-blue-50/40 shadow-2xs">
-          <CardContent className="p-3.5">
-            <span className="text-[10px] font-bold text-blue-800 uppercase block">Partially Paid</span>
-            <div className="text-base font-black text-blue-900 mt-0.5">{metrics.partially_paid_count}</div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[18px] border border-slate-200 bg-white shadow-2xs">
-          <CardContent className="p-3.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Fully Paid</span>
-            <div className="text-base font-black text-slate-900 mt-0.5">{metrics.fully_paid_count}</div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[18px] border border-amber-200 bg-amber-50/40 shadow-2xs">
-          <CardContent className="p-3.5">
-            <span className="text-[10px] font-bold text-amber-800 uppercase block">Overdue Invoices</span>
-            <div className="text-base font-black text-amber-900 mt-0.5">{metrics.overdue_count}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* SECTION 9B: 6 TABS SWITCHER */}
-      <div className="w-full overflow-x-auto pb-1 scrollbar-none">
-        <div className="inline-flex items-center gap-1.5 p-1.5 bg-[#E3E2F5]/60 rounded-full border border-[#E6E4F0] text-xs font-bold">
-          {[
-            { id: "overview", label: "Overview", icon: TrendingUp },
-            { id: "client-wise", label: "Client-wise Outstanding", icon: Building2 },
-            { id: "invoice-wise", label: "Invoice-wise Outstanding", icon: Receipt, count: unpaidInvoices.length },
-            { id: "advances", label: "Advance Balances", icon: CreditCard, count: advanceList.length },
-            { id: "history", label: "Payment & Receipt History", icon: History },
-            {
-              id: "overdue",
-              label: "Overdue Invoices",
-              icon: AlertCircle,
-              count: overdueInvoices.length,
-              variant: overdueInvoices.length > 0 ? "destructive" : "secondary",
-            },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all whitespace-nowrap shrink-0 text-xs ${isActive
-                  ? "bg-[#272769] text-white shadow-xs font-black"
-                  : "text-[#55557A] hover:text-[#1E1E4F] hover:bg-[#E3E2F5] font-semibold"
-                  }`}
-              >
-                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-white" : "text-[#55557A]"}`} />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isActive
-                      ? "bg-white/20 text-white"
-                      : tab.variant === "destructive"
-                        ? "bg-rose-200 text-rose-900"
-                        : "bg-[#E3E2F5] text-[#272769]"
-                      }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+            </span>
+          </div>
+          <div className="p-5">
+            <span className="text-xs text-slate-500 font-medium block">Overdue invoices</span>
+            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
+              {metrics.overdue_count}
+            </span>
+          </div>
+          <div className="p-5">
+            <span className="text-xs text-slate-500 font-medium block">Partially paid</span>
+            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
+              {metrics.partially_paid_count}
+            </span>
+          </div>
+          <div className="p-5">
+            <span className="text-xs text-slate-500 font-medium block">Fully paid</span>
+            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
+              {metrics.fully_paid_count}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Search Bar */}
-      {activeTab !== "overview" && (
-        <Card className="rounded-[20px] border border-slate-200 shadow-2xs">
-          <CardContent className="p-3 flex items-center">
-            <Search className="h-4 w-4 text-slate-400 mr-2 shrink-0" />
+      {/* Clients */}
+      <div className="space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Clients</h2>
+            <p className="text-xs text-slate-500">
+              {filteredClients.length} of {clientOutstandingList.length} clients • Click any client to open statement
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
             <Input
               type="search"
-              placeholder="Filter by client name, code, invoice number..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-8 border-none shadow-none text-xs focus-visible:ring-0 p-0"
+              placeholder="Search clients"
+              className="h-9 w-full sm:w-56 rounded-xl border-slate-200 text-xs bg-white"
             />
-          </CardContent>
-        </Card>
-      )}
-
-      {/* TAB 1: OVERVIEW */}
-      {activeTab === "overview" && (
-        <div className="space-y-6">
-          {/* Aging Matrix */}
-          <Card className="rounded-[24px] border border-slate-200 bg-white p-6 space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-black text-slate-900">Accounts Receivable Aging Matrix</h3>
-                <p className="text-xs text-slate-500">
-                  Breakdown of outstanding dues by maturity from invoice due dates.
-                </p>
-              </div>
-              <Badge variant="outline" className="text-xs font-bold">
-                Total Overdue: {formatCurrency(aging.current + aging.thirtyToSixty + aging.sixtyToNinety + aging.ninetyPlus)}
-              </Badge>
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+              <button
+                type="button"
+                aria-pressed={!onlyWithBalance}
+                onClick={() => setOnlyWithBalance(false)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  !onlyWithBalance ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                aria-pressed={onlyWithBalance}
+                onClick={() => setOnlyWithBalance(true)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  onlyWithBalance ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                }`}
+              >
+                With balance
+              </button>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-              <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200 space-y-1">
-                <span className="text-xs font-black text-emerald-800 uppercase block">0 - 30 Days</span>
-                <div className="text-xl font-black text-emerald-950">{formatCurrency(aging.current)}</div>
-                <p className="text-[10px] text-emerald-700">Current dues in healthy cycle</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200 space-y-1">
-                <span className="text-xs font-black text-amber-800 uppercase block">31 - 60 Days</span>
-                <div className="text-xl font-black text-amber-950">{formatCurrency(aging.thirtyToSixty)}</div>
-                <p className="text-[10px] text-amber-700">Gentle reminder follow-ups</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-orange-50/50 border border-orange-200 space-y-1">
-                <span className="text-xs font-black text-orange-800 uppercase block">61 - 90 Days</span>
-                <div className="text-xl font-black text-orange-950">{formatCurrency(aging.sixtyToNinety)}</div>
-                <p className="text-[10px] text-orange-700">Escalation required</p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-rose-50/50 border border-rose-200 space-y-1">
-                <span className="text-xs font-black text-rose-800 uppercase block">90+ Days</span>
-                <div className="text-xl font-black text-rose-950">{formatCurrency(aging.ninetyPlus)}</div>
-                <p className="text-[10px] text-rose-700">Critical recovery action</p>
-              </div>
-            </div>
-
-            {/* Recovery Rate Bar */}
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2">
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-bold text-slate-700">Collection Recovery Rate:</span>
-                <span className="font-black text-emerald-700">
-                  {metrics.total_invoiced > 0
-                    ? ((metrics.total_received / metrics.total_invoiced) * 100).toFixed(1)
-                    : 100}
-                  %
-                </span>
-              </div>
-              <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-emerald-600 h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${metrics.total_invoiced > 0
-                      ? Math.min(100, (metrics.total_received / metrics.total_invoiced) * 100)
-                      : 100
-                      }%`,
-                  }}
-                />
-              </div>
-            </div>
-          </Card>
-
-          {/* Clickable Client List in Overview */}
-          <Card className="p-6 rounded-[24px] border border-slate-200 bg-white shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black text-slate-900">Clients</h3>
-                <p className="text-xs text-slate-500">Click any client to open their full statement.</p>
-              </div>
-              <Badge variant="secondary" className="text-xs font-bold">
-                {clientOutstandingList.length} Clients
-              </Badge>
-            </div>
-            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
-              {clientOutstandingList.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-400">No clients found.</p>
-              ) : (
-                clientOutstandingList.map((row) => (
-                  <button
-                    key={row.client.id}
-                    type="button"
-                    onClick={() => setSelectedClientId(row.client.id)}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-indigo-50/50 transition-colors"
-                  >
-                    <div>
-                      <p className="text-xs font-black text-slate-900">
-                        {row.client.client_name || row.client.legal_name}
-                      </p>
-                      <p className="text-[10px] text-slate-400">{row.client.client_code}</p>
-                    </div>
-                    <div className="flex items-center gap-4 text-xs">
-                      <span className="text-slate-600 font-semibold">
-                        Received: {formatCurrency(row.totalPaid)}
-                      </span>
-                      <span className="font-extrabold text-rose-700">
-                        Outstanding: {formatCurrency(row.outstanding)}
-                      </span>
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          </Card>
+          </div>
         </div>
-      )}
 
-      {/* TAB 2: CLIENT-WISE OUTSTANDING */}
-      {activeTab === "client-wise" && (
-        <div className="rounded-[24px] border border-slate-200 bg-white overflow-hidden shadow-2xs">
+        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
-                <tr>
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4 text-center">Invoices</th>
-                  <th className="py-3 px-4 text-right">Total Billed (₹)</th>
-                  <th className="py-3 px-4 text-right">Total Collected (₹)</th>
-                  <th className="py-3 px-4 text-right">Net Outstanding (₹)</th>
-                  <th className="py-3 px-4 text-right">Available Advance (₹)</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">
+                  <th className="py-3 px-4 text-left">Client</th>
+                  <th className="py-3 px-4 text-right">Received</th>
+                  <th className="py-3 px-4 text-right">Outstanding</th>
+                  <th className="py-3 px-4 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {clientOutstandingList.length === 0 ? (
+              <tbody className="divide-y divide-slate-200">
+                {filteredClients.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400">
-                      No client balances found.
+                    <td colSpan={4} className="py-8 text-center text-xs text-slate-500">
+                      No clients match your search.
                     </td>
                   </tr>
                 ) : (
-                  clientOutstandingList.map((row) => (
-                    <tr key={row.client.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-4">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedClientId(row.client.id)}
-                          className="text-left font-black text-slate-900 hover:text-[#272769] hover:underline"
-                        >
-                          {row.client.client_name || row.client.legal_name}
-                        </button>
-                        <p className="text-[10px] text-slate-400">{row.client.client_code}</p>
-                      </td>
-                      <td className="py-3 px-4 text-center font-mono font-bold">{row.invoicesCount}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-700">
-                        {formatCurrency(row.totalBilled)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                        {formatCurrency(row.totalPaid)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-black text-rose-700">
-                        {formatCurrency(row.outstanding)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-black text-[#272769]">
-                        {formatCurrency(row.advanceBal)}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setSelectedClientId(row.client.id)}
-                          className="h-7 px-2.5 rounded-lg border-slate-200 text-xs font-bold gap-1"
-                        >
-                          <Eye className="h-3 w-3 text-slate-600" />
-                          <span>Ledger</span>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: INVOICE-WISE OUTSTANDING */}
-      {activeTab === "invoice-wise" && (
-        <div className="rounded-[24px] border border-slate-200 bg-white overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
-                <tr>
-                  <th className="py-3 px-4">Invoice #</th>
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4">Due Date</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-right">Total Payable (₹)</th>
-                  <th className="py-3 px-4 text-right">Paid (₹)</th>
-                  <th className="py-3 px-4 text-right">Remaining Balance (₹)</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {unpaidInvoices.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400">
-                      All invoices have been fully paid.
-                    </td>
-                  </tr>
-                ) : (
-                  unpaidInvoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{inv.invoice_number}</td>
-                      <td className="py-3 px-4 font-bold text-slate-800">{inv.client_legal_name}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">{formatDate(inv.due_date)}</td>
-                      <td className="py-3 px-4 text-center">
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] font-bold ${inv.status === "Overdue"
-                            ? "bg-rose-50 text-rose-800 border-rose-200"
-                            : "bg-blue-50 text-blue-800 border-blue-200"
-                            }`}
-                        >
-                          {inv.status}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-800">
-                        {formatCurrency(inv.net_payable ?? inv.grand_total)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono text-emerald-700">
-                        {formatCurrency(inv.paid_amount)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-black text-rose-700">
-                        {formatCurrency(inv.outstanding_balance)}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <Link to={`/invoices/${inv.id}`}>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2.5 rounded-lg border-slate-200 text-xs font-bold gap-1"
-                          >
-                            <Printer className="h-3 w-3 text-slate-600" />
-                            <span>PDF</span>
-                          </Button>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: ADVANCE BALANCES */}
-      {activeTab === "advances" && (
-        <div className="rounded-[24px] border border-slate-200 bg-white overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
-                <tr>
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4 text-right">Total Advance Credited (₹)</th>
-                  <th className="py-3 px-4 text-right">Total Adjusted Against Invoices (₹)</th>
-                  <th className="py-3 px-4 text-right">Available Advance Balance (₹)</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {advanceList.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-12 text-center text-slate-400">
-                      No client advances recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  advanceList.map((row) => (
-                    <tr key={row.client.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900">
-                        {row.client.client_name || row.client.legal_name}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-800">
-                        {formatCurrency(row.totalCredited)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-amber-700">
-                        -{formatCurrency(row.totalDebited)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-black text-[#272769]">
-                        {formatCurrency(row.advanceBal)}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setSelectedClientId(row.client.id)}
-                          className="h-7 px-2.5 rounded-lg border-slate-200 text-xs font-bold gap-1"
-                        >
-                          <Eye className="h-3 w-3 text-slate-600" />
-                          <span>Ledger</span>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 5: PAYMENT & RECEIPT HISTORY */}
-      {activeTab === "history" && (
-        <div className="rounded-[24px] border border-slate-200 bg-white overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
-                <tr>
-                  <th className="py-3 px-4">Receipt #</th>
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Bank Ref</th>
-                  <th className="py-3 px-4 text-center">Type</th>
-                  <th className="py-3 px-4 text-right">Total Received (₹)</th>
-                  <th className="py-3 px-4 text-right">Allocated (₹)</th>
-                  <th className="py-3 px-4 text-right">Unallocated (₹)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {receipts.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400">
-                      No receipt history found.
-                    </td>
-                  </tr>
-                ) : (
-                  receipts.map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{r.receipt_number}</td>
-                      <td className="py-3 px-4 font-bold text-slate-800">{r.client_name}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">{formatDate(r.transaction_date)}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">{r.bank_reference}</td>
-                      <td className="py-3 px-4 text-center">
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] font-bold ${r.receipt_type === "Advance"
-                            ? "bg-indigo-50 text-[#272769] border-indigo-200"
-                            : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                            }`}
-                        >
-                          {r.receipt_type}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-black text-slate-900">
-                        {formatCurrency(r.amount)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono text-emerald-700">
-                        {formatCurrency(r.allocated_amount)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-500">
-                        {formatCurrency(r.unallocated_amount)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 6: OVERDUE INVOICES */}
-      {activeTab === "overdue" && (
-        <div className="space-y-3">
-          {overdueInvoices.length === 0 ? (
-            <Card className="rounded-[24px] border border-slate-200">
-              <CardContent className="py-16 text-center space-y-2">
-                <CheckCircle2 className="h-8 w-8 mx-auto text-emerald-600" />
-                <p className="text-sm font-black text-slate-900">No Overdue Invoices</p>
-                <p className="text-xs text-slate-500">All customer accounts are current with zero overdue balances.</p>
-              </CardContent>
-            </Card>
-          ) : (
-            overdueInvoices.map((inv) => {
-              const client = clients.find((c) => c.id === inv.client_id);
-
-              return (
-                <Card
-                  key={inv.id}
-                  className="rounded-[20px] border border-rose-200 bg-rose-50/20 hover:bg-rose-50/40 transition-colors shadow-2xs"
-                >
-                  <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-slate-900 text-white">
-                          {inv.invoice_number}
-                        </span>
-                        <h4 className="text-sm font-black text-slate-900">{inv.client_legal_name}</h4>
-                        <Badge variant="outline" className="text-[10px] font-black bg-rose-100 text-rose-800 border-rose-300">
-                          Overdue
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        Due Date: <span className="font-bold text-rose-700">{formatDate(inv.due_date)}</span> • Total Billed:{" "}
-                        {formatCurrency(inv.net_payable ?? inv.grand_total)}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-4 self-end sm:self-center">
-                      <div className="text-right">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Outstanding</span>
-                        <span className="text-sm font-black text-rose-700">
-                          {formatCurrency(inv.outstanding_balance)}
-                        </span>
-                      </div>
-
-                      <Button
-                        size="sm"
-                        onClick={() =>
-                          setWhatsAppModal({
-                            open: true,
-                            client,
-                            invoice: inv,
-                          })
-                        }
-                        className="h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1 shadow-2xs"
+                  filteredClients.map((row) => {
+                    const name = row.client.client_name || row.client.legal_name || "Client";
+                    const initials = name
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join("")
+                      .toUpperCase();
+                    const unpaid = row.outstanding > 0;
+                    return (
+                      <tr
+                        key={row.client.id}
+                        onClick={() => setSelectedClientId(row.client.id)}
+                        className="hover:bg-slate-50/70 cursor-pointer transition-colors"
                       >
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        <span>WhatsApp Reminder</span>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })
-          )}
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                              {initials}
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-900 text-xs">{name}</div>
+                              <div className="text-[11px] text-slate-500">{row.client.client_code}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right text-xs text-slate-500 tabular-nums">
+                          {formatCurrency(row.totalPaid)}
+                        </td>
+                        <td
+                          className={`py-3 px-4 text-right text-xs tabular-nums ${
+                            unpaid ? "text-rose-600 font-bold" : "text-slate-500"
+                          }`}
+                        >
+                          {formatCurrency(row.outstanding)}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {unpaid ? (
+                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[11px] font-bold">
+                              Unpaid
+                            </span>
+                          ) : (
+                            <span className="text-xs font-semibold text-slate-400">Settled</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      )}
+      </div>
 
       {/* WhatsApp Dialog */}
       {whatsAppModal.open && whatsAppModal.client && (

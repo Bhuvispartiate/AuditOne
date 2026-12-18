@@ -13,6 +13,11 @@ export interface ClientStatementHtmlParams {
   clientName: string;
   clientCode: string;
   clientAddress?: string;
+  legalName?: string;
+  constitution?: string;
+  industry?: string;
+  email?: string;
+  phone?: string;
   pan?: string;
   gstin?: string;
   relationshipManager?: string;
@@ -213,6 +218,7 @@ export function buildPrivateBankStatementHtml(params: ClientStatementHtmlParams)
     .cover {
       background: #0d1a2b;
       color: #fbfaf7;
+      height: 297mm;
       overflow: hidden;
       justify-content: space-between;
     }
@@ -222,29 +228,29 @@ export function buildPrivateBankStatementHtml(params: ClientStatementHtmlParams)
       top: -8%;
       width: 130%;
       max-width: none;
-      opacity: 0.55;
+      opacity: 0.35;
       pointer-events: none;
     }
-    .cover-inner { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; justify-content: space-between; gap: 36px; }
+    .cover-inner { position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
     .brand { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #d9bf8f; font-weight: 600; }
-    .cover-title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 46px; font-weight: 600; line-height: 1.08; color: #fbfaf7; margin-top: 24px; }
+    .cover-title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 54px; font-weight: 600; line-height: 1.05; color: #fbfaf7; margin-top: 0; }
     .cover-period { font-size: 13px; color: #d9bf8f; margin-top: 10px; }
     .holder-block { border-top: 1px solid rgba(184, 149, 90, 0.35); padding-top: 18px; margin-top: 24px; }
     .holder-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #b8955a; }
     .holder-name { font-family: "Cormorant Garamond", Georgia, serif; font-size: 26px; font-weight: 600; margin-top: 4px; }
     .holder-addr { font-size: 12px; color: #cbd5e1; margin-top: 4px; max-width: 380px; }
-    .details-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 28px; border-top: 1px solid rgba(184, 149, 90, 0.35); padding-top: 18px; }
+    .details-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 24px; border-top: 1px solid rgba(184, 149, 90, 0.35); padding-top: 20px; margin-bottom: 24px; }
     .detail-item label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #b8955a; }
     .detail-item span { font-size: 13px; color: #fbfaf7; font-weight: 500; }
     .running-header { display: flex; justify-content: space-between; font-size: 11px; color: #6b7480; border-bottom: 1px solid #d9d4c7; padding-bottom: 8px; margin-bottom: 18px; }
     .section-title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; font-weight: 600; color: #0d1a2b; margin-bottom: 14px; }
-    .summary-hero { background: #0d1a2b; color: #fbfaf7; padding: 22px 24px; border-bottom: 3px solid #b8955a; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+    .summary-hero { background: #0d1a2b; color: #fbfaf7; padding: 26px 28px; border-bottom: 3px solid #b8955a; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
     .hero-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #d9bf8f; }
     .hero-balance { font-family: "Cormorant Garamond", Georgia, serif; font-size: 38px; font-weight: 700; color: #fbfaf7; font-variant-numeric: tabular-nums; }
     .hero-metrics { display: grid; grid-template-columns: repeat(4, auto); gap: 20px; }
     .metric label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #d9bf8f; }
     .metric span { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .chart-box { border-top: 1px solid #d9d4c7; border-bottom: 1px solid #d9d4c7; padding: 14px 0; margin-bottom: 20px; }
+    .chart-box { border-top: 1px solid #d9d4c7; border-bottom: 1px solid #d9d4c7; padding: 18px 0; margin-bottom: 24px; }
     .chart-caption { font-size: 11px; color: #6b7480; margin-bottom: 8px; }
     .table-scroll { width: 100%; overflow-x: auto; flex: 1; }
     table { width: 100%; border-collapse: collapse; font-size: 10px; table-layout: auto; }
@@ -257,7 +263,7 @@ export function buildPrivateBankStatementHtml(params: ClientStatementHtmlParams)
     .credit { color: #1f6b4f; }
     .bold { font-weight: 700; }
     .sub { font-size: 10px; color: #6b7480; margin-top: 2px; }
-    .analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 18px; }
+    .analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 24px; }
     .analysis-col h3 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 17px; color: #0d1a2b; margin-bottom: 8px; border-bottom: 1px solid #d9d4c7; padding-bottom: 4px; }
     .analysis-row { display: flex; justify-content: space-between; font-size: 11.5px; padding: 5px 0; border-bottom: 1px solid #ece7dc; }
     .analysis-row span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -282,27 +288,25 @@ export function buildPrivateBankStatementHtml(params: ClientStatementHtmlParams)
   <section class="sheet cover">
     <svg class="guil" viewBox="-300 -300 600 600" fill="none" stroke="#b8955a" stroke-width=".6" aria-hidden="true">${ellipses}</svg>
     <div class="cover-inner">
+      <div class="brand">${esc(firmName)}</div>
       <div>
-        <div class="brand">${esc(firmName)}</div>
-        <h1 class="cover-title">Account Statement</h1>
+        <h1 class="cover-title">Account<br/>Statement</h1>
         <div class="cover-period">Statement date: ${esc(params.statementDate)} • Currency: INR (₹)</div>
         <div class="holder-block">
           <div class="holder-label">Account holder</div>
           <div class="holder-name">${esc(params.clientName)}</div>
           <div class="holder-addr">${esc(params.clientAddress || "Registered client account")}</div>
         </div>
-      </div>
-      <div>
         <div class="details-grid">
           <div class="detail-item"><label>Account code</label><span>${esc(params.clientCode)}</span></div>
-          <div class="detail-item"><label>Statement number</label><span>${esc(params.statementNumber)}</span></div>
           <div class="detail-item"><label>PAN</label><span>${esc(params.pan || "—")}</span></div>
           <div class="detail-item"><label>GSTIN</label><span>${esc(params.gstin || "Unregistered")}</span></div>
-          <div class="detail-item"><label>Relationship manager</label><span>${esc(params.relationshipManager || "Assigned Advisory Team")}</span></div>
           <div class="detail-item"><label>Statement date</label><span>${esc(params.statementDate)}</span></div>
+          <div class="detail-item"><label>Relationship manager</label><span>${esc(params.relationshipManager || "Unassigned")}</span></div>
+          <div class="detail-item"><label>Statement no.</label><span>${esc(params.statementNumber)}</span></div>
         </div>
         <div class="page-footer">
-          <span>${esc(firmName)}</span>
+          <span>Confidential. Prepared for the account holder only.</span>
           <span>Page 1 of ${totalPages}</span>
         </div>
       </div>
@@ -329,8 +333,11 @@ export function buildPrivateBankStatementHtml(params: ClientStatementHtmlParams)
       </div>
     </div>
     <div class="chart-box">
-      <div class="chart-caption">Running outstanding balance trend</div>
+      <div class="chart-caption">Running outstanding balance trend (${esc(fmtINR(minVal))} – ${esc(fmtINR(maxVal))})</div>
       <svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;height:140px;display:block;">
+        <line x1="${padX}" y1="${padY}" x2="${chartW - padX}" y2="${padY}" stroke="#ece7dc" stroke-width="1" />
+        <line x1="${padX}" y1="${chartH / 2}" x2="${chartW - padX}" y2="${chartH / 2}" stroke="#ece7dc" stroke-width="1" stroke-dasharray="3 3" />
+        <line x1="${padX}" y1="${chartH - padY}" x2="${chartW - padX}" y2="${chartH - padY}" stroke="#d9d4c7" stroke-width="1" />
         <polyline fill="none" stroke="#0d1a2b" stroke-width="2" points="${points}" />
       </svg>
     </div>
@@ -362,9 +369,31 @@ export function buildPrivateBankStatementHtml(params: ClientStatementHtmlParams)
         }
       </div>
     </div>
+    <div class="analysis-grid">
+      <div class="analysis-col">
+        <h3>Collection &amp; billing analysis</h3>
+        <div class="analysis-row"><span>Collection recovery rate</span><span>${totalDebits > 0 ? ((totalCredits / totalDebits) * 100).toFixed(1) : "0.0"}%</span></div>
+        <div class="analysis-row"><span>Invoices raised</span><span>${computed.filter((c) => c.amount > 0).length}</span></div>
+        <div class="analysis-row"><span>Payments received</span><span>${computed.filter((c) => c.payment > 0).length}</span></div>
+        <div class="analysis-row"><span>Net outstanding balance</span><span>${esc(fmtINR(closingBalance))}</span></div>
+      </div>
+      <div class="analysis-col">
+        <h3>Client profile &amp; onboarding details</h3>
+        <div class="analysis-row"><span>Legal name</span><span>${esc(params.legalName || params.clientName)}</span></div>
+        <div class="analysis-row"><span>Account code</span><span>${esc(params.clientCode)}</span></div>
+        <div class="analysis-row"><span>Constitution</span><span>${esc(params.constitution || "—")}</span></div>
+        <div class="analysis-row"><span>Industry</span><span>${esc(params.industry || "—")}</span></div>
+        <div class="analysis-row"><span>PAN</span><span>${esc(params.pan || "—")}</span></div>
+        <div class="analysis-row"><span>GSTIN</span><span>${esc(params.gstin || "Unregistered")}</span></div>
+        <div class="analysis-row"><span>Email</span><span>${esc(params.email || "—")}</span></div>
+        <div class="analysis-row"><span>Phone</span><span>${esc(params.phone || "—")}</span></div>
+        <div class="analysis-row"><span>Address</span><span>${esc(params.clientAddress || "—")}</span></div>
+        <div class="analysis-row"><span>Relationship manager</span><span>${esc(params.relationshipManager || "Unassigned")}</span></div>
+      </div>
+    </div>
     <div class="notice-block">
-      <h3>Account details</h3>
-      <p>Account holder: <strong>${esc(params.clientName)}</strong> (${esc(params.clientCode)}) • Opening balance + Debits − Credits = Closing balance (${esc(fmtINR(closingBalance))}).</p>
+      <h3>Account reconciliation</h3>
+      <p>Opening balance (${esc(fmtINR(openingBalance))}) + Total debits (${esc(fmtINR(totalDebits))}) − Total credits (${esc(fmtINR(totalCredits))}) = Closing outstanding balance (<strong>${esc(fmtINR(closingBalance))}</strong>).</p>
     </div>
     <div class="page-footer">
       <span>${esc(params.clientName)} (${esc(params.clientCode)})</span>
