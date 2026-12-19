@@ -56,6 +56,8 @@ import { TaskCommentsBox } from "@/components/tasks/task-comments-box";
 import { TaskDetailDialog } from "@/components/tasks/task-detail-dialog";
 import { StageKanbanBoard } from "@/components/workflows/stage-kanban-board";
 import { toast } from "sonner";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomCheckbox } from "@/components/ui/custom-checkbox";
 
 type BoardViewMode = "milestone_board" | "workflow_stages" | "status_columns" | "template_builder";
 
@@ -769,34 +771,35 @@ export default function WorkflowKanbanPage() {
                     </div>
                     <div className="md:col-span-2 space-y-1">
                       <label className="text-[11px] font-bold text-slate-700">Priority</label>
-                      <select
+                      <CustomDropdown
                         value={taskPriority}
-                        onChange={(e) => setTaskPriority(e.target.value as ProjectPriority)}
-                        className="w-full h-10 rounded-xl border-[1.5px] border-slate-300 bg-white px-2 text-xs font-semibold"
-                      >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                        <option value="Urgent">Urgent</option>
-                      </select>
+                        onChange={(val) => setTaskPriority(val as ProjectPriority)}
+                        options={[
+                          { value: "Low", label: "Low" },
+                          { value: "Medium", label: "Medium" },
+                          { value: "High", label: "High" },
+                          { value: "Urgent", label: "Urgent" },
+                        ]}
+                        triggerClassName="w-full h-10 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
+                      />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                     <div className="md:col-span-6 space-y-1">
                       <label className="text-[11px] font-bold text-slate-700">Default Assignee</label>
-                      <select
+                      <CustomDropdown
                         value={taskAssigneeId}
-                        onChange={(e) => setTaskAssigneeId(e.target.value)}
-                        className="w-full h-10 rounded-xl border-[1.5px] border-slate-300 bg-white px-3 text-xs font-semibold"
-                      >
-                        <option value="">Auto-Assign to Client Relationship Manager</option>
-                        {employees.map((emp) => (
-                          <option key={emp.id} value={emp.id}>
-                            {emp.full_name} ({emp.designation_name || "Staff"})
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setTaskAssigneeId}
+                        options={[
+                          { value: "", label: "Auto-Assign to Client Relationship Manager" },
+                          ...employees.map((emp) => ({
+                            value: emp.id,
+                            label: `${emp.full_name} (${emp.designation_name || "Staff"})`,
+                          })),
+                        ]}
+                        triggerClassName="w-full h-10 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
+                      />
                     </div>
                     <div className="md:col-span-4 space-y-1">
                       <label className="text-[11px] font-bold text-slate-700">Description / Checklist</label>
@@ -1170,24 +1173,21 @@ export default function WorkflowKanbanPage() {
                                     {stageTask.status}
                                   </Badge>
                                 ) : (
-                                  <select
+                                  <CustomDropdown
                                     value={stageTask.status}
-                                    onClick={(e) => e.stopPropagation()}
-                                    onChange={(e) =>
+                                    onChange={(val) =>
                                       setClientWorkflowTaskStatus(
                                         entry,
                                         tplTask,
-                                        e.target.value as TaskStatus
+                                        val as TaskStatus
                                       )
                                     }
-                                    className="h-6 rounded-lg border border-slate-300 bg-slate-50 px-1.5 text-[10px] font-bold text-slate-800"
-                                  >
-                                    {statusNames.map((st) => (
-                                      <option key={st} value={st}>
-                                        {st}
-                                      </option>
-                                    ))}
-                                  </select>
+                                    options={statusNames.map((st) => ({
+                                      value: st,
+                                      label: st,
+                                    }))}
+                                    triggerClassName="h-7 rounded-lg border-slate-300 text-[10px] font-bold text-slate-800"
+                                  />
                                 )
                               ) : (
                                 <Badge
@@ -1274,11 +1274,9 @@ export default function WorkflowKanbanPage() {
                                       }}
                                       className="w-full flex items-center gap-2 text-left rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1 text-[11px] hover:border-slate-400"
                                     >
-                                      <input
-                                        type="checkbox"
+                                      <CustomCheckbox
                                         checked={sub.status === "Completed"}
-                                        readOnly
-                                        className="h-3.5 w-3.5 accent-neutral-900 pointer-events-none"
+                                        className="pointer-events-none"
                                       />
                                       <span
                                         className={`truncate ${
@@ -1672,10 +1670,10 @@ export default function WorkflowKanbanPage() {
                               {task.status}
                             </Badge>
                           ) : (
-                            <select
+                            <CustomDropdown
                               value={task.status}
-                              onChange={async (e) => {
-                                const newStatus = e.target.value as TaskStatus;
+                              onChange={async (val) => {
+                                const newStatus = val as TaskStatus;
                                 try {
                                   await pmsStore.updateTaskStatus(task.id, newStatus);
                                   toast.success(`Updated "${task.title}" to ${newStatus}`);
@@ -1683,14 +1681,12 @@ export default function WorkflowKanbanPage() {
                                   toast.error(err?.message || "Failed to update task status in database.");
                                 }
                               }}
-                              className="h-8 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-bold"
-                            >
-                              {statusNames.map((st) => (
-                                <option key={st} value={st}>
-                                  {st}
-                                </option>
-                              ))}
-                            </select>
+                              options={statusNames.map((st) => ({
+                                value: st,
+                                label: st,
+                              }))}
+                              triggerClassName="h-8 rounded-xl border-[1.5px] border-slate-300 text-xs font-bold"
+                            />
                           )}
                         </div>
 
@@ -1828,21 +1824,22 @@ export default function WorkflowKanbanPage() {
                         {activeTplTask.priority}
                       </div>
                     ) : (
-                      <select
+                      <CustomDropdown
                         value={activeTplTask.priority}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateTemplateTask(activeTplTask.id, (prev) => ({
                             ...prev,
-                            priority: e.target.value as ProjectPriority,
+                            priority: val as ProjectPriority,
                           }))
                         }
-                        className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2 text-xs font-semibold"
-                      >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                        <option value="Urgent">Urgent</option>
-                      </select>
+                        options={[
+                          { value: "Low", label: "Low" },
+                          { value: "Medium", label: "Medium" },
+                          { value: "High", label: "High" },
+                          { value: "Urgent", label: "Urgent" },
+                        ]}
+                        triggerClassName="w-full h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                      />
                     )}
                   </div>
                   <div className="space-y-1">
@@ -1852,25 +1849,25 @@ export default function WorkflowKanbanPage() {
                         {activeTplTask.assigned_employee_name || "Service RM"}
                       </div>
                     ) : (
-                      <select
+                      <CustomDropdown
                         value={activeTplTask.assigned_employee_id || ""}
-                        onChange={(e) => {
-                          const emp = employees.find((item) => item.id === e.target.value);
+                        onChange={(val) => {
+                          const emp = employees.find((item) => item.id === val);
                           updateTemplateTask(activeTplTask.id, (prev) => ({
                             ...prev,
                             assigned_employee_id: emp?.id,
                             assigned_employee_name: emp?.full_name,
                           }));
                         }}
-                        className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2 text-xs font-semibold"
-                      >
-                        <option value="">Auto Service RM</option>
-                        {employees.map((emp) => (
-                          <option key={emp.id} value={emp.id}>
-                            {emp.full_name}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: "", label: "Auto Service RM" },
+                          ...employees.map((emp) => ({
+                            value: emp.id,
+                            label: emp.full_name,
+                          })),
+                        ]}
+                        triggerClassName="w-full h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                      />
                     )}
                   </div>
                 </div>
@@ -1907,24 +1904,22 @@ export default function WorkflowKanbanPage() {
                               </Badge>
                             ) : (
                               <>
-                                <select
+                                <CustomDropdown
                                   value={st.status || "To Do"}
-                                  onChange={(e) =>
+                                  onChange={(val) =>
                                     updateTemplateTask(activeTplTask.id, (prev) => ({
                                       ...prev,
                                       subtasks: (prev.subtasks || []).map((item) =>
-                                        item.id === st.id ? { ...item, status: e.target.value as TaskStatus } : item
+                                        item.id === st.id ? { ...item, status: val as TaskStatus } : item
                                       ),
                                     }))
                                   }
-                                  className="h-8 rounded-xl border border-slate-300 bg-white px-2 text-[11px] font-bold"
-                                >
-                                  {statusNames.map((opt) => (
-                                    <option key={opt} value={opt}>
-                                      {opt}
-                                    </option>
-                                  ))}
-                                </select>
+                                  options={statusNames.map((opt) => ({
+                                    value: opt,
+                                    label: opt,
+                                  }))}
+                                  triggerClassName="h-8 rounded-xl border-slate-300 text-[11px] font-bold"
+                                />
                                 <button
                                   type="button"
                                   onClick={() =>

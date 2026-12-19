@@ -39,6 +39,7 @@ import {
 import { toast } from "sonner";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 
 const PAYMENT_MODES: PaymentMode[] = [
   "UPI",
@@ -906,30 +907,57 @@ export default function InvoiceDetailsPage() {
           </CardHeader>
           <CardContent className="p-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {clientPayments.map((p) => (
-                <div
-                  key={p.id}
-                  className="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
-                      {p.payment_number}
-                    </span>
-                    <Badge variant="outline" className="text-[10px]">
-                      {p.payment_mode}
-                    </Badge>
-                  </div>
-                  <div className="text-base font-extrabold text-slate-900">
-                    {formatInrExact(p.amount)}
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-200">
-                    <span className="font-mono">{p.transaction_reference || "—"}</span>
-                    <span>
-                      {formatDate(p.payment_date)} &bull; {p.received_by_name}
-                    </span>
-                  </div>
-                </div>
-              ))}
+              {(() => {
+                const orderedPayments = [...clientPayments].sort((a, b) => {
+                  const tA = new Date(a.created_at || a.payment_date).getTime();
+                  const tB = new Date(b.created_at || b.payment_date).getTime();
+                  if (tA !== tB) return tA - tB;
+                  return (a.payment_number || "").localeCompare(b.payment_number || "");
+                });
+                const isMulti = orderedPayments.length > 1;
+                return orderedPayments.map((p, idx) => {
+                  const isPartial =
+                    p.payment_type === "Partial Payment" ||
+                    isMulti ||
+                    p.amount < netPayable - 0.01;
+                  return (
+                    <div
+                      key={p.id}
+                      className="rounded-2xl border-[1.5px] border-slate-300 bg-white p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+                          {p.payment_number}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <Badge
+                            variant={isPartial ? "warning" : "success"}
+                            className="text-[10px] font-bold"
+                          >
+                            {isPartial
+                              ? isMulti
+                                ? `Partial Payment (${idx + 1}/${orderedPayments.length})`
+                                : "Partial Payment"
+                              : "Full Payment"}
+                          </Badge>
+                          <Badge variant="outline" className="text-[10px]">
+                            {p.payment_mode}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="text-base font-extrabold text-slate-900">
+                        {formatInrExact(p.amount)}
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-200">
+                        <span className="font-mono">{p.transaction_reference || "—"}</span>
+                        <span>
+                          {formatDate(p.payment_date)} &bull; {p.received_by_name}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </CardContent>
         </Card>
@@ -998,17 +1026,15 @@ export default function InvoiceDetailsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Mode</label>
-                <select
-                  className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-xs font-medium"
+                <CustomDropdown
                   value={paymentMode}
-                  onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
-                >
-                  {PAYMENT_MODES.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setPaymentMode(val as PaymentMode)}
+                  options={PAYMENT_MODES.map((m) => ({
+                    value: m,
+                    label: m,
+                  }))}
+                  triggerClassName="flex h-9 w-full rounded-md border-slate-300 text-xs font-medium"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">UTR / Ref</label>

@@ -50,6 +50,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  if (pmsStore.isSplashActive() || !pmsStore.isReady()) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <div className="min-h-screen bg-[#070815] text-white flex flex-col justify-center">
+          {children}
+        </div>
+      </QueryClientProvider>
+    );
+  }
+
   const isAuthPage = pathname ? (pathname.startsWith("/login") || pathname.startsWith("/auth")) : false;
 
   if (isAuthPage) {
@@ -65,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex h-[100dvh] w-full overflow-hidden bg-[#F6F5FB] text-[#1E1E4F] p-0 sm:p-2.5 lg:p-4 gap-0 sm:gap-3 lg:gap-4 print:h-auto print:overflow-visible print:bg-white print:p-0 print:block">
+      <div className="flex h-[100dvh] w-full overflow-hidden bg-[#E5E9F6] text-[#252538] p-0 sm:p-3.5 lg:p-4.5 xl:p-5 gap-0 sm:gap-3.5 lg:gap-4 print:h-auto print:overflow-visible print:bg-white print:p-0 print:block">
         {/* Desktop Sidebar: Visible only on large screens (>=1024px) */}
         <div className="print:hidden hidden lg:flex">
           <AppSidebar />
@@ -76,24 +86,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="fixed inset-0 z-50 lg:hidden flex">
             {/* Backdrop overlay */}
             <div
-              className="fixed inset-0 bg-[#1E1E4F]/60 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
+              className="fixed inset-0 bg-[#252538]/60 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close navigation overlay"
             />
             {/* Slide-in sidebar drawer */}
-            <div className="relative w-[300px] max-w-[85vw] h-full z-50 flex flex-col shadow-2xl animate-in slide-in-from-left duration-300 ease-out">
+            <div className="relative w-[330px] max-w-[85vw] h-full z-50 flex flex-col shadow-2xl animate-in slide-in-from-left duration-300 ease-out">
               <AppSidebar isMobile onClose={() => setMobileMenuOpen(false)} />
             </div>
           </div>
         )}
 
-        {/* Main Application Container */}
-        <div className="flex flex-1 flex-col overflow-hidden bg-[#F6F5FB] sm:rounded-[32px] border-0 sm:border border-[#E6E4F0] shadow-[0_12px_36px_rgba(30,30,79,0.06)] print:overflow-visible print:border-0 print:rounded-none print:shadow-none min-w-0">
-          <div className="print:hidden">
+        {/* Main Application Container (Body Shell) with Ultra-High Elevated Floating Shadow */}
+        <div className="flex flex-1 flex-col overflow-hidden bg-white sm:rounded-[28px] border-0 sm:border border-[#CBD5E1] shadow-[0_35px_90px_-15px_rgba(15,23,60,0.22),0_15px_40px_-5px_rgba(15,23,60,0.12),0_0_0_1px_rgba(208,214,238,0.7)] print:overflow-visible print:border-0 print:rounded-none print:shadow-none min-w-0">
+          {/* App Bar (Small Height) with distinct background inside the Body Shell */}
+          <div className="print:hidden shrink-0">
             <TopNav onOpenMobileMenu={() => setMobileMenuOpen(true)} />
           </div>
-          <main className="flex-1 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6 bg-[#F6F5FB] print:overflow-visible print:p-0 print:bg-white">
-            <div className="mx-auto max-w-[1680px]">
+          <main className="flex-1 overflow-y-auto px-3.5 py-2.5 sm:px-5 sm:py-3.5 lg:px-6 lg:py-4 bg-[#F4F6FB] print:overflow-visible print:p-0 print:bg-white">
+            <div key={pathname} className="mx-auto max-w-[1680px] animate-in fade-in-50 slide-in-from-bottom-3 duration-500 delay-150 ease-out fill-mode-both">
               {children}
             </div>
           </main>

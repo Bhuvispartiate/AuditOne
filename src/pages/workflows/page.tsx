@@ -27,6 +27,8 @@ import { isEmployeeRestricted } from "@/lib/access";
 import { WorkflowTemplate } from "@/types";
 import { toast } from "sonner";
 import { WhatsAppChatDialog } from "@/components/whatsapp/whatsapp-chat-dialog";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomCheckbox } from "@/components/ui/custom-checkbox";
 
 function getWorkflowStats(wf: WorkflowTemplate) {
   const tasks = wf.template_tasks || [];
@@ -277,20 +279,20 @@ export default function WorkflowsPage() {
               <Card
                 key={wf.id}
                 onClick={() => navigate(`/workflows/${wf.id}`)}
-                className="rounded-[24px] border-[1.5px] border-[#E6E4F0] bg-white cursor-pointer transition-all hover:border-[#272769] hover:shadow-md group relative overflow-hidden flex flex-col justify-between"
+                className="rounded-[24px] border-[1.5px] border-[#E6E4F0] bg-white cursor-pointer transition-all hover:border-[#1E1E56] hover:shadow-md group relative overflow-hidden flex flex-col justify-between"
               >
                 <div className="p-5 space-y-4">
                   {/* Top Header Row */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 bg-[#E3E2F5] text-[#272769] border border-[#E6E4F0]">
+                      <div className="h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 bg-[#E3E2F5] text-[#1E1E56] border border-[#E6E4F0]">
                         <GitBranch className="h-5 w-5" />
                       </div>
                       <div>
                         <span className="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full border bg-slate-50 border-slate-300 text-slate-700">
                           {wf.workflow_code}
                         </span>
-                        <h3 className="text-base font-extrabold text-[#1E1E4F] mt-0.5 group-hover:text-[#272769] transition-colors">
+                        <h3 className="text-base font-extrabold text-[#1E1E4F] mt-0.5 group-hover:text-[#1E1E56] transition-colors">
                           {wf.workflow_name}
                         </h3>
                       </div>
@@ -331,8 +333,8 @@ export default function WorkflowsPage() {
                   </div>
 
                   {/* Service Tag */}
-                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E4F0] bg-[#E3E2F5] px-2.5 py-1 text-xs font-bold text-[#272769]">
-                    <Briefcase className="h-3.5 w-3.5 text-[#272769]" />
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E4F0] bg-[#E3E2F5] px-2.5 py-1 text-xs font-bold text-[#1E1E56]">
+                    <Briefcase className="h-3.5 w-3.5 text-[#1E1E56]" />
                     <span>Service: {wf.service_name || "Unassigned"}</span>
                   </div>
 
@@ -370,7 +372,7 @@ export default function WorkflowsPage() {
                       e.stopPropagation();
                       navigate(`/workflows/${wf.id}`);
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#272769] hover:text-[#1E1E4F] group-hover:translate-x-0.5 transition-all"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#1E1E56] hover:text-[#1E1E4F] group-hover:translate-x-0.5 transition-all"
                   >
                     <span>Open Workflow</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -398,18 +400,15 @@ export default function WorkflowsPage() {
             <form onSubmit={handleCreateWorkflow} className="space-y-4 py-2">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Service Name *</label>
-                <select
+                <CustomDropdown
                   value={serviceId}
-                  onChange={(e) => handleServiceSelectChange(e.target.value)}
-                  className="w-full h-10 rounded-2xl border-[1.5px] border-slate-300 bg-white px-3 text-xs font-semibold"
-                  required
-                >
-                  {services.map((srv) => (
-                    <option key={srv.id} value={srv.id}>
-                      {srv.service_name} ({srv.service_code})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => handleServiceSelectChange(val)}
+                  options={services.map((srv) => ({
+                    value: srv.id,
+                    label: `${srv.service_name} (${srv.service_code})`,
+                  }))}
+                  triggerClassName="w-full h-10 rounded-2xl border-[1.5px] border-slate-300 text-xs font-semibold"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -451,11 +450,9 @@ export default function WorkflowsPage() {
                   <span className="text-xs font-bold text-slate-800 block">WhatsApp Automation</span>
                   <span className="text-[11px] text-slate-500">Allow instant WhatsApp dispatch from stages & tasks</span>
                 </div>
-                <input
-                  type="checkbox"
+                <CustomCheckbox
                   checked={wfWhatsAppEnabled}
-                  onChange={(e) => setWfWhatsAppEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-neutral-900 rounded cursor-pointer"
+                  onCheckedChange={(checked) => setWfWhatsAppEnabled(Boolean(checked))}
                 />
               </div>
 

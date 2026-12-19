@@ -285,6 +285,8 @@ export interface Project {
   client_name?: string;
   service_engagement_id?: string;
   service_name?: string;
+  service_ids?: string[];
+  service_names?: string[];
   description: string;
   project_manager_id?: string;
   project_manager_name?: string;
@@ -663,6 +665,7 @@ export interface Payment {
   received_by_name?: string;
   receipt_file_object_id?: string;
   remarks?: string;
+  payment_type?: 'Full Payment' | 'Partial Payment';
   status: 'Pending' | 'Completed' | 'Bounced' | 'Refunded';
   created_at: string;
   updated_at?: string;

@@ -4,21 +4,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-full text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#272769] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-full text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1E1E56] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
   {
     variants: {
       variant: {
         default:
-          "bg-[#272769] !text-white shadow-xs hover:bg-[#1E1E4F] active:bg-[#17173e]",
+          "bg-[#1E1E56] text-white shadow-xs hover:bg-[#1E1E4F] active:bg-[#17173e]",
         destructive:
-          "bg-rose-700 !text-white shadow-xs hover:bg-rose-800",
+          "bg-rose-700 text-white shadow-xs hover:bg-rose-800",
         outline:
           "border border-[#E6E4F0] bg-white text-[#1E1E4F] shadow-xs hover:bg-[#F6F5FB]",
         secondary:
           "bg-[#E3E2F5] text-[#1E1E4F] hover:bg-[#D5D3F0]",
         ghost: "hover:bg-[#F6F5FB] hover:text-[#1E1E4F]",
-        link: "text-[#272769] underline-offset-4 hover:underline",
-        navy: "bg-[#272769] !text-white shadow-xs hover:bg-[#1E1E4F]",
+        link: "text-[#1E1E56] underline-offset-4 hover:underline",
+        navy: "bg-[#1E1E56] text-white shadow-xs hover:bg-[#1E1E4F]",
         gold: "bg-[#E0A95C] text-[#1E1E4F] shadow-xs hover:bg-[#d89f4f]",
         success: "bg-emerald-700 text-white shadow-xs hover:bg-emerald-800",
         lime: "bg-[#E0A95C] text-[#1E1E4F] shadow-xs hover:bg-[#d89f4f]",

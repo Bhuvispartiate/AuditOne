@@ -31,8 +31,6 @@ import {
   Copy,
   ClipboardPaste,
   ArrowRightLeft,
-  CheckSquare,
-  Square,
   FolderInput,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -67,6 +65,9 @@ import { toast } from "sonner";
 import { TaskDetailDialog } from "@/components/tasks/task-detail-dialog";
 import { WhatsAppChatDialog } from "@/components/whatsapp/whatsapp-chat-dialog";
 import { EmployeeMultiSelect } from "@/components/tasks/employee-multi-select";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { CustomCheckbox } from "@/components/ui/custom-checkbox";
 
 function getCategoryIcon(iconName?: string) {
   switch (iconName) {
@@ -89,11 +90,11 @@ function getCategoryColorTheme(color?: string) {
   switch (color) {
     case "violet":
       return {
-        badge: "bg-[#E3E2F5] text-[#272769] border-[#E6E4F0]",
-        iconBg: "bg-[#E3E2F5] text-[#272769]",
-        border: "hover:border-[#272769]",
-        accent: "text-[#272769]",
-        bar: "bg-[#272769] text-white",
+        badge: "bg-[#E3E2F5] text-[#1E1E56] border-[#E6E4F0]",
+        iconBg: "bg-[#E3E2F5] text-[#1E1E56]",
+        border: "hover:border-[#1E1E56]",
+        accent: "text-[#1E1E56]",
+        bar: "bg-[#1E1E56] text-white",
         columnBorder: "border-[#E6E4F0] bg-white",
       };
     case "sky":
@@ -146,11 +147,10 @@ function getCategoryColorTheme(color?: string) {
 
 function TasksContent() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialView = (searchParams.get("view") as "category" | "employee" | "status") || "category";
-  const [viewMode, setViewMode] = useState<"category" | "employee" | "status">(initialView);
+  const initialView = (searchParams.get("view") as "category" | "employee" | "status") || "status";
+  const [viewMode, setViewMode] = useState<"category" | "employee" | "status">(initialView === "category" ? "status" : initialView);
   const [dragOverEmployeeId, setDragOverEmployeeId] = useState<string | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
 
   const updateViewMode = (mode: "category" | "employee" | "status") => {
     setViewMode(mode);
@@ -176,12 +176,9 @@ function TasksContent() {
   // Selected Category (Level 1 vs Level 2 Kanban View)
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(initialCategory);
 
-  // Search & Filter state
+  // Search state
   const [categorySearch, setCategorySearch] = useState("");
   const [search, setSearch] = useState("");
-  const [clientFilter, setClientFilter] = useState("ALL");
-  const [priorityFilter, setPriorityFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState("ALL");
 
   // Drag and drop across Sub-group columns
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
@@ -264,7 +261,6 @@ function TasksContent() {
 
   // Scoped views inside an opened Category
   const [categoryViewMode, setCategoryViewMode] = useState<"sub-category" | "employee" | "status">("sub-category");
-  const [innerSubCategoryFilter, setInnerSubCategoryFilter] = useState<string>("ALL");
 
   useEffect(() => {
     const unsub = pmsStore.subscribe(() => setTick((t) => t + 1));
@@ -347,23 +343,6 @@ function TasksContent() {
     setSelectedTaskIds((prev) =>
       prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
     );
-  };
-
-  const handleSelectAllInSub = (subId: string) => {
-    const sub = subCategories.find((s) => s.id === subId);
-    const subTaskIds = categoryTasks
-      .filter(
-        (t) =>
-          t.sub_category_id === subId ||
-          (sub && t.sub_category_name && t.sub_category_name.toLowerCase() === sub.name.toLowerCase())
-      )
-      .map((t) => t.id);
-    const allSelected = subTaskIds.length > 0 && subTaskIds.every((id) => selectedTaskIds.includes(id));
-    if (allSelected) {
-      setSelectedTaskIds((prev) => prev.filter((id) => !subTaskIds.includes(id)));
-    } else {
-      setSelectedTaskIds((prev) => Array.from(new Set([...prev, ...subTaskIds])));
-    }
   };
 
   const handleCopySingleTask = (task: Task) => {
@@ -496,16 +475,9 @@ function TasksContent() {
   };
 
   const handleOpenCreateTaskForEmployee = (empId?: string) => {
-    let defaultSubId = "";
-    if (selectedCategory) {
-      if (innerSubCategoryFilter && innerSubCategoryFilter !== "ALL") {
-        defaultSubId = innerSubCategoryFilter;
-      } else {
-        defaultSubId = subCategories[0]?.id || "";
-      }
-    } else {
-      defaultSubId = categories[0]?.sub_categories?.[0]?.id || "";
-    }
+    const defaultSubId = selectedCategory
+      ? subCategories[0]?.id || ""
+      : categories[0]?.sub_categories?.[0]?.id || "";
     setModalSubCategoryId(defaultSubId);
     setTargetSubGroupIdForNewTask(defaultSubId);
     setModalClientId(clients[0]?.id || "");
@@ -518,31 +490,8 @@ function TasksContent() {
     setIsModalOpen(true);
   };
 
-  const handleOpenCreateTaskForStatus = (statusName?: string) => {
-    let defaultSubId = "";
-    if (selectedCategory) {
-      if (innerSubCategoryFilter && innerSubCategoryFilter !== "ALL") {
-        defaultSubId = innerSubCategoryFilter;
-      } else {
-        defaultSubId = subCategories[0]?.id || "";
-      }
-    } else {
-      defaultSubId = categories[0]?.sub_categories?.[0]?.id || "";
-    }
-    setModalSubCategoryId(defaultSubId);
-    setTargetSubGroupIdForNewTask(defaultSubId);
-    setModalClientId(clients[0]?.id || "");
-    setAssignedEmployeeIds(employees[0]?.id ? [employees[0].id] : []);
-    if (statusName) setInitialStatus(statusName as TaskStatus);
-    setTaskTitle("");
-    setDescription("");
-    setDraftSubtaskInput("");
-    setDraftSubtasks([]);
-    setIsModalOpen(true);
-  };
-
   const handleOpenCreateTaskForSubGroup = (subId?: string) => {
-    const defaultSubId = subId || (innerSubCategoryFilter !== "ALL" ? innerSubCategoryFilter : subCategories[0]?.id) || "";
+    const defaultSubId = subId || subCategories[0]?.id || "";
     setModalSubCategoryId(defaultSubId);
     setTargetSubGroupIdForNewTask(defaultSubId);
     setModalClientId(clients[0]?.id || "");
@@ -836,11 +785,10 @@ function TasksContent() {
     contextType: "sub-category" | "employee" | "status"
   ) => {
     const parentProj = projects.find((p) => p.id === task.project_id);
-    const subtasks = task.subtasks || [];
-    const startStr = task.start_date || task.created_at.slice(0, 10);
     const statusCfg = taskStatuses.find((s) => s.label === task.status);
     const statusColor = statusCfg?.color || "slate";
     const colStyle = getStyleForColor(statusColor);
+    const clientName = task.client_name || parentProj?.client_name;
 
     return (
       <div
@@ -855,32 +803,24 @@ function TasksContent() {
           setDragOverEmployeeId(null);
           setDragOverStatus(null);
         }}
-        className={`rounded-2xl border-[1.5px] p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:border-neutral-900 transition-all space-y-2.5 ${
+        onClick={() => handleOpenDetail(task.id)}
+        className={`rounded-[18px] border-[1.5px] p-3 shadow-2xs hover:border-[#1E1E56] hover:shadow-xs transition-all space-y-2 cursor-pointer group ${
           selectedTaskIds.includes(task.id)
-            ? "border-violet-600 ring-2 ring-violet-500/30 bg-violet-50/20"
-            : "border-slate-300 bg-white"
-        } ${
-          isEmployee ? "" : "cursor-grab active:cursor-grabbing"
-        }`}
+            ? "border-[#1E1E56] ring-2 ring-[#1E1E56]/20 bg-[#E5E9F6]/20"
+            : "border-slate-200/90 bg-white"
+        } ${isEmployee ? "" : "cursor-grab active:cursor-grabbing"}`}
       >
-        <div className="flex items-center justify-between gap-2">
+        {/* Top Header: Code, Priority, and Delete Action */}
+        <div className="flex items-center justify-between gap-1.5" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center gap-1.5 min-w-0">
             {!isEmployee && (
-              <input
-                type="checkbox"
+              <CustomCheckbox
                 checked={selectedTaskIds.includes(task.id)}
-                onChange={(e) => {
-                  e.stopPropagation();
-                  toggleSelectTask(task.id);
-                }}
-                className="h-3.5 w-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0"
-                title="Select Task"
+                onCheckedChange={() => toggleSelectTask(task.id)}
+                className="shrink-0"
               />
             )}
-            {!isEmployee && (
-              <GripVertical className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-            )}
-            <span className="font-mono text-[10px] font-bold text-[#111827] bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg">
+            <span className="font-mono text-[10.5px] font-bold text-[#1E1E56] bg-[#E5E9F6] border border-blue-200/70 px-2 py-0.5 rounded-lg shrink-0">
               {task.task_code}
             </span>
             <Badge
@@ -891,235 +831,71 @@ function TasksContent() {
                   ? "warning"
                   : "outline"
               }
-              className="text-[10px] rounded-full"
+              className="text-[9.5px] px-1.5 py-0 font-bold shrink-0"
             >
               {task.priority}
             </Badge>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              onClick={() =>
-                setWhatsAppContext({
-                  open: true,
-                  contextType: "task",
-                  task,
-                })
-              }
-              className="h-6 w-6 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 shrink-0"
-              title="Send WhatsApp Update for this Task"
-            >
-              <MessageSquare className="h-3 w-3 text-emerald-600" />
-            </Button>
-
+          <div className="flex items-center gap-0.5 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
             {!isEmployee && (
-              <>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCopySingleTask(task);
-                  }}
-                  className="h-6 w-6 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 shrink-0"
-                  title="Copy Task (Paste into another sub-category)"
-                >
-                  <Copy className="h-3 w-3" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleMoveSingleTask(task);
-                  }}
-                  className="h-6 w-6 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 shrink-0"
-                  title="Move Task (Move to another sub-category)"
-                >
-                  <ArrowRightLeft className="h-3 w-3" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => {
-                    setDeleteTarget({
-                      type: "task",
-                      id: task.id,
-                      name: task.title,
-                      taskCode: task.task_code,
-                      description: `Are you sure you want to delete deliverable task ${task.task_code} ("${task.title}")? It will be safely moved to the Recycle Bin (25-day recovery window).`,
-                    });
-                    setDeleteConfirmInput("");
-                  }}
-                  className="h-6 w-6 rounded-lg text-rose-400 hover:text-rose-700 hover:bg-rose-50 shrink-0"
-                  title="Delete Task"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <button
-            type="button"
-            onClick={() => handleOpenDetail(task.id)}
-            className="text-left group/title w-full"
-          >
-            <h4 className="font-extrabold text-sm text-[#111827] leading-snug group-hover/title:text-violet-700 transition-colors">
-              {task.title}
-            </h4>
-          </button>
-          {/* Client Allotment Display */}
-          <div className="mt-1 flex items-center justify-between gap-1 text-[11px]">
-            {task.client_name || parentProj?.client_name ? (
-              <span className="font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg flex items-center gap-1 truncate max-w-[85%]">
-                <Building2 className="h-3 w-3 text-emerald-600 shrink-0" />
-                <span className="truncate">{task.client_name || parentProj?.client_name}</span>
-              </span>
-            ) : (
-              <button
+              <Button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleOpenDetail(task.id);
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  setDeleteTarget({
+                    type: "task",
+                    id: task.id,
+                    name: task.title,
+                    taskCode: task.task_code,
+                    description: `Are you sure you want to delete deliverable task ${task.task_code} ("${task.title}")? It will be safely moved to the Recycle Bin (25-day recovery window).`,
+                  });
+                  setDeleteConfirmInput("");
                 }}
-                className="text-[10px] text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded-md font-bold flex items-center gap-1 transition-all"
-                title="Click to allot client in task overview"
+                className="h-6 w-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
+                title="Delete Task"
               >
-                <Building2 className="h-2.5 w-2.5 text-amber-600" />
-                <span>+ Allot Client</span>
-              </button>
-            )}
-            <span className="text-[10px] text-slate-400 font-mono truncate">
-              {task.project_name || parentProj?.project_name}
-            </span>
-          </div>
-
-          {/* Billing Status Badge & Quick Bill Action */}
-          {task.is_billable && (
-            <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
-              <span className={`px-2 py-0.5 rounded-md font-extrabold flex items-center gap-1 border ${
-                task.billing_status === "Billed"
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                  : task.billing_status === "Partially Billed"
-                  ? "bg-sky-50 text-sky-800 border-sky-300"
-                  : "bg-amber-50 text-amber-900 border-amber-300"
-              }`}>
-                <Receipt className="h-2.5 w-2.5" />
-                <span>₹{(task.billing_amount || 0).toLocaleString("en-IN")} • {task.billing_status || "To Be Billed"}</span>
-              </span>
-
-              {pmsStore.isTaskEligibleForBilling(task) && (
-                <Link
-                  to={`/finance?tab=single-invoice&clientId=${task.client_id || ""}&taskId=${task.id}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] shadow-2xs"
-                  title="Initiate Single Invoice for this billable deliverable"
-                >
-                  <span>Bill Task</span>
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Category & Sub-category badge if not in sub-category view */}
-        {contextType !== "sub-category" && (task.category_name || task.sub_category_name) && (
-          <div className="flex items-center gap-1.5 text-[10px]">
-            <span className="font-semibold px-2 py-0.5 rounded-md bg-violet-50 text-violet-800 border border-violet-200 truncate">
-              {task.category_name || "General"} {task.sub_category_name ? `→ ${task.sub_category_name}` : ""}
-            </span>
-          </div>
-        )}
-
-        <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-2 space-y-1 text-[11px] text-slate-600">
-          <div className="flex items-center justify-between gap-2">
-            {task.assigned_employees && task.assigned_employees.length > 1 ? (
-              <span
-                className="inline-flex items-center gap-1.5 truncate font-medium"
-                title={task.assigned_employees.map((e) => e.full_name).join(", ")}
-              >
-                <div className="flex -space-x-1 overflow-hidden shrink-0">
-                  {task.assigned_employees.slice(0, 3).map((emp, i) => (
-                    <span
-                      key={emp.id || i}
-                      className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-violet-200 text-violet-800 text-[8px] font-bold ring-1 ring-white"
-                    >
-                      {emp.full_name?.slice(0, 1) || "E"}
-                    </span>
-                  ))}
-                </div>
-                <span className="truncate font-semibold text-slate-800">
-                  {task.assigned_employees[0]?.full_name}
-                  <span className="text-[10px] text-violet-700 ml-1">+{task.assigned_employees.length - 1}</span>
-                </span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 truncate font-medium">
-                <User className="h-3 w-3 text-slate-400 shrink-0" />
-                <span className="truncate">
-                  {task.assigned_employee_name || "Unassigned"}
-                </span>
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1 shrink-0 font-semibold text-slate-700">
-              <MessageSquare className="h-3 w-3 text-sky-600" />
-              {task.comments_count || 0}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
-            <span className="inline-flex items-center gap-1">
-              <CalendarIcon className="h-3 w-3 text-slate-400" />
-              {formatDate(startStr)} → {formatDate(task.due_date)}
-            </span>
-            {subtasks.length > 0 && (
-              <span className="inline-flex items-center gap-1 font-bold text-violet-700">
-                <ListChecks className="h-3 w-3" />
-                {subtasks.length} sub
-              </span>
+                <Trash2 className="h-3 w-3" />
+              </Button>
             )}
           </div>
         </div>
 
-        <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-          {isEmployee || contextType === "status" ? (
-            <Badge
-              variant={colStyle.badgeVariant}
-              className="text-[10px] font-bold"
-            >
-              {task.status}
-            </Badge>
-          ) : (
-            <select
-              value={task.status}
-              onChange={(e) =>
-                handleStatusChange(task.id, e.target.value as TaskStatus)
-              }
-              className="h-7 rounded-lg border border-slate-300 bg-white px-2 text-[10px] font-bold text-[#111827] focus:outline-none"
-            >
-              {statusNames.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
+        {/* Task Title & Client Name */}
+        <div className="space-y-0.5">
+          <h4 className="font-bold text-xs text-[#0F172A] leading-snug line-clamp-2 group-hover:text-[#1E1E56] transition-colors">
+            {task.title}
+          </h4>
+          {clientName && (
+            <p className="text-[11px] text-slate-500 font-medium truncate flex items-center gap-1">
+              <Building2 className="h-3 w-3 text-slate-400 shrink-0" />
+              <span className="truncate">{clientName}</span>
+            </p>
           )}
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => handleOpenDetail(task.id)}
-            className="h-7 px-2.5 rounded-lg bg-neutral-900 hover:bg-black text-white text-[10px] font-bold"
-          >
-            Overview
-          </Button>
+        </div>
+
+        {/* Footer Meta: Assignee, Due Date & Status */}
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+          <span className="inline-flex items-center gap-1 truncate text-slate-600 font-medium min-w-0" title={task.assigned_employee_name || "Unassigned"}>
+            <User className="h-3 w-3 text-slate-400 shrink-0" />
+            <span className="truncate">{task.assigned_employee_name || "Unassigned"}</span>
+          </span>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {task.due_date && (
+              <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 font-medium">
+                <CalendarIcon className="h-3 w-3 text-slate-400 shrink-0" />
+                <span>{formatDate(task.due_date)}</span>
+              </span>
+            )}
+
+            {contextType !== "status" && (
+              <Badge variant={colStyle.badgeVariant} className="text-[9.5px] px-1.5 py-0 font-bold">
+                {task.status}
+              </Badge>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -1128,95 +904,36 @@ function TasksContent() {
   return (
     <div className="space-y-6 pb-12">
       {/* ========================================================================= */}
-      {/* 3 VISUAL DISPLAY MODES SELECTOR & BREADCRUMB                              */}
+      {/* VISUAL DISPLAY MODES SELECTOR & INLINE SEARCH BAR                         */}
       {/* ========================================================================= */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-500 min-w-0">
-          <button
-            type="button"
-            onClick={() => {
-              updateViewMode("category");
-            }}
-            className={`flex items-center gap-1.5 transition-colors ${
-              viewMode === "category" && !selectedCategoryId
-                ? "text-[#111827] font-extrabold cursor-default"
-                : "text-slate-600 hover:text-slate-900 hover:underline"
-            }`}
-          >
-            <FolderTree className="h-4 w-4 text-violet-600 shrink-0" />
-            <span>Tasks</span>
-          </button>
-
-          {viewMode === "category" && selectedCategory && (
-            <>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span className="text-[#111827] font-extrabold bg-slate-100 border border-slate-300 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 truncate">
-                <span className="truncate">{selectedCategory.name}</span>
-              </span>
-            </>
-          )}
-
-          {viewMode === "employee" && (
-            <>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span className="text-sky-800 font-extrabold bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-sky-600" />
-                <span>Employee-Wise Board</span>
-              </span>
-            </>
-          )}
-
-          {viewMode === "status" && (
-            <>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span className="text-emerald-800 font-extrabold bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5">
-                <Columns3 className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Status-Wise Pipeline</span>
-              </span>
-            </>
-          )}
-        </div>
-
-        {/* 3 Visual Display Modes Segmented Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-3">
+        {/* Visual Display Modes Segmented Switcher */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-300 shadow-xs">
             <button
               type="button"
-              onClick={() => updateViewMode("category")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                viewMode === "category"
-                  ? "bg-white text-violet-950 shadow-xs ring-1 ring-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
+              onClick={() => updateViewMode("status")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                viewMode === "status"
+                  ? "bg-[#1E1E56] text-white shadow-xs"
+                  : "text-slate-700 hover:text-[#1E1E56]"
               }`}
             >
-              <FolderTree className={`h-3.5 w-3.5 ${viewMode === "category" ? "text-violet-600" : "text-slate-400"}`} />
-              <span>1. Category Wise</span>
+              <Columns3 className={`h-3.5 w-3.5 ${viewMode === "status" ? "text-[#2DD4BF]" : "text-slate-500"}`} />
+              <span>1. Status Wise</span>
             </button>
 
             <button
               type="button"
               onClick={() => updateViewMode("employee")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                 viewMode === "employee"
-                  ? "bg-white text-sky-950 shadow-xs ring-1 ring-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#1E1E56] text-white shadow-xs"
+                  : "text-slate-700 hover:text-[#1E1E56]"
               }`}
             >
-              <Users className={`h-3.5 w-3.5 ${viewMode === "employee" ? "text-sky-600" : "text-slate-400"}`} />
+              <Users className={`h-3.5 w-3.5 ${viewMode === "employee" ? "text-[#2DD4BF]" : "text-slate-500"}`} />
               <span>2. Employee Wise</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => updateViewMode("status")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                viewMode === "status"
-                  ? "bg-white text-emerald-950 shadow-xs ring-1 ring-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Columns3 className={`h-3.5 w-3.5 ${viewMode === "status" ? "text-emerald-600" : "text-slate-400"}`} />
-              <span>3. Status Wise</span>
             </button>
           </div>
 
@@ -1233,6 +950,26 @@ function TasksContent() {
             </Button>
           )}
         </div>
+
+        {/* Search Bar side-by-side */}
+        {(viewMode !== "category" || selectedCategoryId) && (
+          <div className="relative w-full sm:w-80 md:w-96">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
+            <Input
+              type="search"
+              placeholder={
+                selectedCategory
+                  ? `Search ${selectedCategory.name} tasks by title, code, client...`
+                  : viewMode === "employee"
+                  ? "Search tasks by title, code, client, or project..."
+                  : "Search tasks by title, code, client, or assignee..."
+              }
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 h-10 rounded-2xl border-slate-300 bg-white text-xs font-medium shadow-2xs"
+            />
+          </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
@@ -1487,41 +1224,28 @@ function TasksContent() {
               <div className="flex items-center p-1 bg-slate-100 rounded-2xl border border-slate-300 shadow-xs">
                 <button
                   type="button"
-                  onClick={() => setCategoryViewMode("sub-category")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                    categoryViewMode === "sub-category"
-                      ? "bg-white text-violet-950 shadow-xs ring-1 ring-slate-200"
-                      : "text-slate-600 hover:text-slate-900"
+                  onClick={() => setCategoryViewMode("status")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                    categoryViewMode === "status"
+                      ? "bg-[#1E1E56] text-white shadow-xs"
+                      : "text-slate-700 hover:text-[#1E1E56]"
                   }`}
                 >
-                  <FolderTree className={`h-3.5 w-3.5 ${categoryViewMode === "sub-category" ? "text-violet-600" : "text-slate-400"}`} />
-                  <span>1. Category Wise</span>
+                  <Columns3 className={`h-3.5 w-3.5 ${categoryViewMode === "status" ? "text-[#2DD4BF]" : "text-slate-500"}`} />
+                  <span>1. Status Wise</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setCategoryViewMode("employee")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                     categoryViewMode === "employee"
-                      ? "bg-white text-sky-950 shadow-xs ring-1 ring-slate-200"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-[#1E1E56] text-white shadow-xs"
+                      : "text-slate-700 hover:text-[#1E1E56]"
                   }`}
                 >
-                  <Users className={`h-3.5 w-3.5 ${categoryViewMode === "employee" ? "text-sky-600" : "text-slate-400"}`} />
+                  <Users className={`h-3.5 w-3.5 ${categoryViewMode === "employee" ? "text-[#2DD4BF]" : "text-slate-500"}`} />
                   <span>2. Employee Wise</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCategoryViewMode("status")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                    categoryViewMode === "status"
-                      ? "bg-white text-emerald-950 shadow-xs ring-1 ring-slate-200"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Columns3 className={`h-3.5 w-3.5 ${categoryViewMode === "status" ? "text-emerald-600" : "text-slate-400"}`} />
-                  <span>3. Status Wise</span>
                 </button>
               </div>
 
@@ -1544,15 +1268,7 @@ function TasksContent() {
                     <span>Add Sub-group</span>
                   </Button>
 
-                  <Button
-                    type="button"
-                    onClick={() => handleOpenCreateTaskForSubGroup()}
-                    size="sm"
-                    className="h-9 bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-xl shadow-xs text-xs font-bold"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Create Task</span>
-                  </Button>
+
                 </div>
               )}
             </div>
@@ -1601,78 +1317,6 @@ function TasksContent() {
             </div>
           )}
 
-          {/* Filter and Search Bar */}
-          <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
-            <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <div className="relative sm:col-span-4">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
-                <Input
-                  type="search"
-                  placeholder={`Search ${selectedCategory.name} tasks by title, code, client...`}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-10 h-10 rounded-2xl border-slate-300 text-xs font-medium"
-                />
-              </div>
-
-              {/* Sub-group Filter Scoped to this Category */}
-              <div className="sm:col-span-3">
-                <select
-                  value={innerSubCategoryFilter}
-                  onChange={(e) => setInnerSubCategoryFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-semibold text-[#111827] focus:outline-none"
-                >
-                  <option value="ALL">All Sub-groups ({subCategories.length})</option>
-                  {subCategories.map((sub) => {
-                    const count = categoryTasks.filter((t) => {
-                      if (t.sub_category_id === sub.id) return true;
-                      if (t.sub_category_name && t.sub_category_name.trim().toLowerCase() === sub.name.trim().toLowerCase()) return true;
-                      const matchesOther = subCategories.some(
-                        (other) => other.id !== sub.id && (other.id === t.sub_category_id || (t.sub_category_name && other.name.trim().toLowerCase() === t.sub_category_name.trim().toLowerCase()))
-                      );
-                      return !matchesOther && subCategories[0]?.id === sub.id;
-                    }).length;
-                    return (
-                      <option key={sub.id} value={sub.id}>
-                        {sub.name} ({count})
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <div className="sm:col-span-3">
-                <select
-                  value={clientFilter}
-                  onChange={(e) => setClientFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-semibold text-[#111827] focus:outline-none"
-                >
-                  <option value="ALL">All Clients ({clients.length})</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.client_name} ({c.client_code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-semibold text-[#111827] focus:outline-none"
-                >
-                  <option value="ALL">All Statuses ({taskStatuses.length})</option>
-                  {taskStatuses.map((s) => (
-                    <option key={s.id} value={s.label}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* ===================================================================== */}
           {/* VIEW 1: SUB-GROUPS KANBAN BOARD (CATEGORY WISE)                        */}
           {/* ===================================================================== */}
@@ -1698,10 +1342,9 @@ function TasksContent() {
                   )}
                 </div>
               ) : (
-                <div className="overflow-x-auto pb-4">
-                  <div className="grid grid-flow-col auto-cols-[minmax(330px,380px)] gap-4 items-start">
+                <div className="w-full">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start w-full">
                     {subCategories
-                      .filter((sub) => innerSubCategoryFilter === "ALL" || sub.id === innerSubCategoryFilter)
                       .map((sub, sIdx) => {
                         const subNameClean = sub.name.trim().toLowerCase();
                         const subTasks = categoryTasks.filter((t) => {
@@ -1721,20 +1364,17 @@ function TasksContent() {
                           return false;
                         });
 
-                        // Apply search and filter
+                        // Apply search
                         const visibleSubTasks = subTasks.filter((t) => {
                           const proj = projects.find((p) => p.id === t.project_id);
-                          const matchesSearch =
+                          return (
                             !search.trim() ||
                             t.title.toLowerCase().includes(search.toLowerCase()) ||
                             t.task_code.toLowerCase().includes(search.toLowerCase()) ||
                             (t.project_name && t.project_name.toLowerCase().includes(search.toLowerCase())) ||
                             (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase())) ||
-                            (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()));
-
-                          const matchesClient = clientFilter === "ALL" || proj?.client_id === clientFilter || t.client_id === clientFilter;
-                          const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
-                          return matchesSearch && matchesClient && matchesStatus;
+                            (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()))
+                          );
                         });
 
                         const isDropOver = dragOverSubGroupId === sub.id;
@@ -1760,7 +1400,7 @@ function TasksContent() {
                                 toast.success(`Task moved to ${sub.name}`);
                               }
                             }}
-                            className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
+                            className={`rounded-[22px] border-[1.5px] transition-all flex flex-col h-[calc(100vh-270px)] min-h-[460px] ${
                               isDropOver
                                 ? "border-neutral-900 bg-slate-100/90 shadow-md ring-2 ring-violet-500/20"
                                 : "border-slate-300 bg-slate-50/70"
@@ -1815,26 +1455,6 @@ function TasksContent() {
                                       <Badge variant="secondary" className="rounded-full text-[10px] font-bold">
                                         {subTasks.length} {subTasks.length === 1 ? "Task" : "Tasks"}
                                       </Badge>
-                                      {!isEmployee && subTasks.length > 0 && (
-                                        <Button
-                                          type="button"
-                                          variant="ghost"
-                                          size="icon"
-                                          onClick={() => handleSelectAllInSub(sub.id)}
-                                          className="h-6 w-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                          title={
-                                            subTasks.every((t) => selectedTaskIds.includes(t.id))
-                                              ? "Deselect all in this sub-group"
-                                              : "Select all in this sub-group"
-                                          }
-                                        >
-                                          {subTasks.every((t) => selectedTaskIds.includes(t.id)) ? (
-                                            <CheckSquare className="h-3.5 w-3.5 text-violet-600" />
-                                          ) : (
-                                            <Square className="h-3.5 w-3.5 text-slate-400" />
-                                          )}
-                                        </Button>
-                                      )}
                                       <Button
                                         type="button"
                                         variant="ghost"
@@ -1896,7 +1516,7 @@ function TasksContent() {
                                   className={`w-full h-8 text-xs font-bold rounded-xl gap-1.5 shadow-sm transition-all ${
                                     taskClipboard.mode === "copy"
                                       ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200"
-                                      : "bg-[#272769] hover:bg-[#1E1E4F] text-white"
+                                      : "bg-[#1E1E56] hover:bg-[#1E1E4F] text-white"
                                   }`}
                                 >
                                   {taskClipboard.mode === "copy" ? (
@@ -1914,8 +1534,8 @@ function TasksContent() {
                               </div>
                             )}
 
-                            {/* Tasks List inside this Sub-group Column */}
-                            <div className="p-3 space-y-3 overflow-y-auto flex-1 min-h-[180px]">
+                            {/* Tasks List inside this Sub-group Column - Vertically scrollable */}
+                            <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-0">
                               {visibleSubTasks.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-10 text-center text-[11px] text-slate-400">
                                   {isEmployee ? "No assigned tasks in this sub-group" : "No tasks in this sub-group yet"}
@@ -1945,7 +1565,7 @@ function TasksContent() {
                       })}
 
                     {/* Add Another Sub-group Column Card */}
-                    {!isEmployee && innerSubCategoryFilter === "ALL" && (
+                    {!isEmployee && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1973,8 +1593,8 @@ function TasksContent() {
           {/* VIEW 2: EMPLOYEE-WISE KANBAN BOARD (SCOPED TO THIS CATEGORY)          */}
           {/* ===================================================================== */}
           {categoryViewMode === "employee" && (
-            <div className="overflow-x-auto pb-4">
-              <div className="grid grid-flow-col auto-cols-[minmax(330px,380px)] gap-4 items-start">
+            <div className="w-full">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start w-full">
                 {employees.map((emp) => {
                   const empTasks = categoryTasks.filter((t) => {
                     if (
@@ -1983,24 +1603,15 @@ function TasksContent() {
                       !t.assigned_employees?.some((e) => e.id === emp.id)
                     )
                       return false;
-                    if (innerSubCategoryFilter !== "ALL") {
-                      const filterSub = subCategories.find((s) => s.id === innerSubCategoryFilter);
-                      const matchId = t.sub_category_id === innerSubCategoryFilter;
-                      const matchName = filterSub && t.sub_category_name && t.sub_category_name.toLowerCase() === filterSub.name.toLowerCase();
-                      if (!matchId && !matchName) return false;
-                    }
                     const proj = projects.find((p) => p.id === t.project_id);
-                    const matchesSearch =
+                    return (
                       !search.trim() ||
                       t.title.toLowerCase().includes(search.toLowerCase()) ||
                       t.task_code.toLowerCase().includes(search.toLowerCase()) ||
                       (t.project_name && t.project_name.toLowerCase().includes(search.toLowerCase())) ||
                       (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase())) ||
-                      (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()));
-
-                    const matchesClient = clientFilter === "ALL" || proj?.client_id === clientFilter || t.client_id === clientFilter;
-                    const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
-                    return matchesSearch && matchesClient && matchesStatus;
+                      (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()))
+                    );
                   });
 
                   const isDropOver = dragOverEmployeeId === emp.id;
@@ -2034,14 +1645,14 @@ function TasksContent() {
                           }
                         }
                       }}
-                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
+                      className={`rounded-[22px] border-[1.5px] transition-all flex flex-col h-[calc(100vh-270px)] min-h-[460px] ${
                         isDropOver
                           ? "border-sky-600 bg-sky-50/90 shadow-md ring-2 ring-sky-500/20"
                           : "border-slate-300 bg-slate-50/70"
                       }`}
                     >
                       {/* Employee Column Header */}
-                      <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
+                      <div className="p-4 border-b border-slate-200 bg-white rounded-t-[20px] space-y-1.5 shrink-0">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className="h-8 w-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 font-extrabold text-xs flex items-center justify-center shrink-0">
@@ -2071,31 +1682,15 @@ function TasksContent() {
                       </div>
 
                       {/* Tasks List inside this Employee Column */}
-                      <div className="p-3 space-y-3 overflow-y-auto flex-1 min-h-[180px]">
+                      <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-0">
                         {empTasks.length === 0 ? (
                           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-10 text-center text-[11px] text-slate-400">
-                            No tasks assigned to {emp.full_name} in this {innerSubCategoryFilter !== "ALL" ? "sub-group" : "category"}
+                            No tasks assigned to {emp.full_name} in this category
                           </div>
                         ) : (
                           empTasks.map((task) => renderCommonTaskCard(task, "employee"))
                         )}
                       </div>
-
-                      {/* Bottom Add Task Button */}
-                      {!isEmployee && (
-                        <div className="p-3 pt-0">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleOpenCreateTaskForEmployee(emp.id)}
-                            className="w-full h-8 rounded-xl border-dashed border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold gap-1 text-slate-700"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>Assign Task</span>
-                          </Button>
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -2108,24 +1703,15 @@ function TasksContent() {
                       (t.assigned_employee_ids && t.assigned_employee_ids.some((id) => employees.some((e) => e.id === id))) ||
                       (t.assigned_employees && t.assigned_employees.some((ae) => employees.some((e) => e.id === ae.id)));
                     if (isAssigned) return false;
-                    if (innerSubCategoryFilter !== "ALL") {
-                      const filterSub = subCategories.find((s) => s.id === innerSubCategoryFilter);
-                      const matchId = t.sub_category_id === innerSubCategoryFilter;
-                      const matchName = filterSub && t.sub_category_name && t.sub_category_name.toLowerCase() === filterSub.name.toLowerCase();
-                      if (!matchId && !matchName) return false;
-                    }
                     const proj = projects.find((p) => p.id === t.project_id);
-                    const matchesSearch =
+                    return (
                       !search.trim() ||
                       t.title.toLowerCase().includes(search.toLowerCase()) ||
                       t.task_code.toLowerCase().includes(search.toLowerCase()) ||
                       (t.project_name && t.project_name.toLowerCase().includes(search.toLowerCase())) ||
                       (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase())) ||
-                      (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()));
-
-                    const matchesClient = clientFilter === "ALL" || proj?.client_id === clientFilter || t.client_id === clientFilter;
-                    const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
-                    return matchesSearch && matchesClient && matchesStatus;
+                      (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()))
+                    );
                   });
 
                   const isDropOver = dragOverEmployeeId === "unassigned";
@@ -2158,13 +1744,13 @@ function TasksContent() {
                           }
                         }
                       }}
-                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
+                      className={`rounded-[22px] border-[1.5px] transition-all flex flex-col h-[calc(100vh-270px)] min-h-[460px] ${
                         isDropOver
                           ? "border-rose-600 bg-rose-50/90 shadow-md ring-2 ring-rose-500/20"
                           : "border-dashed border-slate-300 bg-slate-50/70"
                       }`}
                     >
-                      <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
+                      <div className="p-4 border-b border-slate-200 bg-white rounded-t-[20px] space-y-1.5 shrink-0">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
@@ -2178,10 +1764,10 @@ function TasksContent() {
                         </div>
                       </div>
 
-                      <div className="p-3 space-y-3 overflow-y-auto flex-1 min-h-[180px]">
+                      <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-0">
                         {unassignedTasks.length === 0 ? (
                           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-10 text-center text-[11px] text-slate-400">
-                            All tasks in this {innerSubCategoryFilter !== "ALL" ? "sub-group" : "category"} are assigned
+                            All tasks in this category are assigned
                           </div>
                         ) : (
                           unassignedTasks.map((task) => renderCommonTaskCard(task, "employee"))
@@ -2198,29 +1784,21 @@ function TasksContent() {
           {/* VIEW 3: STATUS-WISE KANBAN PIPELINE (SCOPED TO THIS CATEGORY)         */}
           {/* ===================================================================== */}
           {categoryViewMode === "status" && (
-            <div className="overflow-x-auto pb-4">
-              <div className="grid grid-flow-col auto-cols-[minmax(330px,380px)] gap-4 items-start">
+            <div className="w-full">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start w-full">
                 {taskStatuses.map((st) => {
                   const stTasks = categoryTasks.filter((t) => {
                     if (t.status !== st.label) return false;
-                    if (innerSubCategoryFilter !== "ALL") {
-                      const filterSub = subCategories.find((s) => s.id === innerSubCategoryFilter);
-                      const matchId = t.sub_category_id === innerSubCategoryFilter;
-                      const matchName = filterSub && t.sub_category_name && t.sub_category_name.toLowerCase() === filterSub.name.toLowerCase();
-                      if (!matchId && !matchName) return false;
-                    }
                     const proj = projects.find((p) => p.id === t.project_id);
-                    const matchesSearch =
+                    return (
                       !search.trim() ||
                       t.title.toLowerCase().includes(search.toLowerCase()) ||
                       t.task_code.toLowerCase().includes(search.toLowerCase()) ||
                       (t.project_name && t.project_name.toLowerCase().includes(search.toLowerCase())) ||
                       (t.assigned_employee_name && t.assigned_employee_name.toLowerCase().includes(search.toLowerCase())) ||
                       (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase())) ||
-                      (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()));
-
-                    const matchesClient = clientFilter === "ALL" || proj?.client_id === clientFilter || t.client_id === clientFilter;
-                    return matchesSearch && matchesClient;
+                      (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()))
+                    );
                   });
 
                   const isDropOver = dragOverStatus === st.label;
@@ -2248,14 +1826,14 @@ function TasksContent() {
                           setTick((t) => t + 1);
                         }
                       }}
-                      className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
+                      className={`rounded-[22px] border-[1.5px] transition-all flex flex-col h-[calc(100vh-270px)] min-h-[460px] ${
                         isDropOver
                           ? "border-emerald-600 bg-emerald-50/90 shadow-md ring-2 ring-emerald-500/20"
                           : "border-slate-300 bg-slate-50/70"
                       }`}
                     >
                       {/* Status Column Header */}
-                      <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
+                      <div className="p-4 border-b border-slate-200 bg-white rounded-t-[20px] space-y-1.5 shrink-0">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className={`h-2.5 w-2.5 rounded-full ${colStyle.dotClass}`} />
@@ -2273,31 +1851,15 @@ function TasksContent() {
                       </div>
 
                       {/* Tasks List inside this Status Column */}
-                      <div className="p-3 space-y-3 overflow-y-auto flex-1 min-h-[180px]">
+                      <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-0">
                         {stTasks.length === 0 ? (
                           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-10 text-center text-[11px] text-slate-400">
-                            No tasks in {st.label} for this {innerSubCategoryFilter !== "ALL" ? "sub-group" : "category"}
+                            No tasks in {st.label} for this category
                           </div>
                         ) : (
                           stTasks.map((task) => renderCommonTaskCard(task, "status"))
                         )}
                       </div>
-
-                      {/* Bottom Add Task Button */}
-                      {!isEmployee && (
-                        <div className="p-3 pt-0">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleOpenCreateTaskForStatus(st.label)}
-                            className="w-full h-8 rounded-xl border-dashed border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold gap-1 text-slate-700"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>Add Task in {st.label}</span>
-                          </Button>
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -2325,18 +1887,6 @@ function TasksContent() {
                 </h1>
               </div>
             </div>
-
-            {!isEmployee && (
-              <Button
-                type="button"
-                onClick={() => handleOpenCreateTaskForEmployee()}
-                size="sm"
-                className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-xl shadow-xs font-bold text-xs h-9 self-start sm:self-auto"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Create Task</span>
-              </Button>
-            )}
           </div>
 
           {/* Employee View KPI Summary */}
@@ -2383,66 +1933,6 @@ function TasksContent() {
             </div>
           </div>
 
-          {/* Filters Bar */}
-          <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
-            <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <div className="relative sm:col-span-5">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
-                <Input
-                  type="search"
-                  placeholder="Search tasks by title, code, client, or project..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-10 h-10 rounded-2xl border-slate-300 text-xs font-medium"
-                />
-              </div>
-
-              <div className="sm:col-span-3">
-                <select
-                  value={clientFilter}
-                  onChange={(e) => setClientFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-medium focus:outline-none"
-                >
-                  <option value="ALL">All Clients</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.client_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <select
-                  value={priorityFilter}
-                  onChange={(e) => setPriorityFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-medium focus:outline-none"
-                >
-                  <option value="ALL">All Priorities</option>
-                  <option value="Urgent">Urgent</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-medium focus:outline-none"
-                >
-                  <option value="ALL">All Statuses</option>
-                  {statusNames.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Active Clipboard Notice */}
           {taskClipboard && taskClipboard.taskIds.length > 0 && (
             <div className="rounded-2xl border border-sky-200 bg-sky-50/90 px-4 py-3 flex items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in">
@@ -2464,9 +1954,9 @@ function TasksContent() {
             </div>
           )}
 
-          {/* Employee Columns Kanban Grid */}
-          <div className="overflow-x-auto pb-4">
-            <div className="grid grid-flow-col auto-cols-[minmax(330px,380px)] gap-4 items-start">
+          {/* Employee Columns Kanban Grid - Fixed responsive grid without horizontal scrollbar */}
+          <div className="w-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start w-full">
               {employees.map((emp) => {
                 const empTasks = tasks.filter((t) => {
                   if (
@@ -2476,17 +1966,14 @@ function TasksContent() {
                   )
                     return false;
                   const proj = projects.find((p) => p.id === t.project_id);
-                  const matchesSearch =
+                  return (
                     !search.trim() ||
                     t.title.toLowerCase().includes(search.toLowerCase()) ||
                     t.task_code.toLowerCase().includes(search.toLowerCase()) ||
                     (t.project_name && t.project_name.toLowerCase().includes(search.toLowerCase())) ||
                     (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase())) ||
-                    (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()));
-                  const matchesClient = clientFilter === "ALL" || proj?.client_id === clientFilter || t.client_id === clientFilter;
-                  const matchesPriority = priorityFilter === "ALL" || t.priority === priorityFilter;
-                  const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
-                  return matchesSearch && matchesClient && matchesPriority && matchesStatus;
+                    (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()))
+                  );
                 });
 
                 const isDropOver = dragOverEmployeeId === emp.id;
@@ -2520,14 +2007,14 @@ function TasksContent() {
                         }
                       }
                     }}
-                    className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
+                    className={`rounded-[22px] border-[1.5px] transition-all flex flex-col h-[calc(100vh-270px)] min-h-[460px] ${
                       isDropOver
                         ? "border-sky-600 bg-sky-50/90 shadow-md ring-2 ring-sky-500/20"
                         : "border-slate-300 bg-slate-50/70"
                     }`}
                   >
                     {/* Employee Column Header */}
-                    <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
+                    <div className="p-4 border-b border-slate-200 bg-white rounded-t-[20px] space-y-1.5 shrink-0">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="h-8 w-8 rounded-full bg-sky-100 border border-sky-300 text-sky-900 font-extrabold text-xs flex items-center justify-center shrink-0">
@@ -2552,37 +2039,13 @@ function TasksContent() {
                           <Badge variant="secondary" className="rounded-full text-[10px] font-bold">
                             {empTasks.length} {empTasks.length === 1 ? "Task" : "Tasks"}
                           </Badge>
-                          {!isEmployee && empTasks.length > 0 && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => {
-                                const ids = empTasks.map((t) => t.id);
-                                const allSelected = ids.every((id) => selectedTaskIds.includes(id));
-                                setSelectedTaskIds((prev) =>
-                                  allSelected
-                                    ? prev.filter((id) => !ids.includes(id))
-                                    : Array.from(new Set([...prev, ...ids]))
-                                );
-                              }}
-                              className="h-6 w-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                              title="Select all tasks for this employee"
-                            >
-                              {empTasks.every((t) => selectedTaskIds.includes(t.id)) ? (
-                                <CheckSquare className="h-3.5 w-3.5 text-sky-600" />
-                              ) : (
-                                <Square className="h-3.5 w-3.5 text-slate-400" />
-                              )}
-                            </Button>
-                          )}
                         </div>
                       </div>
                     </div>
 
                     {/* Paste / Move Target Action Button */}
                     {!isEmployee && taskClipboard && taskClipboard.taskIds.length > 0 && (
-                      <div className="p-2 border-b border-slate-200 bg-sky-50/90">
+                      <div className="p-2 border-b border-slate-200 bg-sky-50/90 shrink-0">
                         <Button
                           type="button"
                           size="sm"
@@ -2619,8 +2082,8 @@ function TasksContent() {
                       </div>
                     )}
 
-                    {/* Tasks List */}
-                    <div className="p-3 space-y-3 overflow-y-auto flex-1 min-h-[180px]">
+                    {/* Tasks List - Vertically scrollable per section */}
+                    <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-0">
                       {empTasks.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-10 text-center text-[11px] text-slate-400">
                           No tasks assigned to {emp.full_name}
@@ -2630,21 +2093,7 @@ function TasksContent() {
                       )}
                     </div>
 
-                    {/* Bottom Add Task Button */}
-                    {!isEmployee && (
-                      <div className="p-3 pt-0">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenCreateTaskForEmployee(emp.id)}
-                          className="w-full h-8 rounded-xl border-dashed border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold gap-1 text-slate-700"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>Assign Task</span>
-                        </Button>
-                      </div>
-                    )}
+
                   </div>
                 );
               })}
@@ -2660,17 +2109,14 @@ function TasksContent() {
                     return false;
                   }
                   const proj = projects.find((p) => p.id === t.project_id);
-                  const matchesSearch =
+                  return (
                     !search.trim() ||
                     t.title.toLowerCase().includes(search.toLowerCase()) ||
                     t.task_code.toLowerCase().includes(search.toLowerCase()) ||
                     (t.project_name && t.project_name.toLowerCase().includes(search.toLowerCase())) ||
                     (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase())) ||
-                    (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()));
-                  const matchesClient = clientFilter === "ALL" || proj?.client_id === clientFilter || t.client_id === clientFilter;
-                  const matchesPriority = priorityFilter === "ALL" || t.priority === priorityFilter;
-                  const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
-                  return matchesSearch && matchesClient && matchesPriority && matchesStatus;
+                    (t.client_name && t.client_name.toLowerCase().includes(search.toLowerCase()))
+                  );
                 });
 
                 const isDropOver = dragOverEmployeeId === "unassigned";
@@ -2703,13 +2149,13 @@ function TasksContent() {
                         }
                       }
                     }}
-                    className={`rounded-[24px] border-[1.5px] border-dashed transition-all flex flex-col max-h-[82vh] ${
+                    className={`rounded-[22px] border-[1.5px] border-dashed transition-all flex flex-col h-[calc(100vh-270px)] min-h-[460px] ${
                       isDropOver
                         ? "border-amber-600 bg-amber-50/90 shadow-md ring-2 ring-amber-500/20"
                         : "border-slate-300 bg-slate-50/50"
                     }`}
                   >
-                    <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
+                    <div className="p-4 border-b border-slate-200 bg-white rounded-t-[20px] space-y-1.5 shrink-0">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <div className="h-8 w-8 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs flex items-center justify-center">
@@ -2726,7 +2172,7 @@ function TasksContent() {
                       </div>
                     </div>
 
-                    <div className="p-3 space-y-3 overflow-y-auto flex-1 min-h-[180px]">
+                    <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-0">
                       {unassignedTasks.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-10 text-center text-[11px] text-slate-400">
                           All deliverable tasks are assigned
@@ -2749,107 +2195,13 @@ function TasksContent() {
       {viewMode === "status" && (
         <div className="space-y-6 animate-in fade-in">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  PIPELINE WORKFLOW
-                </span>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
-                  Status-Wise Kanban Pipeline
-                </h1>
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
+                Status Board
+              </h1>
             </div>
-
-            {!isEmployee && (
-              <Button
-                type="button"
-                onClick={() => handleOpenCreateTaskForStatus()}
-                size="sm"
-                className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-xl shadow-xs font-bold text-xs h-9 self-start sm:self-auto"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Create Task</span>
-              </Button>
-            )}
           </div>
-
-          {/* Status KPI Bar */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-center">
-            {taskStatuses.slice(0, 4).map((st) => {
-              const count = tasks.filter((t) => t.status === st.label).length;
-              return (
-                <div key={st.id} className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                    {st.label}
-                  </span>
-                  <span className="text-lg font-extrabold text-[#111827]">
-                    {count}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Filters Bar */}
-          <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
-            <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <div className="relative sm:col-span-5">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
-                <Input
-                  type="search"
-                  placeholder="Search tasks by title, code, client, or assignee..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-10 h-10 rounded-2xl border-slate-300 text-xs font-medium"
-                />
-              </div>
-
-              <div className="sm:col-span-3">
-                <select
-                  value={clientFilter}
-                  onChange={(e) => setClientFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-medium focus:outline-none"
-                >
-                  <option value="ALL">All Clients</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.client_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <select
-                  value={priorityFilter}
-                  onChange={(e) => setPriorityFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-medium focus:outline-none"
-                >
-                  <option value="ALL">All Priorities</option>
-                  <option value="Urgent">Urgent</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full h-10 rounded-2xl border border-slate-300 bg-white px-3 text-xs font-medium focus:outline-none"
-                >
-                  <option value="ALL">All Categories</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </CardContent>
-          </Card>
 
           {/* Active Clipboard Notice */}
           {taskClipboard && taskClipboard.taskIds.length > 0 && (
@@ -2872,24 +2224,21 @@ function TasksContent() {
             </div>
           )}
 
-          {/* Status Columns Kanban Grid */}
-          <div className="overflow-x-auto pb-4">
-            <div className="grid grid-flow-col auto-cols-[minmax(330px,380px)] gap-4 items-start">
+          {/* Status Columns Kanban Grid - Fixed across screen without horizontal scrollbar */}
+          <div className="w-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start w-full">
               {taskStatuses.map((st) => {
                 const stTasks = tasks.filter((t) => {
                   if (t.status !== st.label) return false;
                   const proj = projects.find((p) => p.id === t.project_id);
-                  const matchesSearch =
+                  return (
                     !search.trim() ||
                     t.title.toLowerCase().includes(search.toLowerCase()) ||
                     t.task_code.toLowerCase().includes(search.toLowerCase()) ||
                     (t.project_name && t.project_name.toLowerCase().includes(search.toLowerCase())) ||
                     (t.assigned_employee_name && t.assigned_employee_name.toLowerCase().includes(search.toLowerCase())) ||
-                    (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase()));
-                  const matchesClient = clientFilter === "ALL" || proj?.client_id === clientFilter || t.client_id === clientFilter;
-                  const matchesPriority = priorityFilter === "ALL" || t.priority === priorityFilter;
-                  const matchesCategory = categoryFilter === "ALL" || t.category_id === categoryFilter;
-                  return matchesSearch && matchesClient && matchesPriority && matchesCategory;
+                    (proj?.client_name && proj.client_name.toLowerCase().includes(search.toLowerCase()))
+                  );
                 });
 
                 const isDropOver = dragOverStatus === st.label;
@@ -2917,14 +2266,14 @@ function TasksContent() {
                         setTick((t) => t + 1);
                       }
                     }}
-                    className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${
+                    className={`rounded-[22px] border-[1.5px] transition-all flex flex-col h-[calc(100vh-270px)] min-h-[460px] ${
                       isDropOver
                         ? "border-emerald-600 bg-emerald-50/90 shadow-md ring-2 ring-emerald-500/20"
                         : "border-slate-300 bg-slate-50/70"
                     }`}
                   >
                     {/* Status Column Header */}
-                    <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
+                    <div className="p-4 border-b border-slate-200 bg-white rounded-t-[20px] space-y-1.5 shrink-0">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className={`h-2.5 w-2.5 rounded-full ${colStyle.dotClass}`} />
@@ -2937,37 +2286,13 @@ function TasksContent() {
                           <Badge variant={colStyle.badgeVariant} className="text-[10px] font-bold">
                             {stTasks.length} {stTasks.length === 1 ? "Task" : "Tasks"}
                           </Badge>
-                          {!isEmployee && stTasks.length > 0 && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => {
-                                const ids = stTasks.map((t) => t.id);
-                                const allSelected = ids.every((id) => selectedTaskIds.includes(id));
-                                setSelectedTaskIds((prev) =>
-                                  allSelected
-                                    ? prev.filter((id) => !ids.includes(id))
-                                    : Array.from(new Set([...prev, ...ids]))
-                                );
-                              }}
-                              className="h-6 w-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                              title="Select all tasks in this status"
-                            >
-                              {stTasks.every((t) => selectedTaskIds.includes(t.id)) ? (
-                                <CheckSquare className="h-3.5 w-3.5 text-emerald-600" />
-                              ) : (
-                                <Square className="h-3.5 w-3.5 text-slate-400" />
-                              )}
-                            </Button>
-                          )}
                         </div>
                       </div>
                     </div>
 
                     {/* Paste / Move Target Action Button */}
                     {!isEmployee && taskClipboard && taskClipboard.taskIds.length > 0 && (
-                      <div className="p-2 border-b border-slate-200 bg-emerald-50/90">
+                      <div className="p-2 border-b border-slate-200 bg-emerald-50/90 shrink-0">
                         <Button
                           type="button"
                           size="sm"
@@ -2988,8 +2313,8 @@ function TasksContent() {
                       </div>
                     )}
 
-                    {/* Tasks List */}
-                    <div className="p-3 space-y-3 overflow-y-auto flex-1 min-h-[180px]">
+                    {/* Tasks List - Vertically scrollable per section */}
+                    <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-0">
                       {stTasks.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-3 py-10 text-center text-[11px] text-slate-400">
                           No tasks currently in {st.label}
@@ -2998,22 +2323,6 @@ function TasksContent() {
                         stTasks.map((task) => renderCommonTaskCard(task, "status"))
                       )}
                     </div>
-
-                    {/* Bottom Add Task Button */}
-                    {!isEmployee && (
-                      <div className="p-3 pt-0">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenCreateTaskForStatus(st.label)}
-                          className="w-full h-8 rounded-xl border-dashed border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold gap-1 text-slate-700"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>Add Task in {st.label}</span>
-                        </Button>
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -3057,18 +2366,19 @@ function TasksContent() {
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Theme Color</label>
-                <select
+                <CustomDropdown
                   value={catColor}
-                  onChange={(e) => setCatColor(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
-                >
-                  <option value="violet">Brown / Espresso</option>
-                  <option value="sky">Sky Blue</option>
-                  <option value="emerald">Emerald Green</option>
-                  <option value="amber">Amber / Orange</option>
-                  <option value="rose">Rose Red</option>
-                  <option value="slate">Slate Gray</option>
-                </select>
+                  onChange={setCatColor}
+                  options={[
+                    { value: "violet", label: "Brown / Espresso" },
+                    { value: "sky", label: "Sky Blue" },
+                    { value: "emerald", label: "Emerald Green" },
+                    { value: "amber", label: "Amber / Orange" },
+                    { value: "rose", label: "Rose Red" },
+                    { value: "slate", label: "Slate Gray" },
+                  ]}
+                  triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-semibold"
+                />
               </div>
             </div>
 
@@ -3092,11 +2402,9 @@ function TasksContent() {
                   Allow automated & one-click template dispatches for tasks in this category.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <CustomCheckbox
                 checked={catWhatsAppEnabled}
-                onChange={(e) => setCatWhatsAppEnabled(e.target.checked)}
-                className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                onCheckedChange={(checked) => setCatWhatsAppEnabled(Boolean(checked))}
               />
             </div>
 
@@ -3170,11 +2478,9 @@ function TasksContent() {
                   Enable client broadcast and task alerts for this sub-group.
                 </p>
               </div>
-              <input
-                type="checkbox"
+              <CustomCheckbox
                 checked={subWhatsAppEnabled}
-                onChange={(e) => setSubWhatsAppEnabled(e.target.checked)}
-                className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                onCheckedChange={(checked) => setSubWhatsAppEnabled(Boolean(checked))}
               />
             </div>
 
@@ -3222,17 +2528,15 @@ function TasksContent() {
                   {selectedCategory && (
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-700">Sub-group Column *</label>
-                      <select
+                      <CustomDropdown
                         value={modalSubCategoryId}
-                        onChange={(e) => setModalSubCategoryId(e.target.value)}
-                        className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold focus:border-neutral-900 shadow-xs"
-                      >
-                        {subCategories.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.code || "SUB"})
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setModalSubCategoryId}
+                        options={subCategories.map((s) => ({
+                          value: s.id,
+                          label: `${s.name} (${s.code || "SUB"})`,
+                        }))}
+                        triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-semibold focus:border-neutral-900 shadow-xs"
+                      />
                     </div>
                   )}
 
@@ -3255,41 +2559,38 @@ function TasksContent() {
                       </span>
                       <span className="text-[10px] text-emerald-700 font-bold">Client 360 Allotment</span>
                     </label>
-                    <select
+                    <CustomDropdown
                       value={modalClientId}
-                      onChange={(e) => {
-                        const newCId = e.target.value;
+                      onChange={(newCId) => {
                         setModalClientId(newCId);
                         const matchedProj = projects.find((p) => p.client_id === newCId);
                         if (matchedProj) {
                           setProjectId(matchedProj.id);
                         }
                       }}
-                      className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold focus:border-neutral-900 shadow-xs"
-                      required
-                    >
-                      <option value="">-- Choose Client to Allot --</option>
-                      {clients.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.client_name} ({c.client_code})
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: "", label: "-- Choose Client to Allot --" },
+                        ...clients.map((c) => ({
+                          value: c.id,
+                          label: `${c.client_name} (${c.client_code})`,
+                        })),
+                      ]}
+                      triggerClassName="h-10 rounded-xl border-slate-300 text-xs font-semibold"
+                      placeholder="-- Choose Client to Allot --"
+                    />
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700">Parent Project</label>
-                    <select
+                    <CustomDropdown
                       value={projectId}
-                      onChange={(e) => setProjectId(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold focus:border-neutral-900 shadow-xs"
-                    >
-                      {projects.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.project_name} ({p.project_code})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setProjectId(val)}
+                      options={projects.map((p) => ({
+                        value: p.id,
+                        label: `${p.project_name} (${p.project_code})`,
+                      }))}
+                      triggerClassName="h-10 rounded-xl border-slate-300 text-xs font-semibold"
+                    />
                   </div>
 
                   {/* Subtasks Checklist Builder */}
@@ -3374,159 +2675,53 @@ function TasksContent() {
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Priority</label>
-                        <select
+                        <CustomDropdown
                           value={priority}
-                          onChange={(e) => setPriority(e.target.value as ProjectPriority)}
-                          className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold focus:border-neutral-900"
-                        >
-                          <option value="Low">Low</option>
-                          <option value="Medium">Medium</option>
-                          <option value="High">High</option>
-                          <option value="Urgent">Urgent</option>
-                        </select>
+                          onChange={(val) => setPriority(val as ProjectPriority)}
+                          options={[
+                            { value: "Low", label: "Low" },
+                            { value: "Medium", label: "Medium" },
+                            { value: "High", label: "High" },
+                            { value: "Urgent", label: "Urgent" },
+                          ]}
+                          triggerClassName="h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                        />
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Initial Status</label>
-                        <select
+                        <CustomDropdown
                           value={initialStatus}
-                          onChange={(e) => setInitialStatus(e.target.value as TaskStatus)}
-                          className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold focus:border-neutral-900"
-                        >
-                          {statusNames.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setInitialStatus(val as TaskStatus)}
+                          options={statusNames.map((s) => ({ value: s, label: s }))}
+                          triggerClassName="h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                        />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Start Date</label>
-                        <Input
-                          type="date"
+                        <CustomDatePicker
                           value={startDate}
-                          onChange={(e) => setStartDate(e.target.value)}
-                          className="h-9 text-xs rounded-xl border-slate-300 font-semibold"
+                          onChange={(val) => setStartDate(val)}
+                          placeholder="Select start date"
+                          triggerClassName="h-9 text-xs rounded-xl border-slate-300 font-semibold"
                         />
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Due Date</label>
-                        <Input
-                          type="date"
+                        <CustomDatePicker
                           value={dueDate}
-                          onChange={(e) => setDueDate(e.target.value)}
-                          className="h-9 text-xs rounded-xl border-slate-300 font-semibold"
+                          onChange={(val) => setDueDate(val)}
+                          placeholder="Select due date"
+                          triggerClassName="h-9 text-xs rounded-xl border-slate-300 font-semibold"
                         />
                       </div>
                     </div>
                   </div>
 
-                  {/* Finance & Task Billing Section */}
-                  <div className={`rounded-2xl border transition-all p-4 space-y-3.5 shadow-xs ${
-                    isBillable
-                      ? "border-amber-300 bg-gradient-to-br from-amber-50/80 via-white to-amber-50/30"
-                      : "border-slate-300 bg-white"
-                  }`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5">
-                        <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
-                          isBillable ? "bg-amber-600 text-white" : "bg-slate-200 text-slate-700"
-                        }`}>
-                          <Receipt className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h5 className="text-xs font-extrabold text-[#111827]">
-                              Task Billing & Finance Integration
-                            </h5>
-                            <Badge
-                              variant="outline"
-                              className={isBillable ? "border-amber-300 bg-amber-100 text-amber-900 font-bold text-[10px]" : "border-slate-300 bg-slate-100 text-slate-600 font-bold text-[10px]"}
-                            >
-                              {isBillable ? "Billable Task" : "Non-Billable"}
-                            </Badge>
-                          </div>
-                          <p className="text-[11px] text-[#4b5563] leading-snug">
-                            {isBillable
-                              ? "When completed, this deliverable automatically enters the Single/Bulk Invoice billing register."
-                              : "Operational task excluded from client invoice generation and billing cycles."}
-                          </p>
-                        </div>
-                      </div>
 
-                      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsBillable(false);
-                            setBillingAmount("");
-                          }}
-                          className={`px-2.5 py-1 text-xs font-extrabold rounded-lg transition-all ${
-                            !isBillable ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-                          }`}
-                        >
-                          Non-Billable
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setIsBillable(true)}
-                          className={`px-2.5 py-1 text-xs font-extrabold rounded-lg transition-all ${
-                            isBillable ? "bg-amber-600 text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
-                          }`}
-                        >
-                          Billable
-                        </button>
-                      </div>
-                    </div>
-
-                    {isBillable && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-amber-200/80">
-                        <div className="sm:col-span-1 space-y-1">
-                          <label className="text-[11px] font-extrabold text-[#111827] flex items-center gap-1">
-                            <span>Billable Amount (₹)</span>
-                            <span className="text-rose-600 font-bold">*</span>
-                          </label>
-                          <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#6b7280]">
-                              ₹
-                            </span>
-                            <Input
-                              type="number"
-                              min={1}
-                              step="any"
-                              value={billingAmount}
-                              onChange={(e) => setBillingAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                              placeholder="e.g. 15000"
-                              required={isBillable}
-                              className="pl-7 h-9 rounded-xl border-amber-300 bg-white font-bold text-xs focus:ring-amber-500"
-                            />
-                          </div>
-                          <span className="text-[10px] text-amber-800 font-semibold">
-                            Currency: INR (₹)
-                          </span>
-                        </div>
-
-                        <div className="sm:col-span-2 space-y-1">
-                          <label className="text-[11px] font-extrabold text-[#111827]">
-                            Billing Service Description (Optional)
-                          </label>
-                          <Input
-                            type="text"
-                            value={billingDescription}
-                            onChange={(e) => setBillingDescription(e.target.value)}
-                            placeholder="e.g. Filing charges & statutory audit fees"
-                            className="h-9 rounded-xl border-amber-300 bg-white text-xs"
-                          />
-                          <span className="text-[10px] text-[#4b5563]">
-                            Appears as line-item description in GST Invoice drafts.
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
 
                   {/* WhatsApp Integration Toggle Card */}
                   <div className="rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-50/80 to-teal-50/40 p-4 space-y-3 shadow-xs">
@@ -3544,11 +2739,10 @@ function TasksContent() {
                           </p>
                         </div>
                       </div>
-                      <input
-                        type="checkbox"
+                      <CustomCheckbox
                         checked={taskWhatsAppEnabled}
-                        onChange={(e) => setTaskWhatsAppEnabled(e.target.checked)}
-                        className="h-5 w-5 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0 mt-0.5"
+                        onCheckedChange={(checked) => setTaskWhatsAppEnabled(Boolean(checked))}
+                        className="shrink-0 mt-0.5"
                       />
                     </div>
                     {taskWhatsAppEnabled && (
@@ -3774,7 +2968,7 @@ function TasksContent() {
                 setMoveCopyAction("copy");
                 setIsMoveCopyModalOpen(true);
               }}
-              className="h-8 rounded-full bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-sm"
+              className="h-8 rounded-full bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-sm"
             >
               <FolderInput className="h-3.5 w-3.5" />
               <span>Copy / Move to...</span>
@@ -3895,7 +3089,7 @@ function TasksContent() {
                   type="button"
                   variant={moveCopyAction === "move" ? "default" : "outline"}
                   onClick={() => setMoveCopyAction("move")}
-                  className={`text-xs font-bold h-9 ${moveCopyAction === "move" ? "bg-[#272769] hover:bg-[#1E1E4F] text-white" : ""}`}
+                  className={`text-xs font-bold h-9 ${moveCopyAction === "move" ? "bg-[#1E1E56] hover:bg-[#1E1E4F] text-white" : ""}`}
                 >
                   <ArrowRightLeft className="h-3.5 w-3.5 mr-1.5" />
                   Move Tasks
@@ -3907,22 +3101,20 @@ function TasksContent() {
               <label className="text-xs font-bold text-slate-700 block mb-1.5">
                 Destination Sub-Category
               </label>
-              <select
+              <CustomDropdown
                 value={moveCopyTargetSubId}
-                onChange={(e) => setMoveCopyTargetSubId(e.target.value)}
-                className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-violet-500"
-              >
-                <option value="">-- Choose Sub-Category --</option>
-                {categories.map((cat) => (
-                  <optgroup key={cat.id} label={cat.name}>
-                    {(cat.sub_categories || []).map((sub) => (
-                      <option key={sub.id} value={sub.id}>
-                        {cat.name} → {sub.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+                onChange={setMoveCopyTargetSubId}
+                options={[
+                  { value: "", label: "-- Choose Sub-Category --" },
+                  ...categories.flatMap((cat) =>
+                    (cat.sub_categories || []).map((sub) => ({
+                      value: sub.id,
+                      label: `${cat.name} → ${sub.name}`,
+                    }))
+                  ),
+                ]}
+                triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-medium focus:ring-2 focus:ring-violet-500"
+              />
             </div>
           </div>
 

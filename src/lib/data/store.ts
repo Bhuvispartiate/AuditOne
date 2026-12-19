@@ -180,78 +180,7 @@ export const DEFAULT_TASK_STATUSES: TaskStatusConfig[] = [
 
 export const DEFAULT_TASK_CATEGORIES: TaskCategory[] = [];
 
-export const DEFAULT_VAULT_CATEGORIES: VaultCategoryItem[] = [
-  {
-    id: "vcat-tax",
-    name: "Taxation",
-    code: "TAX",
-    description: "GST, Income Tax, TRACES, TDS portals & credentials",
-    color: "violet",
-    icon: "Receipt",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-mca",
-    name: "Corporate / MCA",
-    code: "MCA",
-    description: "MCA21 V3, ROC, Director KYC, DIN logins",
-    color: "sky",
-    icon: "Building2",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-bank",
-    name: "Banking & Finance",
-    code: "BNK",
-    description: "Corporate net banking, payment gateways, DEMAT accounts",
-    color: "emerald",
-    icon: "Briefcase",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-pay",
-    name: "Payroll & Labour",
-    code: "PAY",
-    description: "EPFO Unified Portal, ESIC, Professional Tax, Labour welfare",
-    color: "amber",
-    icon: "Users",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-gov",
-    name: "Government & DGFT",
-    code: "GOV",
-    description: "DGFT, Icegate Customs, MSME/Udyam, Startup India",
-    color: "rose",
-    icon: "ShieldCheck",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-cloud",
-    name: "Cloud & Software",
-    code: "CLD",
-    description: "Tally on Cloud, Zoho, QuickBooks, ERP, AWS, Hosting",
-    color: "indigo",
-    icon: "Folder",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-  {
-    id: "vcat-other",
-    name: "Other",
-    code: "OTH",
-    description: "General vendor portals, utility accounts, custom logins",
-    color: "slate",
-    icon: "Layers",
-    created_at: new Date().toISOString(),
-    is_system: true,
-  },
-];
+export const DEFAULT_VAULT_CATEGORIES: VaultCategoryItem[] = [];
 
 export const DEFAULT_DOCUMENT_FOLDERS: DocumentFolder[] = [
   {
@@ -410,6 +339,15 @@ class PMSDataStore {
   private approvalLogs: InvoiceApprovalLog[] = [];
   private currentUser: Employee = DEFAULT_OWNER;
   private authenticated: boolean = false;
+  private authResolved: boolean = false;
+  private splashActive: boolean = true;
+  private firmName: string = (() => {
+    try {
+      return localStorage.getItem("auditone_firm_name") || "AuditOne Professional Services";
+    } catch {
+      return "AuditOne Professional Services";
+    }
+  })();
   private ownerActivities: OwnerActivity[] = [
     {
       id: "act-own-01",
@@ -534,10 +472,46 @@ class PMSDataStore {
         this.whatsAppTemplates = whatsappTemplates;
       }
       if (employees !== null) {
-        this.employees = employees;
-        const adminEmp = this.employees.find((e) => isSuperAdminEmail(e.email));
-        if (adminEmp) {
-          this.currentUser = adminEmp;
+        this.employees = employees.map((e) =>
+          isSuperAdminEmail(e.email)
+            ? {
+                ...e,
+                role_code: "SUPER_ADMIN" as const,
+                designation_name: "Super Administrator",
+                is_active: true,
+                employment_status: "Active" as const,
+              }
+            : e
+        );
+        if (this.currentUser) {
+          const currentEmail = (this.currentUser.email || "").trim().toLowerCase();
+          const currentId = this.currentUser.id;
+          const matchedUser = this.employees.find(
+            (e) =>
+              (currentId && e.id === currentId) ||
+              (currentEmail && (e.email || "").trim().toLowerCase() === currentEmail)
+          );
+          if (matchedUser) {
+            if (isSuperAdminEmail(matchedUser.email) || isSuperAdminEmail(currentEmail)) {
+              this.currentUser = {
+                ...matchedUser,
+                role_code: "SUPER_ADMIN",
+                designation_name: "Super Administrator",
+                is_active: true,
+                employment_status: "Active",
+              };
+            } else {
+              this.currentUser = matchedUser;
+            }
+          } else if (isSuperAdminEmail(currentEmail)) {
+            this.currentUser = {
+              ...this.currentUser,
+              role_code: "SUPER_ADMIN",
+              designation_name: "Super Administrator",
+              is_active: true,
+              employment_status: "Active",
+            };
+          }
         }
       }
       if (documents !== null) this.documents = documents;
@@ -599,9 +573,49 @@ class PMSDataStore {
     return this.loadAllFromSupabase();
   }
 
-  // Active Session User
+  // Active Session User & Splash State
+  isSplashActive(): boolean {
+    return this.splashActive;
+  }
+
+  setSplashActive(active: boolean) {
+    if (this.splashActive !== active) {
+      this.splashActive = active;
+      this.notify();
+    }
+  }
+
+  isAuthResolved(): boolean {
+    return this.authResolved;
+  }
+
+  setAuthResolved(resolved: boolean = true) {
+    if (this.authResolved !== resolved) {
+      this.authResolved = resolved;
+      this.notify();
+    }
+  }
+
+  isReady(): boolean {
+    return this.authResolved && this.isStoreLoaded;
+  }
+
   isAuthenticated(): boolean {
     return this.authenticated;
+  }
+
+  getFirmName(): string {
+    return this.firmName || "AuditOne Professional Services";
+  }
+
+  setFirmName(name: string) {
+    this.firmName = name.trim() || "AuditOne Professional Services";
+    try {
+      localStorage.setItem("auditone_firm_name", this.firmName);
+    } catch {
+      // Ignore localStorage errors
+    }
+    this.notify();
   }
 
   getCurrentUser(): Employee {
@@ -642,17 +656,22 @@ class PMSDataStore {
           ...admin,
           email: normalized,
           role_code: "SUPER_ADMIN",
+          designation_name: "Super Administrator",
           is_active: true,
           employment_status: "Active",
-          full_name:
-            fullName && admin.full_name === "System Administrator" ? fullName : admin.full_name,
+          full_name: fullName || admin.full_name || "Super Administrator",
         };
         this.employees = this.employees.map((e) => (e.id === admin!.id ? admin! : e));
       } else {
         admin = {
           ...DEFAULT_SYSTEM_ADMIN,
+          id: "emp-superadmin-01",
           email: normalized,
-          full_name: fullName || DEFAULT_SYSTEM_ADMIN.full_name,
+          full_name: fullName || "Super Administrator",
+          role_code: "SUPER_ADMIN",
+          designation_name: "Super Administrator",
+          is_active: true,
+          employment_status: "Active",
         };
         this.employees = [admin, ...this.employees];
       }
@@ -3478,34 +3497,35 @@ class PMSDataStore {
       updated_at: new Date().toISOString(),
     };
 
-    this.invoices.unshift(newInvoice);
+    const confirmed = await insertInvoiceToDb(newInvoice);
+    this.invoices.unshift(confirmed);
     this.addActivityLog(
       `Created invoice ${invoice_number} for ₹${netPayable.toLocaleString("en-IN")}`,
       "invoice",
-      id
+      confirmed.id
     );
 
     const paidInit = Math.max(0, Math.min(Number(initial_paid_amount || 0), netPayable));
     if (paidInit > 0) {
+      const isPartialInit = paidInit < netPayable - 0.01;
       await this.recordPayment({
-        client_id: newInvoice.client_id,
-        client_name: newInvoice.client_name || newInvoice.client_legal_name,
-        invoice_id: newInvoice.id,
-        invoice_number: newInvoice.invoice_number,
-        service_engagement_id: newInvoice.service_engagement_id,
-        payment_date: newInvoice.invoice_date,
+        client_id: confirmed.client_id,
+        client_name: confirmed.client_name || confirmed.client_legal_name,
+        invoice_id: confirmed.id,
+        invoice_number: confirmed.invoice_number,
+        service_engagement_id: confirmed.service_engagement_id,
+        payment_date: confirmed.invoice_date,
         amount: paidInit,
         payment_mode: payment_mode || "Bank Transfer",
         transaction_reference: transaction_reference || "",
         received_by: this.currentUser?.id,
         received_by_name: this.currentUser?.full_name || "System Administrator",
-        remarks: `Initial payment recorded at invoice creation (${newInvoice.invoice_number})`,
+        remarks: `Initial payment recorded at invoice creation (${confirmed.invoice_number})`,
+        payment_type: isPartialInit ? "Partial Payment" : "Full Payment",
         status: "Completed"
       });
     }
 
-    const confirmed = await insertInvoiceToDb(newInvoice);
-    this.invoices.unshift(confirmed);
     this.notify();
     return confirmed;
   }
@@ -3549,15 +3569,45 @@ class PMSDataStore {
   }
 
   async recordPayment(paymentData: Omit<Payment, "id" | "payment_number" | "created_at">): Promise<Payment> {
-    const nextNum = this.payments.length + 1;
     const year = new Date().getFullYear();
-    const payment_number = `PAY/${year}/${String(nextNum).padStart(5, "0")}`;
+    const maxExistingSeq = this.payments.reduce((max, p) => {
+      const m = p.payment_number?.match(/(\d+)$/);
+      const num = m ? parseInt(m[1], 10) : 0;
+      return Number.isFinite(num) && num > max ? num : max;
+    }, this.payments.length);
+    let nextNum = maxExistingSeq + 1;
+    let payment_number = `PAY/${year}/${String(nextNum).padStart(5, "0")}`;
+    while (this.payments.some((p) => p.payment_number === payment_number)) {
+      nextNum += 1;
+      payment_number = `PAY/${year}/${String(nextNum).padStart(5, "0")}`;
+    }
     const id = ensureUuid();
+
+    const inv = paymentData.invoice_id
+      ? this.invoices.find((i) => i.id === paymentData.invoice_id)
+      : undefined;
+    const existingForInvoice = paymentData.invoice_id
+      ? this.payments.filter(
+          (p) => p.invoice_id === paymentData.invoice_id && p.status === "Completed"
+        )
+      : [];
+    const payableTotal = inv ? (inv.net_payable ?? inv.grand_total) : paymentData.amount;
+    const isPartial =
+      paymentData.payment_type === "Partial Payment" ||
+      existingForInvoice.length > 0 ||
+      (inv ? paymentData.amount < payableTotal - 0.01 : false);
+
+    if (isPartial && existingForInvoice.length > 0) {
+      existingForInvoice.forEach((prevPay) => {
+        prevPay.payment_type = "Partial Payment";
+      });
+    }
 
     const newPayment: Payment = {
       ...paymentData,
       id,
       payment_number,
+      payment_type: isPartial ? "Partial Payment" : "Full Payment",
       status: "Completed",
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -3567,38 +3617,38 @@ class PMSDataStore {
     this.payments.unshift(confirmed);
 
     // If allocated to an invoice, recalculate outstanding balance automatically
-    if (newPayment.invoice_id) {
-      const inv = this.invoices.find(i => i.id === newPayment.invoice_id);
-      if (inv) {
-        const payableTotal = inv.net_payable ?? inv.grand_total;
-        inv.paid_amount = Math.min(payableTotal, inv.paid_amount + newPayment.amount);
-        inv.outstanding_balance = Math.max(0, payableTotal - inv.paid_amount);
-        if (inv.outstanding_balance <= 0.01) {
-          inv.outstanding_balance = 0;
-          inv.status = "Paid";
-        } else if (inv.paid_amount > 0) {
-          inv.status = "Partially Paid";
-        }
-        void updateInvoiceInDb(inv.id, {
-          paid_amount: inv.paid_amount,
-          outstanding_balance: inv.outstanding_balance,
-          status: inv.status,
-        }).catch(() => {});
+    if (confirmed.invoice_id && inv) {
+      inv.paid_amount = Math.round(Math.min(payableTotal, inv.paid_amount + confirmed.amount) * 100) / 100;
+      inv.outstanding_balance = Math.round(Math.max(0, payableTotal - inv.paid_amount) * 100) / 100;
+      if (inv.outstanding_balance <= 0.01) {
+        inv.outstanding_balance = 0;
+        inv.status = "Paid";
+      } else if (inv.paid_amount > 0) {
+        inv.status = "Partially Paid";
       }
+      await updateInvoiceInDb(inv.id, {
+        paid_amount: inv.paid_amount,
+        outstanding_balance: inv.outstanding_balance,
+        status: inv.status,
+      });
     }
 
-    this.addActivityLog(`Recorded payment ${payment_number} of ₹${newPayment.amount} via ${newPayment.payment_mode}`, "payment", id);
+    this.addActivityLog(
+      `Recorded ${isPartial ? "partial " : ""}payment ${confirmed.payment_number} of ₹${confirmed.amount} via ${confirmed.payment_mode}`,
+      "payment",
+      confirmed.id
+    );
     this.addNotification(
       this.currentUser.id,
-      `Payment Received: ₹${newPayment.amount.toLocaleString("en-IN")}`,
-      `Payment ${payment_number} from ${newPayment.client_name || "Client"} recorded.`,
+      `Payment Received: ₹${confirmed.amount.toLocaleString("en-IN")}`,
+      `Payment ${confirmed.payment_number} from ${confirmed.client_name || "Client"} recorded.`,
       "payment_received",
       "payment",
-      id
+      confirmed.id
     );
     this.persist();
 
-    return newPayment;
+    return confirmed;
   }
 
   /**
@@ -4468,6 +4518,8 @@ class PMSDataStore {
     const unique: Employee[] = [];
     for (const emp of this.employees) {
       if (!emp) continue;
+      // Super Admin is platform supervisor, NOT an employee of the firm
+      if (emp.role_code === "SUPER_ADMIN" || isSuperAdminEmail(emp.email)) continue;
       const nameKey = (emp.full_name || "").trim().toLowerCase();
       if (!seen.has(emp.id) && !seen.has(nameKey)) {
         seen.add(emp.id);

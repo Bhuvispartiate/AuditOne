@@ -30,8 +30,8 @@ export function isOwner(user?: Employee | null): boolean {
 }
 
 export function canManageAdmins(user?: Employee | null): boolean {
-  // Owner has exclusive CRUD over Admins
-  return isOwner(user);
+  // Super Admin or Owner can manage Admins
+  return isSuperAdmin(user) || isOwner(user);
 }
 
 export function canManageOwnerAccount(user?: Employee | null): boolean {

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
@@ -34,16 +35,21 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center p-4 bg-[#f4f5f7]">
       <div className="w-full max-w-md">
-        {/* Brand Header — Linear Audit PMS */}
-        <div className="text-center mb-8">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-900 text-white font-black text-base tracking-tight shadow-md mb-3">
-            LA
+        {/* Brand Header — AuditOne */}
+        <div className="text-center mb-8 flex flex-col items-center">
+          <div className="flex items-center justify-center whitespace-nowrap mb-1">
+            <span className="text-3xl font-black tracking-tight text-[#1E1E4F]">
+              Audit
+            </span>
+            <span className="text-3xl font-black tracking-tight text-[#2DD4BF] ml-0.5">
+              One
+            </span>
+            <div className="ml-2 flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2DD4BF] via-[#16A6A1] to-[#0F766E] text-white shadow-[0_0_15px_rgba(45,212,191,0.35)]">
+              <Zap className="h-4.5 w-4.5 fill-white text-white drop-shadow-xs" />
+            </div>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-[#111827]">
-            Linear Audit PMS
-          </h1>
           <p className="text-xs font-semibold text-[#6b7280] uppercase tracking-widest mt-1">
-            Enterprise Professional Services Suite
+            Auditing & Accounting ERP
           </p>
         </div>
 

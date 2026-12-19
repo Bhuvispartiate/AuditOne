@@ -8,18 +8,20 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-[#272769] text-white",
+          "border-transparent bg-[#1E1E56] text-white",
         secondary:
           "border-transparent bg-[#E3E2F5] text-[#1E1E4F]",
         destructive:
           "border-transparent bg-rose-50 text-rose-700 border-rose-200",
         outline: "text-[#55557A] border-[#E6E4F0] bg-white",
-        success: "border-transparent bg-[#E3E2F5] text-[#272769]",
+        cyan: "border border-[#2DD4BF]/35 bg-[#2DD4BF]/15 text-[#0F766E] font-bold",
+        electricCyan: "border-transparent bg-[#2DD4BF] text-[#0C1433] font-extrabold shadow-[0_0_12px_rgba(45,212,191,0.35)]",
+        success: "border-transparent bg-[#E3E2F5] text-[#1E1E56]",
         warning: "border-transparent bg-[#F6E4C5] text-[#6B4A12]",
-        ontrack: "border-transparent bg-[#E3E2F5] text-[#272769]",
+        ontrack: "border-transparent bg-[#E3E2F5] text-[#1E1E56]",
         atrisk: "border-transparent bg-[#F6E4C5] text-[#6B4A12]",
         info: "border-transparent bg-sky-50 text-sky-700",
-        purple: "border-transparent bg-[#E3E2F5] text-[#272769]",
+        purple: "border-transparent bg-[#E3E2F5] text-[#1E1E56]",
         lime: "border-transparent bg-[#F6E4C5] text-[#6B4A12]",
         gold: "border-transparent bg-[#E0A95C] text-[#1E1E4F]",
       },

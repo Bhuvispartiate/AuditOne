@@ -35,6 +35,7 @@ import { formatDate } from "@/lib/utils";
 import { Client, Project, Task, TaskCategory, TaskSubCategory, WhatsAppTemplate, WorkflowTemplate } from "@/types";
 import { UpgradeModal } from "@/components/subscription/upgrade-modal";
 import { toast } from "sonner";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 
 interface WhatsAppChatDialogProps {
   open: boolean;
@@ -618,10 +619,9 @@ export function WhatsAppChatDialog({
                     <p className="text-[11px] text-amber-800 leading-relaxed">
                       Select a client below to allot to the tasks in this {subCategory ? "sub-group" : "category"} and dispatch:
                     </p>
-                    <select
+                    <CustomDropdown
                       value=""
-                      onChange={async (e) => {
-                        const newCId = e.target.value;
+                      onChange={async (newCId) => {
                         if (!newCId) return;
                         try {
                           if (subCategory) {
@@ -646,15 +646,15 @@ export function WhatsAppChatDialog({
                           toast.error(err?.message || "Failed to allot client");
                         }
                       }}
-                      className="w-full h-9 rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold text-slate-800 shadow-xs focus:ring-amber-500 focus:border-amber-500"
-                    >
-                      <option value="">-- Choose Client to Allot &amp; Dispatch --</option>
-                      {allClients.map((cl) => (
-                        <option key={cl.id} value={cl.id}>
-                          {cl.client_name} ({cl.client_code})
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: "", label: "-- Choose Client to Allot & Dispatch --" },
+                        ...allClients.map((cl) => ({
+                          value: cl.id,
+                          label: `${cl.client_name} (${cl.client_code})`,
+                        })),
+                      ]}
+                      triggerClassName="w-full h-9 rounded-xl border-amber-300 text-xs font-bold text-slate-800 shadow-xs"
+                    />
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -662,17 +662,15 @@ export function WhatsAppChatDialog({
                       <label className="text-[11px] font-bold text-slate-700 block mb-1">
                         Select Allocated Client:
                       </label>
-                      <select
+                      <CustomDropdown
                         value={activeAllocatedItem?.client?.id || ""}
-                        onChange={(e) => handleSelectClient(e.target.value)}
-                        className="w-full h-9 rounded-xl border border-emerald-300 bg-white px-2.5 text-xs font-bold text-slate-800 shadow-xs focus:ring-emerald-500 focus:border-emerald-500"
-                      >
-                        {allocatedClients.map(({ client, taskCount }) => (
-                          <option key={client.id} value={client.id}>
-                            {client.client_name} · ({taskCount} task{taskCount > 1 ? "s" : ""})
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => handleSelectClient(val)}
+                        options={allocatedClients.map(({ client, taskCount }) => ({
+                          value: client.id,
+                          label: `${client.client_name} · (${taskCount} task${taskCount > 1 ? "s" : ""})`,
+                        }))}
+                        triggerClassName="w-full h-9 rounded-xl border-emerald-300 text-xs font-bold text-slate-800 shadow-xs"
+                      />
                     </div>
 
                     {/* Quick switch chips if multiple allocated clients */}
@@ -724,10 +722,9 @@ export function WhatsAppChatDialog({
                 <p className="text-[11px] text-amber-800">
                   Select a client below to allot to this task and auto-fill contact details:
                 </p>
-                <select
+                <CustomDropdown
                   value=""
-                  onChange={async (e) => {
-                    const newCId = e.target.value;
+                  onChange={async (newCId) => {
                     if (!newCId || !task) return;
                     setSelectedClientId(newCId);
                     try {
@@ -749,15 +746,15 @@ export function WhatsAppChatDialog({
                       toast.error(err?.message || "Failed to allot client");
                     }
                   }}
-                  className="w-full h-9 rounded-xl border border-amber-300 bg-white px-2.5 text-xs font-bold text-slate-800 shadow-xs focus:ring-amber-500 focus:border-amber-500"
-                >
-                  <option value="">-- Choose Client to Allot &amp; Message --</option>
-                  {allClients.map((cl) => (
-                    <option key={cl.id} value={cl.id}>
-                      {cl.client_name} ({cl.client_code})
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: "-- Choose Client to Allot & Message --" },
+                    ...allClients.map((cl) => ({
+                      value: cl.id,
+                      label: `${cl.client_name} (${cl.client_code})`,
+                    })),
+                  ]}
+                  triggerClassName="w-full h-9 rounded-xl border-amber-300 text-xs font-bold text-slate-800 shadow-xs"
+                />
               </div>
             )}
 
@@ -833,18 +830,18 @@ export function WhatsAppChatDialog({
                 </span>
               </div>
 
-              <select
+              <CustomDropdown
                 value={selectedTemplateId}
-                onChange={(e) => handleTemplateSelect(e.target.value)}
-                className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800"
-              >
-                <option value="custom">-- Custom Message (No Template) --</option>
-                {templates.map((tpl: WhatsAppTemplate) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    [{tpl.category}] {tpl.title}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => handleTemplateSelect(val)}
+                options={[
+                  { value: "custom", label: "-- Custom Message (No Template) --" },
+                  ...templates.map((tpl: WhatsAppTemplate) => ({
+                    value: tpl.id,
+                    label: `[${tpl.category}] ${tpl.title}`,
+                  })),
+                ]}
+                triggerClassName="w-full h-9 rounded-xl border-slate-300 text-xs font-semibold text-slate-800"
+              />
 
               {/* Template pills */}
               <div className="space-y-1 max-h-36 overflow-y-auto pr-1">

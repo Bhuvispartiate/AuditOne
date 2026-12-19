@@ -60,6 +60,8 @@ import {
 import { formatBytes, formatDate } from "@/lib/utils";
 import { DocumentCategory, DocumentFolder, FileObject, UniversalRecycleBinItem } from "@/types";
 import { toast } from "sonner";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
 // Compute remaining recovery days within the 25-day retention window
 function getDaysRemaining(recoveryDeadline?: string, deletedAt?: string): number {
@@ -425,79 +427,29 @@ function DocumentsContent() {
     setPermDeleteInput("");
   };
 
+  if (currentTab === "active") {
+    return (
+      <div className="h-[calc(100dvh-7.5rem)] flex items-center justify-center overflow-hidden">
+        <FeatureLockdown feature="documents" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pb-12">
-      {/* HEADER & CENTRALIZED RECOVERY NAVIGATION */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E6E4F0] pb-4">
-        <div>
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#1E1E4F]">
-            Documents &amp; Records
-          </h1>
-          <p className="text-xs sm:text-sm text-[#55557A] mt-1 font-medium">
-            Manage firm documents, folders, and recover deleted items from the Recycle Bin within the 25-day retention window.
-          </p>
-        </div>
-
-        {/* View Switcher Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0]">
-          <button
-            type="button"
-            onClick={() => handleTabSwitch("active")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              currentTab === "active"
-                ? "bg-[#272769] text-white shadow-xs"
-                : "text-[#55557A] hover:text-[#1E1E4F] hover:bg-white"
-            }`}
-          >
-            <FileText className="h-4 w-4" />
-            <span>Documents</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                currentTab === "active"
-                  ? "bg-white/20 text-white"
-                  : "bg-[#E3E2F5] text-[#272769]"
-              }`}
-            >
-              {documents.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabSwitch("recycle-bin")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              currentTab === "recycle-bin"
-                ? "bg-[#272769] text-white shadow-xs"
-                : "text-[#55557A] hover:text-[#1E1E4F] hover:bg-white"
-            }`}
-          >
-            <Trash2 className="h-4 w-4 text-rose-500" />
-            <span>Recycle Bin</span>
-            {universalRecycleBin.length > 0 && (
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                  currentTab === "recycle-bin"
-                    ? "bg-rose-500 text-white"
-                    : "bg-rose-100 text-rose-700"
-                }`}
-              >
-                {universalRecycleBin.length}
-              </span>
-            )}
-          </button>
-        </div>
+      <div className="flex items-center justify-between gap-4 border-b border-[#E6E4F0] pb-3">
+        <button
+          type="button"
+          onClick={() => handleTabSwitch("active")}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#55557A] hover:text-[#1E1E4F] hover:bg-white border border-[#E6E4F0] transition-colors cursor-pointer"
+        >
+          <FileText className="h-4 w-4" />
+          <span>&larr; Back to Documents</span>
+        </button>
+        <span className="text-xs font-semibold text-[#55557A]">
+          Universal Recycle Bin ({universalRecycleBin.length} items)
+        </span>
       </div>
-
-      {/* ========================================================================= */}
-      {/* VIEW 1: ACTIVE REPOSITORY                                                 */}
-      {/* ========================================================================= */}
-      {currentTab === "active" && (
-        <FeatureLockdown
-          feature="documents"
-          onAlternativeAction={() => handleTabSwitch("recycle-bin")}
-          alternativeActionLabel={`View Recycle Bin (${universalRecycleBin.length})`}
-        />
-      )}
 
       {/* END VIEW 1 */}
       {false && (
@@ -1135,18 +1087,18 @@ function DocumentsContent() {
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Associated Client (Optional)</label>
-                <select
+                <CustomDropdown
                   value={folderClientId}
-                  onChange={(e) => setFolderClientId(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
-                >
-                  <option value="">General Firm Practice (No Client)</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.client_name} ({c.client_code})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setFolderClientId}
+                  options={[
+                    { value: "", label: "General Firm Practice (No Client)" },
+                    ...clients.map((c) => ({
+                      value: c.id,
+                      label: `${c.client_name} (${c.client_code})`,
+                    })),
+                  ]}
+                  triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-semibold"
+                />
               </div>
 
               <div className="space-y-1">
@@ -1205,59 +1157,55 @@ function DocumentsContent() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Category</label>
-                  <select
+                  <CustomDropdown
                     value={fileCategory}
-                    onChange={(e) => setFileCategory(e.target.value as DocumentCategory)}
-                    className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
-                  >
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setFileCategory(val as DocumentCategory)}
+                    options={categories.map((c) => ({
+                      value: c,
+                      label: c,
+                    }))}
+                    triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-semibold"
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Associated Client</label>
-                  <select
+                  <CustomDropdown
                     value={associatedClientId}
-                    onChange={(e) => setAssociatedClientId(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
-                  >
-                    {clients.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.client_name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setAssociatedClientId}
+                    options={clients.map((c) => ({
+                      value: c.id,
+                      label: c.client_name,
+                    }))}
+                    triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-semibold"
+                  />
                 </div>
               </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Target Folder (Optional)</label>
-                <select
+                <CustomDropdown
                   value={associatedFolderId}
-                  onChange={(e) => setAssociatedFolderId(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
-                >
-                  <option value="">Root / Direct Upload</option>
-                  {folders.map((fld) => (
-                    <option key={fld.id} value={fld.id}>
-                      {fld.name} ({fld.path})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAssociatedFolderId}
+                  options={[
+                    { value: "", label: "Root / Direct Upload" },
+                    ...folders.map((fld) => ({
+                      value: fld.id,
+                      label: `${fld.name} (${fld.path})`,
+                    })),
+                  ]}
+                  triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-semibold"
+                />
               </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">
                   Expiry Date (Optional for licenses / certs)
                 </label>
-                <Input
-                  type="date"
+                <CustomDatePicker
                   value={expiryDate}
-                  onChange={(e) => setExpiryDate(e.target.value)}
+                  onChange={setExpiryDate}
+                  triggerClassName="w-full h-10 rounded-xl border-slate-300 text-xs font-semibold"
                 />
               </div>
 

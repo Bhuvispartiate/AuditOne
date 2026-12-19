@@ -562,7 +562,11 @@ export async function updateProjectInDb(id: string, updates: Partial<Project>): 
 
 export async function deleteProjectFromDb(id: string): Promise<void> {
   const supabase = createClient();
-  await supabase.from("projects").delete().eq("id", id);
+  const res = await supabase.from("projects").delete().eq("id", id);
+  if (res.error) {
+    console.error("Direct Supabase deleteProject error:", res.error);
+    throw new Error(res.error.message || "Failed to delete project from database.");
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -1177,7 +1181,11 @@ export async function insertInvoiceToDb(invoice: Invoice): Promise<Invoice> {
     notes: invoice.notes || null,
     terms_and_conditions: invoice.terms_conditions || null,
   };
-  await supabase.from("invoices").insert(invRow);
+  const invRes = await supabase.from("invoices").insert(invRow);
+  if (invRes.error) {
+    console.error("Direct Supabase insertInvoice error:", invRes.error);
+    throw new Error(invRes.error.message || "Failed to save invoice to database.");
+  }
 
   if (invoice.items && invoice.items.length > 0) {
     const itemRows = invoice.items.map((item, idx) => ({
@@ -1191,7 +1199,10 @@ export async function insertInvoiceToDb(invoice: Invoice): Promise<Invoice> {
       line_total: Number(item.total_amount || item.taxable_amount) || 0.0,
       item_order: idx + 1,
     }));
-    await supabase.from("invoice_items").insert(itemRows);
+    const itemsRes = await supabase.from("invoice_items").insert(itemRows);
+    if (itemsRes.error) {
+      console.warn("Direct Supabase insertInvoiceItems warning:", itemsRes.error);
+    }
   }
 
   return { ...invoice, id: iid };
@@ -1206,7 +1217,11 @@ export async function updateInvoiceInDb(id: string, updates: Partial<Invoice>): 
   if ("terms_conditions" in updates) dbUpdates.terms_and_conditions = updates.terms_conditions;
 
   if (Object.keys(dbUpdates).length > 0) {
-    await supabase.from("invoices").update(dbUpdates).eq("id", id);
+    const res = await supabase.from("invoices").update(dbUpdates).eq("id", id);
+    if (res.error) {
+      console.error("Direct Supabase updateInvoice error:", res.error);
+      throw new Error(res.error.message || "Failed to update invoice in database.");
+    }
   }
 }
 
@@ -1217,43 +1232,138 @@ export async function deleteInvoiceFromDb(id: string): Promise<void> {
 
 export async function fetchPaymentsFromDb(): Promise<Payment[]> {
   const supabase = createClient();
-  const res = await supabase.from("payments").select("*").order("payment_date", { ascending: false });
-  if (res.error) {
-    console.warn("Direct Supabase fetchPayments error:", res.error);
+  const [payRes, allocRes, cliRes, invRes] = await Promise.all([
+    supabase.from("payments").select("*").order("created_at", { ascending: false }),
+    supabase.from("payment_allocations").select("*"),
+    supabase.from("clients").select("id, client_name, legal_name"),
+    supabase.from("invoices").select("id, invoice_number"),
+  ]);
+
+  if (payRes.error) {
+    console.warn("Direct Supabase fetchPayments error:", payRes.error);
     return [];
   }
-  return (res.data || []).map((row: any) => ({
-    id: row.id,
-    payment_number: row.payment_number,
-    invoice_id: row.invoice_id,
-    client_id: row.client_id,
-    payment_date: row.payment_date,
-    amount: Number(row.amount) || 0.0,
-    payment_mode: row.payment_mode || "Bank Transfer",
-    transaction_reference: row.reference_number || row.transaction_reference,
-    remarks: row.notes || row.remarks,
-    status: row.status || "Completed",
-    created_at: row.created_at || new Date().toISOString(),
-  }));
+
+  const allocByPaymentId = new Map<string, string>();
+  if (!allocRes.error && allocRes.data) {
+    for (const a of allocRes.data as any[]) {
+      if (a.payment_id && a.invoice_id && !allocByPaymentId.has(a.payment_id)) {
+        allocByPaymentId.set(a.payment_id, a.invoice_id);
+      }
+    }
+  }
+
+  const clientNameById = new Map<string, string>();
+  if (!cliRes.error && cliRes.data) {
+    for (const c of cliRes.data as any[]) {
+      clientNameById.set(c.id, c.legal_name || c.client_name || "");
+    }
+  }
+
+  const invoiceNumById = new Map<string, string>();
+  if (!invRes.error && invRes.data) {
+    for (const i of invRes.data as any[]) {
+      if (i.id && i.invoice_number) {
+        invoiceNumById.set(i.id, i.invoice_number);
+      }
+    }
+  }
+
+  return (payRes.data || []).map((row: any) => {
+    const invoiceId = row.invoice_id || allocByPaymentId.get(row.id) || undefined;
+    return {
+      id: row.id,
+      payment_number: row.payment_number,
+      invoice_id: invoiceId,
+      invoice_number: row.invoice_number || (invoiceId ? invoiceNumById.get(invoiceId) : undefined),
+      client_id: row.client_id,
+      client_name: row.client_name || (row.client_id ? clientNameById.get(row.client_id) : undefined),
+      payment_date: row.payment_date,
+      amount: Number(row.amount) || 0.0,
+      payment_mode: row.payment_mode || "Bank Transfer",
+      transaction_reference: row.transaction_reference || row.reference_number || undefined,
+      remarks: row.notes || row.remarks || undefined,
+      status: row.status || "Completed",
+      created_at: row.created_at || new Date().toISOString(),
+    };
+  });
 }
 
 export async function insertPaymentToDb(payment: Payment): Promise<Payment> {
   const supabase = createClient();
   const pid = ensureUuid(payment.id);
-  const row = {
+  let paymentNumber = payment.payment_number || `PAY-${pid.slice(0, 6).toUpperCase()}`;
+
+  const buildSchemaARow = (payNum: string): Record<string, unknown> => ({
     id: pid,
-    payment_number: payment.payment_number || `PAY-${pid.slice(0, 6).toUpperCase()}`,
-    invoice_id: payment.invoice_id || null,
+    payment_number: payNum,
     client_id: payment.client_id || null,
     payment_date: payment.payment_date,
     amount: Number(payment.amount) || 0.0,
     payment_mode: payment.payment_mode || "Bank Transfer",
-    reference_number: payment.transaction_reference || null,
+    transaction_reference: payment.transaction_reference || null,
     notes: payment.remarks || null,
     status: payment.status || "Completed",
-  };
-  await supabase.from("payments").insert(row);
-  return { ...payment, id: pid };
+  });
+
+  const buildSchemaBRow = (payNum: string): Record<string, unknown> => ({
+    id: pid,
+    payment_number: payNum,
+    client_id: payment.client_id || null,
+    invoice_id: payment.invoice_id || null,
+    payment_date: payment.payment_date,
+    amount: Number(payment.amount) || 0.0,
+    payment_mode: payment.payment_mode || "Bank Transfer",
+    transaction_reference: payment.transaction_reference || null,
+    remarks: payment.remarks || null,
+    status: payment.status || "Completed",
+  });
+
+  let useSchemaB = false;
+  let res = await supabase.from("payments").insert(buildSchemaARow(paymentNumber));
+
+  // If payments table uses Schema B (remarks + invoice_id instead of notes)
+  if (
+    res.error &&
+    (res.error.code === "PGRST204" ||
+      res.error.code === "42703" ||
+      res.error.message?.includes("notes") ||
+      res.error.message?.includes("column"))
+  ) {
+    useSchemaB = true;
+    res = await supabase.from("payments").insert(buildSchemaBRow(paymentNumber));
+  }
+
+  // Handle unique constraint on payment_number if colliding with DB sequence
+  if (res.error && res.error.code === "23505") {
+    paymentNumber = `${paymentNumber}-${pid.slice(0, 4).toUpperCase()}`;
+    res = await supabase
+      .from("payments")
+      .insert(useSchemaB ? buildSchemaBRow(paymentNumber) : buildSchemaARow(paymentNumber));
+  }
+
+  if (res.error) {
+    console.error("Direct Supabase insertPayment error:", res.error);
+    throw new Error(res.error.message || "Failed to store payment in database.");
+  }
+
+  // Always link payment to invoice via payment_allocations when invoice_id is provided
+  if (payment.invoice_id) {
+    const allocRes = await supabase.from("payment_allocations").insert({
+      id: ensureUuid(),
+      payment_id: pid,
+      invoice_id: payment.invoice_id,
+      allocated_amount: Number(payment.amount) || 0.0,
+    });
+    if (allocRes.error) {
+      console.warn("Direct Supabase insert payment_allocations warning:", allocRes.error);
+      if (!useSchemaB) {
+        throw new Error(allocRes.error.message || "Payment saved, but failed to link to invoice.");
+      }
+    }
+  }
+
+  return { ...payment, id: pid, payment_number: paymentNumber };
 }
 
 export async function updatePaymentInDb(id: string, updates: Partial<Payment>): Promise<void> {
@@ -1261,12 +1371,27 @@ export async function updatePaymentInDb(id: string, updates: Partial<Payment>): 
   const dbUpdates: Record<string, unknown> = {};
   if ("amount" in updates) dbUpdates.amount = updates.amount;
   if ("payment_mode" in updates) dbUpdates.payment_mode = updates.payment_mode;
-  if ("transaction_reference" in updates) dbUpdates.reference_number = updates.transaction_reference;
+  if ("transaction_reference" in updates) dbUpdates.transaction_reference = updates.transaction_reference;
   if ("remarks" in updates) dbUpdates.notes = updates.remarks;
   if ("status" in updates) dbUpdates.status = updates.status;
 
   if (Object.keys(dbUpdates).length > 0) {
-    await supabase.from("payments").update(dbUpdates).eq("id", id);
+    const res = await supabase.from("payments").update(dbUpdates).eq("id", id);
+    if (res.error && "remarks" in updates) {
+      const retryUpdates = { ...dbUpdates };
+      delete retryUpdates.notes;
+      retryUpdates.remarks = updates.remarks;
+      await supabase.from("payments").update(retryUpdates).eq("id", id);
+    }
+  }
+
+  if (updates.invoice_id) {
+    await supabase.from("payment_allocations").insert({
+      id: ensureUuid(),
+      payment_id: id,
+      invoice_id: updates.invoice_id,
+      allocated_amount: Number(updates.amount) || 0.0,
+    });
   }
 }
 

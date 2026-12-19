@@ -1,13 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   FolderGit2,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
 import {
   isEmployeeRestricted,
@@ -15,13 +24,38 @@ import {
   isClientAssignedToEmployee,
 } from "@/lib/access";
 import { getInitials } from "@/lib/utils";
+import { CreateProjectModal } from "@/components/projects/create-project-modal";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { Project } from "@/types";
+import { toast } from "sonner";
 
 export default function ProjectsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [clientFilter, setClientFilter] = useState("ALL");
+  const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] = useState(
+    searchParams.get("create") === "true"
+  );
+  const [deleteTargetProject, setDeleteTargetProject] = useState<Project | null>(null);
+  const [isDeletingProject, setIsDeletingProject] = useState(false);
+
+  const handleConfirmDeleteProject = async () => {
+    if (!deleteTargetProject) return;
+    setIsDeletingProject(true);
+    try {
+      await pmsStore.deleteProject(deleteTargetProject.id);
+      toast.success(`Project "${deleteTargetProject.project_name}" deleted.`);
+      setDeleteTargetProject(null);
+      setTick((t) => t + 1);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete project.");
+    } finally {
+      setIsDeletingProject(false);
+    }
+  };
 
   useEffect(() => {
     const unsub = pmsStore.subscribe(() => setTick((t) => t + 1));
@@ -75,12 +109,15 @@ export default function ProjectsPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!isEmployee && (
-            <Link to="/projects/new">
-              <Button size="sm" className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-2xl shadow-xs font-bold">
-                <Plus className="h-4 w-4" />
-                <span>Create New Project</span>
-              </Button>
-            </Link>
+            <Button
+              size="sm"
+              type="button"
+              onClick={() => setIsCreateProjectModalOpen(true)}
+              className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white gap-1.5 rounded-2xl shadow-xs font-bold cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create New Project</span>
+            </Button>
           )}
         </div>
       </div>
@@ -135,43 +172,45 @@ export default function ProjectsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <CustomDropdown
               value={clientFilter}
-              onChange={(e) => setClientFilter(e.target.value)}
-              className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-            >
-              <option value="ALL">All Clients ({clients.length})</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.client_name} ({c.client_code})
-                </option>
-              ))}
-            </select>
+              onChange={setClientFilter}
+              options={[
+                { value: "ALL", label: `All Clients (${clients.length})` },
+                ...clients.map((c) => ({
+                  value: c.id,
+                  label: `${c.client_name} (${c.client_code})`,
+                })),
+              ]}
+              triggerClassName="h-10 rounded-2xl border-[#e5e7eb] text-xs font-semibold text-[#111827] min-w-[160px]"
+            />
 
-            <select
+            <CustomDropdown
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-            >
-              <option value="ALL">All Project Types</option>
-              <option value="Client Project">Client Project</option>
-              <option value="Internal Project">Internal Project</option>
-              <option value="General Project">General Project</option>
-            </select>
+              onChange={setTypeFilter}
+              options={[
+                { value: "ALL", label: "All Project Types" },
+                { value: "Client Project", label: "Client Project" },
+                { value: "Internal Project", label: "Internal Project" },
+                { value: "General Project", label: "General Project" },
+              ]}
+              triggerClassName="h-10 rounded-2xl border-[#e5e7eb] text-xs font-semibold text-[#111827] min-w-[150px]"
+            />
 
-            <select
+            <CustomDropdown
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="Not Started">Not Started</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Under Review">Under Review</option>
-              <option value="On Hold">On Hold</option>
-              <option value="Completed">Completed</option>
-              <option value="Cancelled">Cancelled</option>
-            </select>
+              onChange={setStatusFilter}
+              options={[
+                { value: "ALL", label: "All Statuses" },
+                { value: "Not Started", label: "Not Started" },
+                { value: "In Progress", label: "In Progress" },
+                { value: "Under Review", label: "Under Review" },
+                { value: "On Hold", label: "On Hold" },
+                { value: "Completed", label: "Completed" },
+                { value: "Cancelled", label: "Cancelled" },
+              ]}
+              triggerClassName="h-10 rounded-2xl border-[#e5e7eb] text-xs font-semibold text-[#111827] min-w-[140px]"
+            />
           </div>
         </CardContent>
       </Card>
@@ -230,22 +269,93 @@ export default function ProjectsPage() {
                     </span>
                   </div>
 
-                  {/* Full-width Action Button */}
-                  <Link to={`/projects/${p.id}`} className="block">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full h-9 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-[#111827] text-xs font-semibold shadow-none"
-                    >
-                      Open Project
-                    </Button>
-                  </Link>
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-2">
+                    <Link to={`/projects/${p.id}`} className="flex-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full h-9 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-[#111827] text-xs font-semibold shadow-none cursor-pointer"
+                      >
+                        Open Project
+                      </Button>
+                    </Link>
+                    {!isEmployee && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setDeleteTargetProject(p)}
+                        title="Delete Project"
+                        className="h-9 w-9 shrink-0 rounded-xl border-slate-300 text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             );
           })}
         </div>
       )}
+
+      {/* Delete Project Confirmation Dialog */}
+      <Dialog
+        open={Boolean(deleteTargetProject)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetProject(null);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-[20px]">
+          <DialogHeader>
+            <DialogTitle className="text-base font-extrabold text-slate-900">
+              Delete Project
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Are you sure you want to delete{" "}
+              <strong className="text-slate-900">
+                {deleteTargetProject?.project_name}
+              </strong>{" "}
+              ({deleteTargetProject?.project_code})? Associated tasks will also be removed.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteTargetProject(null)}
+              disabled={isDeletingProject}
+              className="rounded-xl text-xs font-bold"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => void handleConfirmDeleteProject()}
+              disabled={isDeletingProject}
+              className="rounded-xl text-xs font-bold gap-1.5"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>{isDeletingProject ? "Deleting..." : "Delete Project"}</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Project Popup Modal */}
+      <CreateProjectModal
+        open={isCreateProjectModalOpen}
+        onOpenChange={(open) => {
+          setIsCreateProjectModalOpen(open);
+          if (!open && searchParams.get("create") === "true") {
+            searchParams.delete("create");
+            setSearchParams(searchParams, { replace: true });
+          }
+        }}
+        onSuccess={() => setTick((t) => t + 1)}
+      />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   Calendar,
   Save,
   Users,
+  LayoutGrid,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,7 @@ import { isSuperAdmin, isOwner } from "@/lib/access";
 import { formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { Employee, OwnerConfig } from "@/types";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 
 export default function AdminsManagementPage() {
   const [, setTick] = useState(0);
@@ -187,7 +189,7 @@ export default function AdminsManagementPage() {
               <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#1E1E4F]">
                 Owner Accounts Directory
               </h1>
-              <Badge className="bg-[#272769] text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded-full uppercase">
+              <Badge className="bg-[#1E1E56] text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded-full uppercase">
                 Multi-Owner Model
               </Badge>
             </div>
@@ -196,14 +198,27 @@ export default function AdminsManagementPage() {
             </p>
           </div>
 
-          <Button
-            type="button"
-            onClick={() => setIsAddOwnerModalOpen(true)}
-            className="h-10 px-5 rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-extrabold gap-2 shadow-xs cursor-pointer"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>Onboard New Owner</span>
-          </Button>
+          <div className="flex items-center gap-2.5">
+            <Link to="/dashboard">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 px-4 rounded-xl border-[#E6E4F0] text-[#1E1E4F] hover:bg-[#F6F5FB] text-xs font-bold gap-2 cursor-pointer"
+              >
+                <LayoutGrid className="h-4 w-4 text-[#1E1E56]" />
+                <span>Go to ERP Dashboard</span>
+              </Button>
+            </Link>
+
+            <Button
+              type="button"
+              onClick={() => setIsAddOwnerModalOpen(true)}
+              className="h-10 px-5 rounded-xl bg-[#1E1E56] hover:bg-[#16A6A1] text-white text-xs font-extrabold gap-2 shadow-xs cursor-pointer"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Onboard New Owner</span>
+            </Button>
+          </div>
         </div>
 
         {/* Quick KPI Stats */}
@@ -216,7 +231,7 @@ export default function AdminsManagementPage() {
                 </span>
                 <p className="text-2xl font-black text-[#1E1E4F] mt-1">{owners.length}</p>
               </div>
-              <div className="h-10 w-10 rounded-xl bg-[#E3E2F5] text-[#272769] flex items-center justify-center font-bold">
+              <div className="h-10 w-10 rounded-xl bg-[#E3E2F5] text-[#1E1E56] flex items-center justify-center font-bold">
                 <Users className="h-5 w-5" />
               </div>
             </div>
@@ -297,7 +312,7 @@ export default function AdminsManagementPage() {
                       {/* Owner & Firm */}
                       <td className="py-3.5 px-4 sm:px-6">
                         <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-xl bg-[#272769] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                          <div className="h-9 w-9 rounded-xl bg-[#1E1E56] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                             {owner.owner_name
                               .split(" ")
                               .map((n) => n[0])
@@ -310,7 +325,7 @@ export default function AdminsManagementPage() {
                               {owner.owner_name}
                             </span>
                             <span className="text-[11px] text-[#55557A] flex items-center gap-1 mt-0.5 truncate">
-                              <Building2 className="h-3 w-3 shrink-0 text-[#272769]" />
+                              <Building2 className="h-3 w-3 shrink-0 text-[#1E1E56]" />
                               {owner.firm_name}
                             </span>
                           </div>
@@ -320,7 +335,7 @@ export default function AdminsManagementPage() {
                       {/* Login Mail ID */}
                       <td className="py-3.5 px-4 font-mono font-bold text-[#1E1E4F]">
                         <div className="flex items-center gap-1.5">
-                          <Mail className="h-3.5 w-3.5 text-[#272769] shrink-0" />
+                          <Mail className="h-3.5 w-3.5 text-[#1E1E56] shrink-0" />
                           <span className="truncate">{owner.owner_email}</span>
                         </div>
                         <span className="text-[9.5px] text-emerald-600 font-semibold block mt-0.5">
@@ -368,7 +383,7 @@ export default function AdminsManagementPage() {
                               setEditOwnerMobile(owner.owner_mobile);
                               setEditOwnerFirm(owner.firm_name);
                             }}
-                            className="h-8 px-2.5 rounded-lg border-[#E6E4F0] text-[11px] font-bold text-[#272769] hover:bg-[#F6F5FB] gap-1"
+                            className="h-8 px-2.5 rounded-lg border-[#E6E4F0] text-[11px] font-bold text-[#1E1E56] hover:bg-[#F6F5FB] gap-1"
                             title="Edit Owner Mail ID"
                           >
                             <Pencil className="h-3 w-3" />
@@ -481,7 +496,7 @@ export default function AdminsManagementPage() {
                 </Button>
                 <Button
                   type="submit"
-                  className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
+                  className="rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
                 >
                   <UserPlus className="h-4 w-4" /> Onboard Owner
                 </Button>
@@ -559,7 +574,7 @@ export default function AdminsManagementPage() {
                   </Button>
                   <Button
                     type="submit"
-                    className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
+                    className="rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
                   >
                     <Save className="h-4 w-4" /> Save Changes
                   </Button>
@@ -628,7 +643,7 @@ export default function AdminsManagementPage() {
               Only the Firm Owner has permission to create, edit, suspend, and delete Admin accounts.
             </p>
             <Link to="/dashboard">
-              <Button size="sm" className="mt-2 rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white font-bold">
+              <Button size="sm" className="mt-2 rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white font-bold">
                 Back to Dashboard
               </Button>
             </Link>
@@ -735,7 +750,7 @@ export default function AdminsManagementPage() {
             <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#1E1E4F]">
               Admin Management
             </h1>
-            <Badge className="bg-[#272769] text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded-full uppercase">
+            <Badge className="bg-[#1E1E56] text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded-full uppercase">
               Owner Control
             </Badge>
           </div>
@@ -747,7 +762,7 @@ export default function AdminsManagementPage() {
         <Button
           type="button"
           onClick={() => setShowCreateForm((prev) => !prev)}
-          className="h-10 px-5 rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-extrabold gap-2 shadow-xs cursor-pointer self-start sm:self-auto"
+          className="h-10 px-5 rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-extrabold gap-2 shadow-xs cursor-pointer self-start sm:self-auto"
         >
           <UserPlus className="h-4 w-4" />
           <span>{showCreateForm ? "Close Form" : "Create New Admin"}</span>
@@ -756,10 +771,10 @@ export default function AdminsManagementPage() {
 
       {/* Form: Create Admin */}
       {showCreateForm && (
-        <Card className="rounded-[24px] border-[1.5px] border-[#272769]/30 bg-white shadow-md animate-in fade-in duration-200">
+        <Card className="rounded-[24px] border-[1.5px] border-[#1E1E56]/30 bg-white shadow-md animate-in fade-in duration-200">
           <CardHeader className="bg-[#F6F5FB] border-b border-[#E6E4F0] p-5">
             <CardTitle className="text-base font-extrabold text-[#1E1E4F] flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#272769]" />
+              <ShieldCheck className="h-4 w-4 text-[#1E1E56]" />
               <span>Create Practice Administrator</span>
             </CardTitle>
             <CardDescription className="text-xs text-[#55557A]">
@@ -834,7 +849,7 @@ export default function AdminsManagementPage() {
                 </Button>
                 <Button
                   type="submit"
-                  className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
+                  className="rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
                 >
                   <UserPlus className="h-4 w-4" /> Provision Admin Account
                 </Button>
@@ -849,26 +864,26 @@ export default function AdminsManagementPage() {
         <Card className="rounded-[20px] border border-[#E6E4F0] bg-white p-4 shadow-2xs">
           <form onSubmit={handlePromoteStaff} className="flex flex-col sm:flex-row items-center gap-3">
             <span className="text-xs font-extrabold text-[#1E1E4F] whitespace-nowrap flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#272769]" />
+              <ShieldCheck className="h-4 w-4 text-[#1E1E56]" />
               <span>Promote Existing Employee:</span>
             </span>
-            <select
+            <CustomDropdown
               value={promoteEmpId}
-              onChange={(e) => setPromoteEmpId(e.target.value)}
-              className="h-9 px-3 rounded-xl border border-[#E6E4F0] bg-[#F6F5FB] text-xs font-medium text-[#1E1E4F] flex-1 w-full sm:w-auto"
-            >
-              <option value="">Select an employee to elevate to Admin...</option>
-              {eligibleStaff.map((staff) => (
-                <option key={staff.id} value={staff.id}>
-                  {staff.full_name} ({staff.employee_code}) — {staff.designation_name || "Staff"}
-                </option>
-              ))}
-            </select>
+              onChange={setPromoteEmpId}
+              options={[
+                { value: "", label: "Select an employee to elevate to Admin..." },
+                ...eligibleStaff.map((staff) => ({
+                  value: staff.id,
+                  label: `${staff.full_name} (${staff.employee_code}) — ${staff.designation_name || "Staff"}`,
+                })),
+              ]}
+              triggerClassName="h-9 rounded-xl border-[#E6E4F0] bg-[#F6F5FB] text-xs font-medium text-[#1E1E4F] flex-1 w-full sm:w-auto"
+            />
             <Button
               type="submit"
               disabled={!promoteEmpId}
               size="sm"
-              className="h-9 px-4 rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
+              className="h-9 px-4 rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               Elevate to Admin
             </Button>
@@ -920,7 +935,7 @@ export default function AdminsManagementPage() {
                     <td className="py-3.5 px-4 sm:px-6">
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9 rounded-xl border border-[#E6E4F0]">
-                          <AvatarFallback className="bg-[#272769] text-white font-bold text-xs">
+                          <AvatarFallback className="bg-[#1E1E56] text-white font-bold text-xs">
                             {emp.full_name
                               .split(" ")
                               .map((n) => n[0])
@@ -977,7 +992,7 @@ export default function AdminsManagementPage() {
                             setEditAdminMobile(emp.mobile_number || "");
                             setEditAdminDesignation(emp.designation_name || "Administrator");
                           }}
-                          className="h-8 px-2.5 rounded-lg border-[#E6E4F0] text-[11px] font-bold text-[#272769] hover:bg-[#F6F5FB] gap-1"
+                          className="h-8 px-2.5 rounded-lg border-[#E6E4F0] text-[11px] font-bold text-[#1E1E56] hover:bg-[#F6F5FB] gap-1"
                           title="Edit Details"
                         >
                           <Pencil className="h-3 w-3" />
@@ -1089,7 +1104,7 @@ export default function AdminsManagementPage() {
                 </Button>
                 <Button
                   type="submit"
-                  className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
+                  className="rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-bold h-10 gap-2"
                 >
                   <Save className="h-4 w-4" /> Save Details
                 </Button>

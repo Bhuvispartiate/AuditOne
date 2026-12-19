@@ -47,6 +47,8 @@ import {
 } from "@/types";
 import { toast } from "sonner";
 import { StageTasksDialog } from "./stage-tasks-dialog";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
 interface StageKanbanBoardProps {
   workflow: WorkflowTemplate;
@@ -408,22 +410,20 @@ export function StageKanbanBoard({
               <label className="text-[11px] font-bold uppercase text-slate-600">
                 Start Date
               </label>
-              <Input
-                type="date"
+              <CustomDatePicker
                 value={newMilestoneStart}
-                onChange={(e) => setNewMilestoneStart(e.target.value)}
-                className="h-9 rounded-xl bg-white border-slate-300 text-xs"
+                onChange={setNewMilestoneStart}
+                triggerClassName="h-9 rounded-xl bg-white border-slate-300 text-xs"
               />
             </div>
             <div className="sm:col-span-3 space-y-1">
               <label className="text-[11px] font-bold uppercase text-slate-600">
                 End Date
               </label>
-              <Input
-                type="date"
+              <CustomDatePicker
                 value={newMilestoneEnd}
-                onChange={(e) => setNewMilestoneEnd(e.target.value)}
-                className="h-9 rounded-xl bg-white border-slate-300 text-xs"
+                onChange={setNewMilestoneEnd}
+                triggerClassName="h-9 rounded-xl bg-white border-slate-300 text-xs"
               />
             </div>
             <div className="sm:col-span-1">
@@ -450,17 +450,15 @@ export function StageKanbanBoard({
               <label className="text-[11px] font-bold uppercase text-slate-600">
                 Milestone *
               </label>
-              <select
+              <CustomDropdown
                 value={targetMilestoneId || milestones[0]?.id || ""}
-                onChange={(e) => setTargetMilestoneId(e.target.value)}
-                className="w-full h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold"
-              >
-                {milestones.map((ms, idx) => (
-                  <option key={ms.id} value={ms.id}>
-                    Milestone {idx + 1}: {ms.title}
-                  </option>
-                ))}
-              </select>
+                onChange={setTargetMilestoneId}
+                options={milestones.map((ms, idx) => ({
+                  value: ms.id,
+                  label: `Milestone ${idx + 1}: ${ms.title}`,
+                }))}
+                triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+              />
             </div>
             <div className="sm:col-span-6 space-y-1">
               <label className="text-[11px] font-bold uppercase text-slate-600">
@@ -509,22 +507,20 @@ export function StageKanbanBoard({
               <label className="text-[11px] font-bold uppercase text-slate-600">
                 Start Date
               </label>
-              <Input
-                type="date"
+              <CustomDatePicker
                 value={editMsStart}
-                onChange={(e) => setEditMsStart(e.target.value)}
-                className="h-9 rounded-xl bg-white border-slate-300 text-xs"
+                onChange={setEditMsStart}
+                triggerClassName="h-9 rounded-xl bg-white border-slate-300 text-xs"
               />
             </div>
             <div className="sm:col-span-3 space-y-1">
               <label className="text-[11px] font-bold uppercase text-slate-600">
                 End Date
               </label>
-              <Input
-                type="date"
+              <CustomDatePicker
                 value={editMsEnd}
-                onChange={(e) => setEditMsEnd(e.target.value)}
-                className="h-9 rounded-xl bg-white border-slate-300 text-xs"
+                onChange={setEditMsEnd}
+                triggerClassName="h-9 rounded-xl bg-white border-slate-300 text-xs"
               />
             </div>
             <div className="sm:col-span-1 flex items-center gap-1">
@@ -888,36 +884,34 @@ export function StageKanbanBoard({
                     <label className="text-[10px] font-bold uppercase text-slate-500">
                       Assignee
                     </label>
-                    <select
+                    <CustomDropdown
                       value={newSubAssigneeId}
-                      onChange={(e) => setNewSubAssigneeId(e.target.value)}
-                      className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                    >
-                      <option value="">Unassigned</option>
-                      {employees
-                        .filter((e) => e.is_active)
-                        .map((e) => (
-                          <option key={e.id} value={e.id}>
-                            {e.full_name}
-                          </option>
-                        ))}
-                    </select>
+                      onChange={setNewSubAssigneeId}
+                      options={[
+                        { value: "", label: "Unassigned" },
+                        ...employees
+                          .filter((e) => e.is_active)
+                          .map((e) => ({
+                            value: e.id,
+                            label: e.full_name,
+                          })),
+                      ]}
+                      triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                    />
                   </div>
                   <div className="sm:col-span-2 space-y-1">
                     <label className="text-[10px] font-bold uppercase text-slate-500">
                       Column Status
                     </label>
-                    <select
+                    <CustomDropdown
                       value={newSubStatus}
-                      onChange={(e) => setNewSubStatus(e.target.value as TaskStatus)}
-                      className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                    >
-                      {taskStatuses.map((st) => (
-                        <option key={st.id} value={st.label}>
-                          {st.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setNewSubStatus(val as TaskStatus)}
+                      options={taskStatuses.map((st) => ({
+                        value: st.label,
+                        label: st.label,
+                      }))}
+                      triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                    />
                   </div>
                   <div className="sm:col-span-2">
                     <Button
@@ -1002,23 +996,21 @@ export function StageKanbanBoard({
                                   {sub.assigned_employee_name || "Unassigned"}
                                 </span>
                                 {!isEmployee && (
-                                  <select
+                                  <CustomDropdown
                                     value={getSubtaskStatus(sub)}
-                                    onChange={(e) =>
+                                    onChange={(val) =>
                                       updateSubtaskStatus(
                                         activeTaskContext.task.id,
                                         sub.id,
-                                        e.target.value
+                                        val
                                       )
                                     }
-                                    className="h-6 rounded-lg border border-slate-300 bg-slate-50 px-1.5 text-[10px] font-semibold text-[#111827]"
-                                  >
-                                    {taskStatuses.map((st) => (
-                                      <option key={st.id} value={st.label}>
-                                        {st.label}
-                                      </option>
-                                    ))}
-                                  </select>
+                                    options={taskStatuses.map((st) => ({
+                                      value: st.label,
+                                      label: st.label,
+                                    }))}
+                                    triggerClassName="h-6 rounded-lg border-slate-300 bg-slate-50 text-[10px] font-semibold text-[#111827]"
+                                  />
                                 )}
                               </div>
                             </div>
@@ -1074,50 +1066,49 @@ export function StageKanbanBoard({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Assignee</label>
-                <select
+                <CustomDropdown
                   value={taskAssigneeId}
-                  onChange={(e) => setTaskAssigneeId(e.target.value)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  <option value="">Unassigned</option>
-                  {employees
-                    .filter((emp) => emp.is_active)
-                    .map((emp) => (
-                      <option key={emp.id} value={emp.id}>
-                        {emp.full_name}
-                      </option>
-                    ))}
-                </select>
+                  onChange={setTaskAssigneeId}
+                  options={[
+                    { value: "", label: "Unassigned" },
+                    ...employees
+                      .filter((emp) => emp.is_active)
+                      .map((emp) => ({
+                        value: emp.id,
+                        label: emp.full_name,
+                      })),
+                  ]}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Priority</label>
-                <select
+                <CustomDropdown
                   value={taskPriority}
-                  onChange={(e) => setTaskPriority(e.target.value as ProjectPriority)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Urgent">Urgent</option>
-                </select>
+                  onChange={(val) => setTaskPriority(val as ProjectPriority)}
+                  options={[
+                    { value: "Low", label: "Low" },
+                    { value: "Medium", label: "Medium" },
+                    { value: "High", label: "High" },
+                    { value: "Urgent", label: "Urgent" },
+                  ]}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Default Status</label>
-                <select
+                <CustomDropdown
                   value={taskStatus}
-                  onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  {taskStatuses.map((st) => (
-                    <option key={st.id} value={st.label}>
-                      {st.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setTaskStatus(val as TaskStatus)}
+                  options={taskStatuses.map((st) => ({
+                    value: st.label,
+                    label: st.label,
+                  }))}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Start Day</label>

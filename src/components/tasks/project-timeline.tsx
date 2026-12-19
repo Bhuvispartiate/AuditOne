@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
 import { getStyleForColor, getTaskStatusVisual } from "@/lib/task-status-styles";
 import { formatDate } from "@/lib/utils";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 
 interface ProjectTimelineProps {
   tasks: Task[];
@@ -169,18 +170,18 @@ export function ProjectTimeline({
             </button>
           )}
           {showClientFilter && (
-            <select
+            <CustomDropdown
               value={clientFilter}
-              onChange={(e) => setClientFilter(e.target.value)}
-              className="h-8 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827] focus:outline-none"
-            >
-              <option value="ALL">All Clients ({clients.length})</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.client_name} ({c.client_code})
-                </option>
-              ))}
-            </select>
+              onChange={setClientFilter}
+              options={[
+                { value: "ALL", label: `All Clients (${clients.length})` },
+                ...clients.map((c) => ({
+                  value: c.id,
+                  label: `${c.client_name} (${c.client_code})`,
+                })),
+              ]}
+              triggerClassName="h-8 rounded-xl border-slate-300 text-xs font-semibold text-[#111827] min-w-[140px]"
+            />
           )}
         </div>
       </div>

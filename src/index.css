@@ -4,41 +4,45 @@
 
 @layer base {
   :root {
-    /* Page background: Background #F6F5FB */
-    --background: 250 33% 98%;
-    /* Headings and body text: Text navy #1E1E4F */
-    --foreground: 240 45% 21%;
+    /* Body background: Periwinkle Slate #E5E9F6 */
+    --background: 226 45% 93%;
+    /* Headings and body text: Charcoal #252538 */
+    --foreground: 240 20% 18%;
 
     /* Cards: White #FFFFFF */
     --card: 0 0% 100%;
-    --card-foreground: 240 45% 21%;
+    --card-foreground: 240 20% 18%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 45% 21%;
+    --popover-foreground: 240 20% 18%;
 
-    /* Sidebar, main bars, buttons: Navy #272769 */
-    --primary: 240 46% 28%;
+    /* Primary: Deep Indigo #1E1E56 (Brand identity, sidebar, primary buttons) */
+    --primary: 240 48% 23%;
     --primary-foreground: 0 0% 100%;
 
-    /* “On track” tags: Navy tint #E3E2F5 */
-    --secondary: 243 45% 92%;
-    --secondary-foreground: 240 45% 21%;
+    /* Secondary: Financial Teal #16A6A1 (Financial highlights, charts, positive indicators) */
+    --secondary: 178 77% 37%;
+    --secondary-foreground: 0 0% 100%;
 
-    /* Labels and secondary text: Muted text #55557A */
-    --muted: 243 45% 92%;
+    /* Electric Cyan: #2DD4BF (Modern brand highlights, active performance indicators, glowing accents) */
+    --electric-cyan: 173 80% 40%;
+    --electric-cyan-foreground: 226 50% 12%;
+
+    /* Labels and secondary text: Muted #55557A */
+    --muted: 230 20% 93%;
     --muted-foreground: 240 18% 41%;
 
-    /* Highlights, target bars, active menu: Gold #E0A95C */
-    --accent: 35 68% 62%;
-    --accent-foreground: 240 45% 21%;
+    /* Accent: Electric Blue #5575D9 (Interactive elements, links, active states) */
+    --accent: 225 64% 59%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    /* Card borders: Border #E6E4F0 */
-    --border: 247 24% 92%;
-    --input: 247 24% 92%;
-    --ring: 240 46% 28%;
+    /* Card borders: Border #E5E6F0 */
+    --border: 233 24% 92%;
+    --input: 233 24% 92%;
+    --ring: 240 48% 23%;
 
     --radius: 1.25rem;
   }
@@ -49,20 +53,35 @@
     @apply border-border;
     font-family: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
+
   body {
-    @apply bg-[#F6F5FB] text-[#1E1E4F] antialiased selection:bg-[#E0A95C]/30 selection:text-[#1E1E4F];
+    @apply bg-[#E5E9F6] text-[#252538] antialiased selection:bg-[#5575D9]/25 selection:text-[#252538];
     font-family: 'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     letter-spacing: -0.015em;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  h1, h2, h3, h4, h5, h6 {
-    color: #1E1E4F;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: #252538;
     font-family: 'Plus Jakarta Sans', sans-serif;
     letter-spacing: -0.025em;
   }
-  p, span, td, th, input, select, textarea, button {
+
+  p,
+  span,
+  td,
+  th,
+  input,
+  select,
+  textarea,
+  button {
     font-family: 'Plus Jakarta Sans', Inter, sans-serif;
   }
 }
@@ -72,103 +91,274 @@
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #D2CFE8;
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #B5B1D8;
 }
 
 /* ========================================================================== */
-/* Global Brand Theme Overrides: Navy (#272769), Gold (#E0A95C)              */
-/* Buttons, Main Bars, Sidebar -> Navy (#272769)                             */
+/* Global High-Performance In-Animations with Graceful Delay & Stagger       */
+/* ========================================================================== */
+@keyframes appElementIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-component-in,
+main>div,
+main .grid>div,
+main .space-y-6>div {
+  animation: appElementIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 180ms;
+}
+
+/* Staggered delay for cascading child cards and metric blocks */
+main .grid>div:nth-child(1) {
+  animation-delay: 140ms;
+}
+
+main .grid>div:nth-child(2) {
+  animation-delay: 220ms;
+}
+
+main .grid>div:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+main .grid>div:nth-child(4) {
+  animation-delay: 380ms;
+}
+
+main .grid>div:nth-child(5) {
+  animation-delay: 460ms;
+}
+
+main .grid>div:nth-child(6) {
+  animation-delay: 540ms;
+}
+
+main .grid>div:nth-child(7) {
+  animation-delay: 620ms;
+}
+
+main .grid>div:nth-child(8) {
+  animation-delay: 700ms;
+}
+
+main .space-y-6>div:nth-child(1) {
+  animation-delay: 120ms;
+}
+
+main .space-y-6>div:nth-child(2) {
+  animation-delay: 240ms;
+}
+
+main .space-y-6>div:nth-child(3) {
+  animation-delay: 360ms;
+}
+
+main .space-y-6>div:nth-child(4) {
+  animation-delay: 480ms;
+}
+
+/* ========================================================================== */
+/* Global Brand Theme Overrides: Navy (#1E1E56), Gold (#E0A95C)              */
+/* Buttons, Main Bars, Sidebar -> Navy (#1E1E56)                             */
 /* All blue and navy backgrounds enforce crisp pure white text (#FFFFFF)     */
 /* ========================================================================== */
 .bg-navy,
-[class*="bg-[#272769]"],
-[class*="bg-[#1E1E4F]"],
-[class*="bg-blue-500"],
-[class*="bg-blue-600"],
-[class*="bg-blue-700"],
-[class*="bg-blue-800"],
-[class*="bg-blue-900"] {
+button[class^="bg-[#1E1E56]"],
+button[class*=" bg-[#1E1E56]"],
+button[class^="bg-[#1E1E4F]"],
+button[class*=" bg-[#1E1E4F]"],
+button[class^="bg-blue-500"],
+button[class*=" bg-blue-500"],
+button[class^="bg-blue-600"],
+button[class*=" bg-blue-600"],
+button[class^="bg-blue-700"],
+button[class*=" bg-blue-700"],
+button[class^="bg-blue-800"],
+button[class*=" bg-blue-800"],
+button[class^="bg-blue-900"],
+button[class*=" bg-blue-900"],
+a[class^="bg-[#1E1E56]"],
+a[class*=" bg-[#1E1E56]"],
+a[class^="bg-[#1E1E4F]"],
+a[class*=" bg-[#1E1E4F]"] {
   color: #FFFFFF !important;
 }
 
-.bg-navy *,
-[class*="bg-[#272769]"] *,
-[class*="bg-[#1E1E4F]"] * {
+button[class^="bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]) span,
+button[class*=" bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]) span,
+button[class^="bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]) svg,
+button[class*=" bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]) svg,
+button[class^="bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]) span,
+button[class*=" bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]) span,
+button[class^="bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]) svg,
+button[class*=" bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]) svg,
+.bg-navy > span,
+.bg-navy > svg {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
 
 /* Headings inside any blue/navy element must never inherit dark blue body text */
-[class*="bg-blue-500"] h1, [class*="bg-blue-500"] h2, [class*="bg-blue-500"] h3, [class*="bg-blue-500"] h4, [class*="bg-blue-500"] h5, [class*="bg-blue-500"] h6,
-[class*="bg-blue-600"] h1, [class*="bg-blue-600"] h2, [class*="bg-blue-600"] h3, [class*="bg-blue-600"] h4, [class*="bg-blue-600"] h5, [class*="bg-blue-600"] h6,
-[class*="bg-blue-700"] h1, [class*="bg-blue-700"] h2, [class*="bg-blue-700"] h3, [class*="bg-blue-700"] h4, [class*="bg-blue-700"] h5, [class*="bg-blue-700"] h6,
-[class*="bg-blue-800"] h1, [class*="bg-blue-800"] h2, [class*="bg-blue-800"] h3, [class*="bg-blue-800"] h4, [class*="bg-blue-800"] h5, [class*="bg-blue-800"] h6,
-[class*="bg-blue-900"] h1, [class*="bg-blue-900"] h2, [class*="bg-blue-900"] h3, [class*="bg-blue-900"] h4, [class*="bg-blue-900"] h5, [class*="bg-blue-900"] h6,
-[class*="bg-[#272769]"] h1, [class*="bg-[#272769]"] h2, [class*="bg-[#272769]"] h3, [class*="bg-[#272769]"] h4, [class*="bg-[#272769]"] h5, [class*="bg-[#272769]"] h6,
-[class*="bg-[#1E1E4F]"] h1, [class*="bg-[#1E1E4F]"] h2, [class*="bg-[#1E1E4F]"] h3, [class*="bg-[#1E1E4F]"] h4, [class*="bg-[#1E1E4F]"] h5, [class*="bg-[#1E1E4F]"] h6,
-[class*="from-slate-900"] h1, [class*="from-slate-900"] h2, [class*="from-slate-900"] h3, [class*="from-slate-900"] h4, [class*="from-slate-900"] h5, [class*="from-slate-900"] h6,
-[class*="bg-slate-900"] h1, [class*="bg-slate-900"] h2, [class*="bg-slate-900"] h3, [class*="bg-slate-900"] h4, [class*="bg-slate-900"] h5, [class*="bg-slate-900"] h6 {
+[class*="bg-blue-500"] h1,
+[class*="bg-blue-500"] h2,
+[class*="bg-blue-500"] h3,
+[class*="bg-blue-500"] h4,
+[class*="bg-blue-500"] h5,
+[class*="bg-blue-500"] h6,
+[class*="bg-blue-600"] h1,
+[class*="bg-blue-600"] h2,
+[class*="bg-blue-600"] h3,
+[class*="bg-blue-600"] h4,
+[class*="bg-blue-600"] h5,
+[class*="bg-blue-600"] h6,
+[class*="bg-blue-700"] h1,
+[class*="bg-blue-700"] h2,
+[class*="bg-blue-700"] h3,
+[class*="bg-blue-700"] h4,
+[class*="bg-blue-700"] h5,
+[class*="bg-blue-700"] h6,
+[class*="bg-blue-800"] h1,
+[class*="bg-blue-800"] h2,
+[class*="bg-blue-800"] h3,
+[class*="bg-blue-800"] h4,
+[class*="bg-blue-800"] h5,
+[class*="bg-blue-800"] h6,
+[class*="bg-blue-900"] h1,
+[class*="bg-blue-900"] h2,
+[class*="bg-blue-900"] h3,
+[class*="bg-blue-900"] h4,
+[class*="bg-blue-900"] h5,
+[class*="bg-blue-900"] h6,
+[class*="bg-[#1E1E56]"] h1,
+[class*="bg-[#1E1E56]"] h2,
+[class*="bg-[#1E1E56]"] h3,
+[class*="bg-[#1E1E56]"] h4,
+[class*="bg-[#1E1E56]"] h5,
+[class*="bg-[#1E1E56]"] h6,
+[class*="bg-[#1E1E4F]"] h1,
+[class*="bg-[#1E1E4F]"] h2,
+[class*="bg-[#1E1E4F]"] h3,
+[class*="bg-[#1E1E4F]"] h4,
+[class*="bg-[#1E1E4F]"] h5,
+[class*="bg-[#1E1E4F]"] h6,
+[class*="from-slate-900"] h1,
+[class*="from-slate-900"] h2,
+[class*="from-slate-900"] h3,
+[class*="from-slate-900"] h4,
+[class*="from-slate-900"] h5,
+[class*="from-slate-900"] h6,
+[class*="bg-slate-900"] h1,
+[class*="bg-slate-900"] h2,
+[class*="bg-slate-900"] h3,
+[class*="bg-slate-900"] h4,
+[class*="bg-slate-900"] h5,
+[class*="bg-slate-900"] h6 {
   color: #FFFFFF !important;
 }
 
-/* Explicit button & link text overrides for all blue and navy buttons */
+/* Explicit button & link text overrides for all blue and navy buttons (base solid backgrounds only) */
 button.bg-navy,
 button.bg-navy *,
-button[class*="bg-[#272769]"],
-button[class*="bg-[#272769]"] *,
-button[class*="bg-[#1E1E4F]"],
-button[class*="bg-[#1E1E4F]"] *,
-button[class*="bg-blue-500"],
-button[class*="bg-blue-500"] *,
-button[class*="bg-blue-600"],
-button[class*="bg-blue-600"] *,
-button[class*="bg-blue-700"],
-button[class*="bg-blue-700"] *,
-button[class*="bg-blue-800"],
-button[class*="bg-blue-800"] *,
-button[class*="bg-blue-900"],
-button[class*="bg-blue-900"] *,
+button[class^="bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]),
+button[class*=" bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]),
+button[class^="bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]) *,
+button[class*=" bg-[#1E1E56]"]:not([class*="bg-[#1E1E56]/"]) *,
+button[class^="bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]),
+button[class*=" bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]),
+button[class^="bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]) *,
+button[class*=" bg-[#1E1E4F]"]:not([class*="bg-[#1E1E4F]/"]) *,
+button[class^="bg-blue-500"],
+button[class*=" bg-blue-500"],
+button[class^="bg-blue-500"] *,
+button[class*=" bg-blue-500"] *,
+button[class^="bg-blue-600"],
+button[class*=" bg-blue-600"],
+button[class^="bg-blue-600"] *,
+button[class*=" bg-blue-600"] *,
+button[class^="bg-blue-700"],
+button[class*=" bg-blue-700"],
+button[class^="bg-blue-700"] *,
+button[class*=" bg-blue-700"] *,
+button[class^="bg-blue-800"],
+button[class*=" bg-blue-800"],
+button[class^="bg-blue-800"] *,
+button[class*=" bg-blue-800"] *,
+button[class^="bg-blue-900"],
+button[class*=" bg-blue-900"],
+button[class^="bg-blue-900"] *,
+button[class*=" bg-blue-900"] *,
 a.bg-navy,
 a.bg-navy *,
-a[class*="bg-[#272769]"],
-a[class*="bg-[#272769]"] *,
-a[class*="bg-[#1E1E4F]"],
-a[class*="bg-[#1E1E4F]"] *,
-a[class*="bg-blue-500"],
-a[class*="bg-blue-500"] *,
-a[class*="bg-blue-600"],
-a[class*="bg-blue-600"] *,
-a[class*="bg-blue-700"],
-a[class*="bg-blue-700"] *,
-a[class*="bg-blue-800"],
-a[class*="bg-blue-800"] *,
-a[class*="bg-blue-900"],
-a[class*="bg-blue-900"] *,
-div[class*="bg-blue-600"] > span,
-div[class*="bg-blue-600"] > p,
-div[class*="bg-blue-700"] > span,
-div[class*="bg-blue-700"] > p,
-div[class*="bg-[#272769]"] > span,
-div[class*="bg-[#272769]"] > p,
-div[class*="bg-[#1E1E4F]"] > span,
-div[class*="bg-[#1E1E4F]"] > p {
+a[class^="bg-[#1E1E56]"],
+a[class*=" bg-[#1E1E56]"],
+a[class^="bg-[#1E1E56]"] *,
+a[class*=" bg-[#1E1E56]"] *,
+a[class^="bg-[#1E1E4F]"],
+a[class*=" bg-[#1E1E4F]"],
+a[class^="bg-[#1E1E4F]"] *,
+a[class*=" bg-[#1E1E4F]"] *,
+a[class^="bg-blue-500"],
+a[class*=" bg-blue-500"],
+a[class^="bg-blue-500"] *,
+a[class*=" bg-blue-500"] *,
+a[class^="bg-blue-600"],
+a[class*=" bg-blue-600"],
+a[class^="bg-blue-600"] *,
+a[class*=" bg-blue-600"] *,
+a[class^="bg-blue-700"],
+a[class*=" bg-blue-700"],
+a[class^="bg-blue-700"] *,
+a[class*=" bg-blue-700"] *,
+a[class^="bg-blue-800"],
+a[class*=" bg-blue-800"],
+a[class^="bg-blue-800"] *,
+a[class*=" bg-blue-800"] *,
+a[class^="bg-blue-900"],
+a[class*=" bg-blue-900"],
+a[class^="bg-blue-900"] *,
+a[class*=" bg-blue-900"] *,
+div[class*="bg-blue-600"]>span,
+div[class*="bg-blue-600"]>p,
+div[class*="bg-blue-700"]>span,
+div[class*="bg-blue-700"]>p,
+div[class*="bg-[#1E1E56]"]>span,
+div[class*="bg-[#1E1E56]"]>p,
+div[class*="bg-[#1E1E4F]"]>span,
+div[class*="bg-[#1E1E4F]"]>p,
+button[class*="hover:bg-[#1E1E56]"]:hover,
+button[class*="hover:bg-[#1E1E56]"]:hover *,
+button[class*="hover:bg-[#1E1E4F]"]:hover,
+button[class*="hover:bg-[#1E1E4F]"]:hover * {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
 }
 
 /* ========================================================================== */
-/* SIDEBAR: Specific overrides for Navy (#272769) background                  */
+/* SIDEBAR: Specific overrides for Dark Blue (#0C1433) background             */
 /* ========================================================================== */
 aside.bg-navy,
-aside[class*="bg-[#272769]"],
+aside[class*="bg-[#0C1433]"],
+aside[class*="bg-[#1E1E56]"],
 aside[class*="bg-[#1E1E4F]"] {
   color: #FFFFFF !important;
 }
@@ -177,23 +367,45 @@ aside [class*="bg-white"],
 aside [class*="bg-white"] *,
 aside .bg-white,
 aside .bg-white * {
-  color: #272769 !important;
-  stroke: #272769 !important;
+  color: #0C1433 !important;
+  stroke: #0C1433 !important;
 }
 
+aside [class*="text-[#8E9FC8]"],
 aside [class*="text-[#ABA8D8]"] {
-  color: #ABA8D8 !important;
+  color: #8E9FC8 !important;
 }
 
+aside [class*="text-[#B4C2E4]"],
 aside [class*="text-[#C5C3E8]"] {
-  color: #C5C3E8 !important;
+  color: #B4C2E4 !important;
 }
 
 aside [class*="text-[#E3E2F5]"] {
   color: #E3E2F5 !important;
 }
 
-/* Hover states for Navy buttons */
+/* ========================================================================== */
+/* Complete Brand Alignment: Eliminate All Black / Neutral-900 Elements      */
+/* Transform them into Brand Deep Indigo (#1E1E56) & Financial Teal (#16A6A1) */
+/* ========================================================================== */
+.bg-neutral-900,
+.bg-neutral-950,
+.bg-black,
+button.bg-neutral-900,
+a.bg-neutral-900 {
+  background-color: #1E1E56 !important;
+  color: #FFFFFF !important;
+}
+
+.bg-neutral-900 *,
+.bg-neutral-950 *,
+.bg-black * {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* Hover states for Navy & Neutral buttons */
 .hover\:bg-black:hover,
 .hover\:bg-neutral-900:hover,
 .hover\:bg-violet-700:hover,
@@ -202,7 +414,7 @@ aside [class*="text-[#E3E2F5]"] {
 .hover\:bg-indigo-800:hover,
 .hover\:bg-purple-700:hover,
 .hover\:bg-purple-800:hover {
-  background-color: #1E1E4F !important;
+  background-color: #16A6A1 !important;
   color: #FFFFFF !important;
 }
 
@@ -216,6 +428,24 @@ aside [class*="text-[#E3E2F5]"] {
 .hover\:bg-purple-800:hover * {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
+}
+
+.border-neutral-900,
+.border-black {
+  border-color: #1E1E56 !important;
+}
+
+.hover\:border-neutral-900:hover,
+.hover\:border-black:hover {
+  border-color: #16A6A1 !important;
+}
+
+.accent-neutral-900 {
+  accent-color: #16A6A1 !important;
+}
+
+[class*="111827"] {
+  color: #1E1E4F !important;
 }
 
 /* Headings and body text: Text navy #1E1E4F */
@@ -249,7 +479,7 @@ aside [class*="text-[#E3E2F5]"] {
 .hover\:border-violet-600:hover,
 .hover\:border-violet-700:hover,
 .hover\:border-indigo-500:hover {
-  border-color: #272769 !important;
+  border-color: #1E1E56 !important;
 }
 
 .border-violet-200,
@@ -302,32 +532,36 @@ aside [class*="text-[#E3E2F5]"] {
 .focus\:ring-violet-500:focus,
 .focus\:ring-violet-600:focus,
 .focus\:ring-indigo-500:focus {
-  --tw-ring-color: #272769 !important;
+  --tw-ring-color: #1E1E56 !important;
 }
 
 /* Semantic utility classes based on theme spec */
 .bg-navy {
-  background-color: #272769 !important;
+  background-color: #1E1E56 !important;
   color: #FFFFFF !important;
 }
+
 .text-navy {
   color: #1E1E4F !important;
 }
+
 .text-muted-custom {
   color: #55557A !important;
 }
+
 .bg-gold {
   background-color: #E0A95C !important;
 }
+
 .text-gold {
   color: #E0A95C !important;
 }
 
-/* “On track” tags: Navy tint #E3E2F5 with Navy #272769 text */
+/* “On track” tags: Navy tint #E3E2F5 with Navy #1E1E56 text */
 .tag-on-track,
 .badge-on-track {
   background-color: #E3E2F5 !important;
-  color: #272769 !important;
+  color: #1E1E56 !important;
   border-color: transparent !important;
 }
 
@@ -339,31 +573,103 @@ aside [class*="text-[#E3E2F5]"] {
   border-color: transparent !important;
 }
 
+/* Universal no-scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* Hide scrollbars inside modal dialogs and overlays */
+[role="dialog"] ::-webkit-scrollbar,
+[data-radix-portal] ::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+[role="dialog"] *,
+[data-radix-portal] * {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
 /* ========================================================================== */
 /* ABSOLUTE UNIVERSAL OVERRIDE: WHITE TEXT ON ALL BLUE / NAVY BACKGROUNDS     */
 /* Any element with a blue/navy background MUST render pure white text & SVGs */
 /* ========================================================================== */
-[class*="bg-[#272769]"],
-[class*="bg-[#1E1E4F]"],
-[class*="bg-[#32327D]"],
-[class*="bg-[#3B3B88]"],
-[class*="bg-[#444498]"],
-[class*="bg-navy"],
+/* ========================================================================== */
+/* ABSOLUTE UNIVERSAL OVERRIDE: WHITE TEXT ON ALL BLUE / NAVY BACKGROUNDS     */
+/* Standalone blue/navy elements (not pseudo-prefixed like hover: or data-:)  */
+/* ========================================================================== */
+[class*="bg-[#1E1E56]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]),
+[class*="bg-[#1E1E4F]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]),
+[class*="bg-[#32327D]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]),
+[class*="bg-[#3B3B88]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]),
+[class*="bg-[#444498]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]),
+[class*="bg-navy"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]),
 .bg-navy,
-header button[class*="bg-[#272769]"] {
+header button[class*="bg-[#1E1E56]"] {
   color: #FFFFFF !important;
 }
 
-[class*="bg-[#272769]"] *,
-[class*="bg-[#1E1E4F]"] *,
-[class*="bg-[#32327D]"] *,
-[class*="bg-[#3B3B88]"] *,
-[class*="bg-[#444498]"] *,
-[class*="bg-navy"] *,
+[class*="bg-[#1E1E56]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]) *,
+[class*="bg-[#1E1E4F]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]) *,
+[class*="bg-[#32327D]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]) *,
+[class*="bg-[#3B3B88]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]) *,
+[class*="bg-[#444498]"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]) *,
+[class*="bg-navy"]:not([class*="data-[state=active]:"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="group-hover:"]) *,
 .bg-navy *,
-header button[class*="bg-[#272769]"] * {
+header button[class*="bg-[#1E1E56]"] * {
   color: #FFFFFF !important;
   stroke: #FFFFFF !important;
+}
+
+/* Explicit rule for active tabs with navy background */
+[data-state="active"][class*="bg-[#1E1E56]"],
+[data-state="active"][class*="bg-[#1E1E4F]"],
+[data-state="active"][class*="bg-navy"] {
+  background-color: #1E1E56 !important;
+  color: #FFFFFF !important;
+}
+[data-state="active"][class*="bg-[#1E1E56]"] *,
+[data-state="active"][class*="bg-[#1E1E4F]"] *,
+[data-state="active"][class*="bg-navy"] * {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* Explicit rule for inactive tabs and controls: high contrast dark slate text */
+button[data-state="inactive"],
+[data-state="inactive"] button,
+[data-state="inactive"],
+[data-state="inactive"] *,
+.tab-inactive[data-state="inactive"] {
+  color: #0F172A !important;
+}
+
+button[data-state="inactive"]:hover,
+[data-state="inactive"]:hover * {
+  color: #000000 !important;
+}
+
+/* Specific exclusion: Tints, badges, and low-opacity variants must NOT inherit white text */
+[class*="bg-[#1E1E56]/"],
+[class*="bg-[#1E1E4F]/"],
+[class*="bg-navy/"] {
+  color: inherit !important;
+}
+
+[class*="bg-[#1E1E56]/"] *,
+[class*="bg-[#1E1E4F]/"] *,
+[class*="bg-navy/"] * {
+  color: inherit !important;
+  stroke: inherit !important;
 }
 
 /* Specific exclusion: Elements with Gold backgrounds keep dark text */

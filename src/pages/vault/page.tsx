@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { pmsStore } from "@/lib/data/store";
 import { isEmployeeRestricted, isSuperAdmin } from "@/lib/access";
 import {
@@ -161,17 +162,17 @@ function getCategoryIcon(nameOrIcon?: string) {
 }
 
 const PORTAL_PRESETS = [
-  { name: "GST Portal", url: "https://www.gst.gov.in", category: "Taxation" },
-  { name: "Income Tax e-Filing", url: "https://www.incometax.gov.in", category: "Taxation" },
-  { name: "TRACES TDS Portal", url: "https://contents.tdscpc.gov.in", category: "Taxation" },
-  { name: "MCA21 V3 Portal", url: "https://www.mca.gov.in", category: "Corporate / MCA" },
-  { name: "EPFO Unified Portal", url: "https://unifiedportal-emp.epfindia.gov.in", category: "Payroll & Labour" },
-  { name: "ESIC Portal", url: "https://www.esic.in", category: "Payroll & Labour" },
-  { name: "DGFT Portal", url: "https://www.dgft.gov.in", category: "Government & DGFT" },
-  { name: "Icegate Customs", url: "https://www.icegate.gov.in", category: "Government & DGFT" },
-  { name: "HDFC NetBanking", url: "https://netbanking.hdfcbank.com", category: "Banking & Finance" },
-  { name: "ICICI Corporate", url: "https://cibnext.icicibank.com", category: "Banking & Finance" },
-  { name: "SBI Corporate", url: "https://corp.onlinesbi.sbi", category: "Banking & Finance" },
+  { name: "GST Portal", url: "https://www.gst.gov.in" },
+  { name: "Income Tax e-Filing", url: "https://www.incometax.gov.in" },
+  { name: "TRACES TDS Portal", url: "https://contents.tdscpc.gov.in" },
+  { name: "MCA21 V3 Portal", url: "https://www.mca.gov.in" },
+  { name: "EPFO Unified Portal", url: "https://unifiedportal-emp.epfindia.gov.in" },
+  { name: "ESIC Portal", url: "https://www.esic.in" },
+  { name: "DGFT Portal", url: "https://www.dgft.gov.in" },
+  { name: "Icegate Customs", url: "https://www.icegate.gov.in" },
+  { name: "HDFC NetBanking", url: "https://netbanking.hdfcbank.com" },
+  { name: "ICICI Corporate", url: "https://cibnext.icicibank.com" },
+  { name: "SBI Corporate", url: "https://corp.onlinesbi.sbi" },
 ];
 
 export default function VaultPage() {
@@ -198,7 +199,7 @@ export default function VaultPage() {
   // Level 3: selectedCategoryId !== null && selectedClientKey !== null (Shows Logins for selected Client in Category)
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(searchParams.get("category") || null);
   const [selectedClientKey, setSelectedClientKey] = useState<string | null>(searchParams.get("client") || null);
-  const [viewMode, setViewMode] = useState<"drilldown" | "table">("drilldown");
+  const [viewMode] = useState<"drilldown" | "table">("table");
   const [categoryViewMode, setCategoryViewMode] = useState<"list" | "grid">("list");
   const [categoriesViewMode, setCategoriesViewMode] = useState<"grid" | "list">("grid");
 
@@ -280,7 +281,7 @@ export default function VaultPage() {
   const [formRegEmail, setFormRegEmail] = useState("");
   const [formRegMobile, setFormRegMobile] = useState("");
   const [formAccountHolder, setFormAccountHolder] = useState("");
-  const [formCategory, setFormCategory] = useState<string>("Taxation");
+  const [formCategory, setFormCategory] = useState<string>("");
   const [formClientId, setFormClientId] = useState("");
   const [formCustomClientName, setFormCustomClientName] = useState("");
   const [formAssignedEmpIds, setFormAssignedEmpIds] = useState<string[]>([]);
@@ -635,7 +636,7 @@ export default function VaultPage() {
     setFormRegEmail("");
     setFormRegMobile("");
     setFormAccountHolder("");
-    setFormCategory(currentCategory ? currentCategory.name : "Taxation");
+    setFormCategory(currentCategory ? currentCategory.name : (categories[0]?.name || ""));
 
     if (prefillClientId) {
       setFormClientId(prefillClientId);
@@ -673,7 +674,7 @@ export default function VaultPage() {
     setFormRegEmail(cred.registered_email || "");
     setFormRegMobile(cred.registered_mobile || "");
     setFormAccountHolder(cred.account_holder_name || "");
-    setFormCategory(cred.category || "Taxation");
+    setFormCategory(cred.category || (categories[0]?.name || ""));
     setFormClientId(cred.client_id || "");
     setFormCustomClientName(cred.client_name || "");
     setFormAssignedEmpIds(cred.assigned_employee_ids || []);
@@ -726,7 +727,7 @@ export default function VaultPage() {
           registered_email: formRegEmail.trim() || undefined,
           registered_mobile: formRegMobile.trim() || undefined,
           account_holder_name: formAccountHolder.trim() || undefined,
-          category: formCategory,
+          category: formCategory || "General",
           client_id: chosenClient?.id,
           client_name: effectiveClientName,
           assigned_employee_ids: formAssignedEmpIds,
@@ -744,7 +745,7 @@ export default function VaultPage() {
           registered_email: formRegEmail.trim() || undefined,
           registered_mobile: formRegMobile.trim() || undefined,
           account_holder_name: formAccountHolder.trim() || undefined,
-          category: formCategory,
+          category: formCategory || "General",
           client_id: chosenClient?.id,
           client_name: effectiveClientName,
           assigned_employee_ids: formAssignedEmpIds,
@@ -979,39 +980,13 @@ export default function VaultPage() {
                 </Badge>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Organize client logins by category and manage portal credentials securely.
+                Manage client portal credentials securely with AES-256-GCM encryption.
               </p>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* View Mode Switcher */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
-            <button
-              onClick={() => {
-                setViewMode("drilldown");
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "drilldown" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span>Category View</span>
-            </button>
-            <button
-              onClick={() => {
-                setViewMode("table");
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "table" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <TableIcon className="h-3.5 w-3.5" />
-              <span>All Credentials</span>
-            </button>
-          </div>
-
           {isAdmin && (
             <Button
               variant="outline"
@@ -1026,46 +1001,28 @@ export default function VaultPage() {
 
           {isAdmin && (
             <Button
-              onClick={handleOpenCreateCategoryModal}
-              variant="outline"
+              onClick={() => handleOpenCreateModal()}
               size="sm"
-              className="rounded-2xl gap-1.5 text-xs font-bold border-slate-300 hover:border-slate-800"
+              className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white rounded-2xl gap-1.5 text-xs font-bold shadow-xs"
             >
-              <FolderPlus className="h-3.5 w-3.5 text-violet-600" />
-              <span>+ Create Category</span>
+              <Plus className="h-4 w-4" />
+              <span>Add Credential</span>
             </Button>
           )}
-
-          <Button
-            onClick={() => handleOpenCreateModal()}
-            size="sm"
-            className="bg-neutral-900 hover:bg-black text-white rounded-2xl gap-1.5 text-xs font-bold shadow-xs"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Credential</span>
-          </Button>
         </div>
       </div>
 
       {/* Summary KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Card className="rounded-2xl border-slate-200 shadow-xs">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block">Total Categories</span>
-              <span className="text-xl font-bold text-slate-900 mt-0.5 block">{categories.length}</span>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
-              <Folder className="h-4 w-4" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl border-slate-200 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 block">Total Logins</span>
-              <span className="text-xl font-bold text-slate-900 mt-0.5 block">{credentials.length}</span>
+              <span className="text-[11px] font-semibold text-slate-500 block">
+                {isAdmin ? "Total Logins" : "My Authorized Logins"}
+              </span>
+              <span className="text-xl font-bold text-slate-900 mt-0.5 block">
+                {(isAdmin ? credentials : credentials.filter((c) => canAccessCredential(c))).length}
+              </span>
             </div>
             <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <KeyRound className="h-4 w-4" />
@@ -1078,7 +1035,11 @@ export default function VaultPage() {
             <div>
               <span className="text-[11px] font-semibold text-slate-500 block">Active Clients</span>
               <span className="text-xl font-bold text-slate-900 mt-0.5 block">
-                {new Set(credentials.map((c) => c.client_name || c.client_id).filter(Boolean)).size}
+                {new Set(
+                  (isAdmin ? credentials : credentials.filter((c) => canAccessCredential(c)))
+                    .map((c) => c.client_name || c.client_id)
+                    .filter(Boolean)
+                ).size}
               </span>
             </div>
             <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -1089,10 +1050,9 @@ export default function VaultPage() {
       </div>
 
       {/* ===================================================================== */}
-      {/* VIEW 1: FULL CREDENTIALS TABLE VIEW */}
+      {/* CREDENTIALS TABLE VIEW */}
       {/* ===================================================================== */}
-      {viewMode === "table" ? (
-        <Card className="rounded-2xl border-slate-200 shadow-xs">
+      <Card className="rounded-2xl border-slate-200 shadow-xs">
           <CardHeader className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -1103,19 +1063,6 @@ export default function VaultPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 h-9 text-xs rounded-xl"
               />
-            </div>
-            <div className="flex items-center gap-2">
-              {isAdmin && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExportVault}
-                  className="h-8 text-xs rounded-xl gap-1 border-slate-300"
-                >
-                  <Download className="h-3 w-3 text-emerald-600" />
-                  <span>Export to Excel</span>
-                </Button>
-              )}
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -1213,13 +1160,15 @@ export default function VaultPage() {
                                   <History className="h-3.5 w-3.5" />
                                 </button>
                               )}
-                              <button
-                                onClick={() => handleOpenEditModal(cred)}
-                                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
-                                title="Edit"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
+                              {isAdmin && (
+                                <button
+                                  onClick={() => handleOpenEditModal(cred)}
+                                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                                  title="Edit"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                               {isAdmin && (
                                 <button
                                   onClick={() => handleDeleteCredential(cred)}
@@ -1240,864 +1189,10 @@ export default function VaultPage() {
             </div>
           </CardContent>
         </Card>
-      ) : (
-        /* ===================================================================== */
-        /* VIEW 2: CATEGORY & CLIENT 2-LEVEL DRILLDOWN */
-        /* ===================================================================== */
-        <div className="space-y-6">
-          {/* LEVEL 1: ALL CATEGORIES VIEW */}
-          {!selectedCategoryId && (
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-md">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                  <Input
-                    type="search"
-                    placeholder="Search categories by name, code, description..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-9 h-9 text-xs rounded-2xl border-slate-300"
-                  />
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xs text-slate-500 font-medium">
-                    {categories.length} {categories.length === 1 ? "Category" : "Categories"}
-                  </span>
-                  <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setCategoriesViewMode("list")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoriesViewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
-                      title="List View"
-                    >
-                      <List className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCategoriesViewMode("grid")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoriesViewMode === "grid" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
-                      title="Grid View"
-                    >
-                      <LayoutGrid className="h-4 w-4" />
-                    </button>
-                  </div>
-                  {isAdmin && (
-                    <Button
-                      onClick={handleOpenCreateCategoryModal}
-                      size="sm"
-                      className="bg-neutral-900 hover:bg-black text-white rounded-xl gap-1.5 text-xs font-bold"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add Category</span>
-                    </Button>
-                  )}
-                </div>
-              </div>
 
-              {categoriesViewMode === "list" ? (
-                /* Category List View (Structured Table) */
-                <Card className="rounded-2xl border-slate-200 shadow-xs overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-[11px] uppercase font-bold text-slate-500 border-b border-slate-200">
-                        <tr>
-                          <th className="py-3 px-4">Code</th>
-                          <th className="py-3 px-4">Category Name</th>
-                          <th className="py-3 px-4">Description</th>
-                          <th className="py-3 px-4 text-center">Clients</th>
-                          <th className="py-3 px-4 text-center">Logins</th>
-                          <th className="py-3 px-4 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {categories
-                          .filter((cat) => {
-                            if (!search.trim()) return true;
-                            const q = search.trim().toLowerCase();
-                            return (
-                              cat.name.toLowerCase().includes(q) ||
-                              cat.code.toLowerCase().includes(q) ||
-                              (cat.description && cat.description.toLowerCase().includes(q))
-                            );
-                          })
-                          .map((cat) => {
-                            const theme = getCategoryColorTheme(cat.color);
-                            const credsInCat = credentials.filter((c) => isCredInCategory(c, cat));
-                            const clientCount = new Set(credsInCat.map((c) => c.client_name || c.client_id).filter(Boolean)).size;
 
-                            return (
-                              <tr
-                                key={cat.id}
-                                onClick={() => {
-                                  setSelectedCategoryId(cat.id);
-                                  setSelectedClientKey(null);
-                                }}
-                                className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                              >
-                                <td className="py-3 px-4">
-                                  <Badge variant="outline" className={`text-[10px] font-mono font-bold ${theme.badge}`}>
-                                    {cat.code}
-                                  </Badge>
-                                </td>
-                                <td className="py-3 px-4">
-                                  <span className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors block text-sm">
-                                    {cat.name}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-4">
-                                  <span className="text-slate-500 text-xs line-clamp-1 max-w-md">
-                                    {cat.description || "—"}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-4 text-center">
-                                  <span className="font-semibold text-slate-700">
-                                    {clientCount}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-4 text-center">
-                                  <Badge variant="secondary" className="text-[10px] font-bold">
-                                    {credsInCat.length}
-                                  </Badge>
-                                </td>
-                                <td className="py-3 px-4 text-right">
-                                  <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => {
-                                        setSelectedCategoryId(cat.id);
-                                        setSelectedClientKey(null);
-                                      }}
-                                      className="h-7 text-xs rounded-xl text-slate-700 hover:text-blue-600"
-                                    >
-                                      Open
-                                    </Button>
-                                    {isAdmin && (
-                                      <>
-                                        <button
-                                          onClick={(e) => handleOpenEditCategoryModal(cat, e)}
-                                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                          title="Edit category"
-                                        >
-                                          <Pencil className="h-3.5 w-3.5" />
-                                        </button>
-                                        <button
-                                          onClick={(e) => handleDeleteCategory(cat, e)}
-                                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                                          title="Delete category"
-                                        >
-                                          <Trash2 className="h-3.5 w-3.5" />
-                                        </button>
-                                      </>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              ) : (
-                /* Category Grid View */
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {categories
-                    .filter((cat) => {
-                      if (!search.trim()) return true;
-                      const q = search.trim().toLowerCase();
-                      return (
-                        cat.name.toLowerCase().includes(q) ||
-                        cat.code.toLowerCase().includes(q) ||
-                        (cat.description && cat.description.toLowerCase().includes(q))
-                      );
-                    })
-                    .map((cat) => {
-                      const theme = getCategoryColorTheme(cat.color);
-                      const IconComponent = getCategoryIcon(cat.icon || cat.name);
 
-                      // Count credentials & clients in this category
-                      const credsInCat = credentials.filter((c) => isCredInCategory(c, cat));
-                      const clientCount = new Set(credsInCat.map((c) => c.client_name || c.client_id).filter(Boolean)).size;
 
-                      return (
-                        <div
-                          key={cat.id}
-                          onClick={() => {
-                            setSelectedCategoryId(cat.id);
-                            setSelectedClientKey(null);
-                          }}
-                          className={`rounded-2xl border-[1.5px] border-slate-200 bg-white p-5 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between group ${theme.border}`}
-                        >
-                          <div>
-                            {/* Top Row: Icon, Code Badge, Actions */}
-                            <div className="flex items-start justify-between gap-2 mb-3">
-                              <div className="flex items-center gap-2.5">
-                                <div className={`h-10 w-10 rounded-2xl flex items-center justify-center font-bold ${theme.iconBg}`}>
-                                  <IconComponent className="h-5 w-5" />
-                                </div>
-                                <div>
-                                  <Badge variant="outline" className={`text-[10px] font-mono font-bold ${theme.badge}`}>
-                                    {cat.code}
-                                  </Badge>
-                                </div>
-                              </div>
-
-                              {/* Category Edit / Delete Actions (Admins can edit/delete ANY category) */}
-                              {isAdmin && (
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <button
-                                    onClick={(e) => handleOpenEditCategoryModal(cat, e)}
-                                    className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                    title="Edit category"
-                                  >
-                                    <Pencil className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    onClick={(e) => handleDeleteCategory(cat, e)}
-                                    className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                                    title="Delete category"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Category Title & Description */}
-                            <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                              {cat.name}
-                            </h3>
-                            <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                              {cat.description || "Secure portals and client logins"}
-                            </p>
-                          </div>
-
-                          {/* Bottom Stats Footer */}
-                          <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-3">
-                              <span className="font-semibold text-slate-700">
-                                {clientCount} {clientCount === 1 ? "Client" : "Clients"}
-                              </span>
-                              <span className="text-slate-300">•</span>
-                              <span className="text-slate-500 font-medium">
-                                {credsInCat.length} {credsInCat.length === 1 ? "Login" : "Logins"}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all">
-                              <ChevronRight className="h-4 w-4" />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* LEVEL 2: CLIENTS INSIDE SELECTED CATEGORY VIEW */}
-          {selectedCategoryId && !selectedClientKey && currentCategory && (
-            <div className="space-y-5">
-              {/* Breadcrumb Navigation Bar */}
-              <div className="flex items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200">
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedCategoryId(null);
-                      setSelectedClientKey(null);
-                    }}
-                    className="h-8 px-2 text-slate-600 hover:text-slate-900 gap-1 rounded-xl"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Back to Categories</span>
-                  </Button>
-                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="font-bold text-slate-900 flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-blue-600" />
-                    {currentCategory.name} ({currentCategory.code})
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    onClick={handleOpenAddClientModal}
-                    size="sm"
-                    className="bg-neutral-900 hover:bg-black text-white rounded-xl gap-1.5 text-xs font-bold"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add Client to Category</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Category Header Banner */}
-              <div className="rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 !text-white text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs bg-white/10 text-white border-white/20">
-                      {currentCategory.code}
-                    </Badge>
-                    <h2 className="text-xl font-bold !text-white text-white">{currentCategory.name}</h2>
-                  </div>
-                  <p className="text-xs text-slate-300 mt-1 max-w-xl">
-                    {currentCategory.description || "Manage all client credentials stored under this category."}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-4 bg-white/10 px-4 py-2.5 rounded-xl border border-white/10 text-xs">
-                  <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Clients</span>
-                    <span className="text-base font-bold text-white">{clientsInCategory.length}</span>
-                  </div>
-                  <div className="h-7 w-[1px] bg-white/20" />
-                  <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Logins</span>
-                    <span className="text-base font-bold text-white">
-                      {credentials.filter((c) => isCredInCategory(c, currentCategory)).length}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Search Clients Bar & View Mode Switcher */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-md">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                  <Input
-                    type="search"
-                    placeholder={`Search clients in ${currentCategory.name}...`}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-9 h-9 text-xs rounded-2xl border-slate-300"
-                  />
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xs text-slate-500 font-medium">
-                    {clientsInCategory.length} {clientsInCategory.length === 1 ? "Client" : "Clients"} found
-                  </span>
-                  <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setCategoryViewMode("list")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoryViewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
-                      title="List View"
-                    >
-                      <List className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCategoryViewMode("grid")}
-                      className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        categoryViewMode === "grid" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-                      }`}
-                      title="Grid View"
-                    >
-                      <LayoutGrid className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Clients Inside Category (List View & Grid View) */}
-              {clientsInCategory.length === 0 ? (
-                <Card className="rounded-2xl border-slate-200 shadow-xs">
-                  <CardContent className="py-16 text-center space-y-3">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                      <Building2 className="h-6 w-6" />
-                    </div>
-                    <p className="text-sm font-bold text-slate-900">No clients added to {currentCategory.name} yet</p>
-                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                      Click below to link a registered client inside this category.
-                    </p>
-                    <div className="pt-2">
-                      <Button
-                        onClick={handleOpenAddClientModal}
-                        size="sm"
-                        className="bg-neutral-900 hover:bg-black text-white rounded-xl gap-1.5 text-xs font-bold"
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>Add First Client</span>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : categoryViewMode === "list" ? (
-                /* Category List View */
-                <Card className="rounded-2xl border-slate-200 shadow-xs overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-[11px] uppercase font-bold text-slate-500 border-b border-slate-200">
-                        <tr>
-                          <th className="py-3 px-4">Client ID / Folder</th>
-                          <th className="py-3 px-4">Client Name</th>
-                          <th className="py-3 px-4">Configured Portals</th>
-                          <th className="py-3 px-4 text-center">Logins</th>
-                          <th className="py-3 px-4 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {clientsInCategory.map((cl) => (
-                          <tr
-                            key={cl.key}
-                            onClick={() => setSelectedClientKey(cl.key)}
-                            className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                          >
-                            <td className="py-3 px-4">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {cl.client_code && (
-                                  <span className="font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[10px]">
-                                    {cl.client_code}
-                                  </span>
-                                )}
-                                {cl.folder_name && (
-                                  <span className="font-mono text-slate-600 text-[10px] bg-slate-100 px-2 py-0.5 rounded">
-                                    {cl.folder_name}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <span className="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition-colors block">
-                                {cl.client_name}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="flex flex-wrap gap-1">
-                                {cl.portals.length === 0 ? (
-                                  <span className="text-[11px] text-slate-400 italic">No logins yet</span>
-                                ) : (
-                                  cl.portals.map((p, idx) => (
-                                    <span
-                                      key={idx}
-                                      className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium"
-                                    >
-                                      {p}
-                                    </span>
-                                  ))
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              <Badge variant="secondary" className="text-[10px] font-bold">
-                                {cl.credentials.length} {cl.credentials.length === 1 ? "login" : "logins"}
-                              </Badge>
-                            </td>
-                            <td className="py-3 px-4 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                {isAdmin && (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleOpenClientAccessModal(cl.client_id, cl.client_name, cl.client_code);
-                                    }}
-                                    className="h-7 text-xs rounded-xl gap-1 text-blue-700 border-blue-200 hover:bg-blue-50"
-                                    title="Manage Password Access"
-                                  >
-                                    <ShieldCheck className="h-3 w-3" />
-                                    <span>Access</span>
-                                  </Button>
-                                )}
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenCreateModal(cl.client_id, cl.client_name);
-                                  }}
-                                  className="h-7 text-xs rounded-xl gap-1 text-slate-600 hover:text-slate-900"
-                                  title="Add Login"
-                                >
-                                  <Plus className="h-3 w-3" />
-                                  <span>Add Login</span>
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedClientKey(cl.key);
-                                  }}
-                                  className="h-7 text-xs rounded-xl gap-1 bg-neutral-900 hover:bg-black text-white"
-                                >
-                                  <span>Open Logins</span>
-                                  <ChevronRight className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              ) : (
-                /* Category Grid View */
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {clientsInCategory.map((cl) => (
-                    <div
-                      key={cl.key}
-                      onClick={() => setSelectedClientKey(cl.key)}
-                      className="rounded-2xl border-[1.5px] border-slate-200 bg-white p-5 shadow-xs hover:border-slate-800 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between group"
-                    >
-                      <div>
-                        {/* Top Row: Client Code / Status */}
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {cl.client_code && (
-                              <span className="font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[10px]">
-                                {cl.client_code}
-                              </span>
-                            )}
-                            {cl.folder_name && (
-                              <span className="font-mono text-slate-600 text-[10px] bg-slate-100 px-2 py-0.5 rounded">
-                                {cl.folder_name}
-                              </span>
-                            )}
-                          </div>
-                          <Badge variant="secondary" className="text-[10px]">
-                            {cl.credentials.length} {cl.credentials.length === 1 ? "login" : "logins"}
-                          </Badge>
-                        </div>
-
-                        {/* Client Name */}
-                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
-                          {cl.client_name}
-                        </h4>
-
-                        {/* Portals Previews */}
-                        <div className="mt-3 flex flex-wrap gap-1">
-                          {cl.portals.length === 0 ? (
-                            <span className="text-[11px] text-slate-400 italic">No logins added yet</span>
-                          ) : (
-                            cl.portals.slice(0, 3).map((p, idx) => (
-                              <span
-                                key={idx}
-                                className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium truncate max-w-[150px]"
-                              >
-                                {p}
-                              </span>
-                            ))
-                          )}
-                          {cl.portals.length > 3 && (
-                            <span className="text-[10px] text-slate-400 px-1 py-0.5 font-medium">
-                              +{cl.portals.length - 3} more
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Bottom Footer */}
-                      <div className="pt-3 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="h-3 w-3" /> Secure Logins
-                        </span>
-
-                        <div className="flex items-center gap-1">
-                          {isAdmin && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenClientAccessModal(cl.client_id, cl.client_name, cl.client_code);
-                              }}
-                              className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md"
-                              title="Manage Password Access"
-                            >
-                              <ShieldCheck className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenCreateModal(cl.client_id, cl.client_name);
-                            }}
-                            className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md"
-                            title="Add Login for this client"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all" />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* LEVEL 3: CREDENTIALS FOR SELECTED CLIENT IN CATEGORY */}
-          {selectedCategoryId && selectedClientKey && currentCategory && currentClient && (
-            <div className="space-y-5">
-              {/* Breadcrumb Navigation Bar */}
-              <div className="flex items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200">
-                <div className="flex items-center gap-2 text-xs font-semibold">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedClientKey(null)}
-                    className="h-8 px-2 text-slate-600 hover:text-slate-900 gap-1 rounded-xl"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Back to {currentCategory.name}</span>
-                  </Button>
-                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-slate-500">{currentCategory.name}</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="font-bold text-slate-900">{currentClient.client_name}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {isAdmin && (
-                    <Button
-                      onClick={() =>
-                        handleOpenClientAccessModal(
-                          currentClient.client_id,
-                          currentClient.client_name,
-                          currentClient.client_code
-                        )
-                      }
-                      size="sm"
-                      variant="outline"
-                      className="border-blue-200 text-blue-700 hover:bg-blue-50 rounded-xl gap-1.5 text-xs font-semibold"
-                    >
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      <span>Manage Access</span>
-                    </Button>
-                  )}
-                  <Button
-                    onClick={() => handleOpenCreateModal(currentClient.client_id, currentClient.client_name)}
-                    size="sm"
-                    className="bg-neutral-900 hover:bg-black text-white rounded-xl gap-1.5 text-xs font-bold"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add Login for {currentClient.client_name}</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Client Info Banner */}
-              <Card className="rounded-2xl border-slate-200 shadow-xs">
-                <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-extrabold text-slate-900">{currentClient.client_name}</h2>
-                      {currentClient.client_code && (
-                        <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
-                          {currentClient.client_code}
-                        </span>
-                      )}
-                      {currentClient.folder_name && (
-                        <span className="font-mono text-xs text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
-                          📁 {currentClient.folder_name}
-                        </span>
-                      )}
-                      <Badge variant="outline" className="text-xs">
-                        {currentCategory.name}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Credentials and secure portal logins under {currentCategory.name}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1 sm:w-64">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                      <Input
-                        type="search"
-                        placeholder="Search logins..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="pl-9 h-8 text-xs rounded-xl"
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Credentials Cards List */}
-              {clientCredentials.length === 0 ? (
-                <Card className="rounded-2xl border-slate-200 shadow-xs">
-                  <CardContent className="py-14 text-center space-y-3">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                      <KeyRound className="h-6 w-6" />
-                    </div>
-                    <p className="text-sm font-bold text-slate-900">No credentials stored yet</p>
-                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                      Add login credentials (portal URL, username, password) for {currentClient.client_name} under {currentCategory.name}.
-                    </p>
-                    <div className="pt-2">
-                      <Button
-                        onClick={() => handleOpenCreateModal(currentClient.client_id, currentClient.client_name)}
-                        size="sm"
-                        className="bg-neutral-900 hover:bg-black text-white rounded-xl gap-1.5 text-xs font-bold"
-                      >
-                        <Plus className="h-4 w-4" />
-                        <span>Add First Login</span>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {clientCredentials.map((cred) => {
-                    const isRevealed = Boolean(decryptedCache[cred.id]);
-
-                    return (
-                      <Card
-                        key={cred.id}
-                        className="rounded-2xl border-[1.5px] border-slate-200 hover:border-slate-400 bg-white shadow-xs transition-all"
-                      >
-                        <CardHeader className="p-4 pb-2 border-b border-slate-100 flex flex-row items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-sm text-slate-900 truncate">{cred.portal_name}</h4>
-                            {cred.login_url && (
-                              <a
-                                href={cred.login_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[11px] text-blue-600 hover:underline flex items-center gap-1 mt-0.5 truncate"
-                              >
-                                <span className="truncate">{cred.login_url.replace(/^https?:\/\//, "")}</span>
-                                <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                              </a>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            {cred.password_history && cred.password_history.length > 0 && (
-                              <button
-                                onClick={() => {
-                                  setHistoryTargetCred(cred);
-                                  setIsHistoryModalOpen(true);
-                                }}
-                                className="p-1 text-slate-400 hover:text-blue-600 rounded-md hover:bg-slate-100"
-                                title="Password History"
-                              >
-                                <History className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                            <button
-                              onClick={() => handleOpenEditModal(cred)}
-                              className="p-1 text-slate-400 hover:text-slate-700 rounded-md hover:bg-slate-100"
-                              title="Edit"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            {isAdmin && (
-                              <button
-                                onClick={() => handleDeleteCredential(cred)}
-                                className="p-1 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50"
-                                title="Delete"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </CardHeader>
-
-                        <CardContent className="p-4 space-y-3">
-                          {/* Username */}
-                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                            <div className="min-w-0 flex-1 mr-2">
-                              <span className="text-[10px] text-slate-400 block font-semibold">Username / User ID</span>
-                              <span className="font-mono font-bold text-slate-900 truncate block mt-0.5">
-                                {cred.username}
-                              </span>
-                            </div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleCopyUsername(cred)}
-                              className="h-7 px-2 text-xs rounded-lg gap-1 border-slate-300"
-                            >
-                              <Copy className="h-3 w-3" />
-                              <span>Copy</span>
-                            </Button>
-                          </div>
-
-                          {/* Password */}
-                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                            <div className="min-w-0 flex-1 mr-2">
-                              <span className="text-[10px] text-slate-400 block font-semibold">Password</span>
-                              <span className="font-mono font-bold text-slate-900 truncate block mt-0.5">
-                                {isRevealed ? decryptedCache[cred.id]?.plaintext : "••••••••••••"}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleToggleReveal(cred)}
-                                className="h-7 w-7 p-0 rounded-lg border-slate-300 text-slate-600"
-                                title={isRevealed ? "Hide" : "Reveal (30s)"}
-                              >
-                                {isRevealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleCopyPassword(cred)}
-                                className="h-7 px-2 text-xs rounded-lg gap-1 border-slate-300"
-                              >
-                                <Copy className="h-3 w-3" />
-                                <span>Copy</span>
-                              </Button>
-                            </div>
-                          </div>
-
-                          {/* Extra info (email, mobile, rotation) */}
-                          <div className="space-y-1 text-[11px] text-slate-500 pt-1">
-                            {cred.registered_email && (
-                              <div className="flex items-center gap-1.5 truncate">
-                                <Mail className="h-3 w-3 text-slate-400 shrink-0" />
-                                <span className="truncate">{cred.registered_email}</span>
-                              </div>
-                            )}
-                            {cred.registered_mobile && (
-                              <div className="flex items-center gap-1.5 truncate">
-                                <Phone className="h-3 w-3 text-slate-400 shrink-0" />
-                                <span className="truncate">{cred.registered_mobile}</span>
-                              </div>
-                            )}
-                            {cred.notes && (
-                              <p className="text-[11px] text-slate-500 italic mt-1 line-clamp-2">
-                                &quot;{cred.notes}&quot;
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Footer */}
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
-                            <span className="text-slate-400">
-                              Changed {formatDate(cred.last_password_changed_at)}
-                            </span>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* ===================================================================== */}
       {/* MODAL: CREATE / EDIT CATEGORY */}
@@ -2154,9 +1249,8 @@ export default function VaultPage() {
                     key={col}
                     type="button"
                     onClick={() => setCatColor(col)}
-                    className={`h-7 px-3 rounded-lg text-xs font-bold capitalize transition-all border ${
-                      catColor === col ? "border-slate-900 shadow-xs ring-1 ring-slate-900" : "border-slate-200"
-                    }`}
+                    className={`h-7 px-3 rounded-lg text-xs font-bold capitalize transition-all border ${catColor === col ? "border-slate-900 shadow-xs ring-1 ring-slate-900" : "border-slate-200"
+                      }`}
                   >
                     {col}
                   </button>
@@ -2193,19 +1287,18 @@ export default function VaultPage() {
           <form onSubmit={handleSaveClientToCategory} className="space-y-4 py-2">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700">Select Client *</label>
-              <select
+              <CustomDropdown
                 value={selectedExistingClientId}
-                onChange={(e) => setSelectedExistingClientId(e.target.value)}
-                className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none"
-                required
-              >
-                <option value="">Select a registered client...</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.client_name} ({c.client_code}) {c.folder_name ? `• ${c.folder_name}` : ""}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedExistingClientId}
+                options={[
+                  { value: "", label: "Select a registered client..." },
+                  ...clients.map((c) => ({
+                    value: c.id,
+                    label: `${c.client_name} (${c.client_code}) ${c.folder_name ? `• ${c.folder_name}` : ""}`,
+                  })),
+                ]}
+                triggerClassName="w-full h-9 rounded-md border-slate-300 text-xs"
+              />
             </div>
 
             {/* Optional Initial Credential Section */}
@@ -2293,42 +1386,41 @@ export default function VaultPage() {
           </DialogHeader>
 
           <form onSubmit={handleSaveCredential} className="space-y-4 py-2 text-xs">
-            {/* Category Selection */}
-            <div className="space-y-1.5">
-              <label className="font-semibold text-slate-700">Category *</label>
-              <select
-                value={formCategory}
-                onChange={(e) => setFormCategory(e.target.value)}
-                className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none"
-                required
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.name}>
-                    {cat.name} ({cat.code})
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Category Selection (shown only when categories exist) */}
+            {categories.length > 0 && (
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700">Category</label>
+                <CustomDropdown
+                  value={formCategory}
+                  onChange={setFormCategory}
+                  options={categories.map((cat) => ({
+                    value: cat.name,
+                    label: `${cat.name} (${cat.code})`,
+                  }))}
+                  triggerClassName="w-full h-9 rounded-md border-slate-300 text-xs"
+                />
+              </div>
+            )}
 
             {/* Client Selection */}
             <div className="space-y-1.5">
               <label className="font-semibold text-slate-700">Client</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <select
+                <CustomDropdown
                   value={formClientId}
-                  onChange={(e) => {
-                    setFormClientId(e.target.value);
-                    if (e.target.value) setFormCustomClientName("");
+                  onChange={(val) => {
+                    setFormClientId(val);
+                    if (val) setFormCustomClientName("");
                   }}
-                  className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none"
-                >
-                  <option value="">Choose registered client...</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.client_name} ({c.client_code})
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: "Choose registered client..." },
+                    ...clients.map((c) => ({
+                      value: c.id,
+                      label: `${c.client_name} (${c.client_code})`,
+                    })),
+                  ]}
+                  triggerClassName="w-full h-9 rounded-md border-slate-300 text-xs"
+                />
 
                 <Input
                   placeholder="Or type custom client name..."
@@ -2589,13 +1681,12 @@ export default function VaultPage() {
                       <div className="flex items-center gap-2">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] ${
-                            log.action === "VIEW"
-                              ? "bg-amber-50 text-amber-800 border-amber-300"
-                              : log.action === "DELETE"
+                          className={`text-[10px] ${log.action === "VIEW"
+                            ? "bg-amber-50 text-amber-800 border-amber-300"
+                            : log.action === "DELETE"
                               ? "bg-rose-50 text-rose-800 border-rose-300"
                               : "bg-blue-50 text-blue-800 border-blue-300"
-                          }`}
+                            }`}
                         >
                           {log.action}
                         </Badge>

@@ -66,7 +66,7 @@ export function QuickCreateModal({ open, isOpen, onClose, onOpenChange }: QuickC
       title: "Invoice Approvals",
       description: "Review pending billing requests, release approved invoices to central register",
       icon: CreditCard,
-      color: "bg-[#E3E2F5] text-[#272769] border-[#E6E4F0]",
+      color: "bg-[#E3E2F5] text-[#1E1E56] border-[#E6E4F0]",
       href: "/finance?tab=approvals",
     },
     {
@@ -102,15 +102,15 @@ export function QuickCreateModal({ open, isOpen, onClose, onOpenChange }: QuickC
               <button
                 key={act.title}
                 onClick={() => handleSelect(act.href)}
-                className="group flex flex-col p-4 rounded-2xl border border-[#E6E4F0] hover:border-[#272769] bg-white hover:bg-[#F6F5FB] text-left transition-all duration-150 shadow-xs cursor-pointer"
+                className="group flex flex-col p-4 rounded-2xl border border-[#E6E4F0] hover:border-[#1E1E56] bg-white hover:bg-[#F6F5FB] text-left transition-all duration-150 shadow-xs cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full mb-3">
                   <div className={`p-2.5 rounded-xl border ${act.color}`}>
                     <Icon className="h-4 w-4" />
                   </div>
-                  <ChevronRight className="h-4 w-4 text-[#55557A] group-hover:text-[#272769] group-hover:translate-x-0.5 transition-all" />
+                  <ChevronRight className="h-4 w-4 text-[#55557A] group-hover:text-[#1E1E56] group-hover:translate-x-0.5 transition-all" />
                 </div>
-                <h4 className="font-bold text-xs text-[#1E1E4F] group-hover:text-[#272769] transition-colors">
+                <h4 className="font-bold text-xs text-[#1E1E4F] group-hover:text-[#1E1E56] transition-colors">
                   {act.title}
                 </h4>
                 <p className="text-[11px] text-[#55557A] mt-1 line-clamp-2 leading-relaxed">

@@ -15,6 +15,8 @@ import { isEmployeeRestricted } from "@/lib/access";
 import { Task, TaskStatus } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { toast } from "sonner";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 
 export function countNestedSubtasks(subtasks: Task[] = []): { total: number; completed: number } {
   return subtasks.reduce(
@@ -192,24 +194,22 @@ function SubtaskRow({
 
             {!readOnly && editingDates && (
               <div className="flex flex-wrap items-center gap-2 mt-2">
-                <Input
-                  type="date"
+                <CustomDatePicker
                   value={sub.start_date || fallbackStartDate || ""}
-                  onChange={(e) => {
-                    pmsStore.updateTask(sub.id, { start_date: e.target.value });
+                  onChange={(val) => {
+                    pmsStore.updateTask(sub.id, { start_date: val });
                     triggerChanged();
                   }}
-                  className="h-7 w-32 rounded-lg border-slate-300 bg-white text-[11px]"
+                  triggerClassName="h-7 w-32 rounded-lg border-slate-300 text-[11px]"
                 />
                 <span className="text-slate-400 text-[11px]">→</span>
-                <Input
-                  type="date"
+                <CustomDatePicker
                   value={sub.due_date}
-                  onChange={(e) => {
-                    pmsStore.updateTask(sub.id, { due_date: e.target.value });
+                  onChange={(val) => {
+                    pmsStore.updateTask(sub.id, { due_date: val });
                     triggerChanged();
                   }}
-                  className="h-7 w-32 rounded-lg border-slate-300 bg-white text-[11px]"
+                  triggerClassName="h-7 w-32 rounded-lg border-slate-300 text-[11px]"
                 />
                 <Button
                   type="button"
@@ -231,20 +231,18 @@ function SubtaskRow({
               {sub.status}
             </span>
           ) : (
-            <select
+            <CustomDropdown
               value={sub.status}
-              onChange={(e) => {
-                pmsStore.updateTask(sub.id, { status: e.target.value as TaskStatus });
+              onChange={(val) => {
+                pmsStore.updateTask(sub.id, { status: val as TaskStatus });
                 triggerChanged();
               }}
-              className="h-8 rounded-xl border border-slate-300 bg-white px-2 text-[11px] font-bold text-[#111827]"
-            >
-              {statusNames.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
+              options={statusNames.map((st) => ({
+                value: st,
+                label: st,
+              }))}
+              triggerClassName="h-8 rounded-xl border-slate-300 text-[11px] font-bold text-[#111827]"
+            />
           )}
 
           {onSelectTask && (

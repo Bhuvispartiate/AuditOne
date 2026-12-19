@@ -15,8 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { isEmployeeRestricted } from "@/lib/access";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Service } from "@/types";
 import { toast } from "sonner";
@@ -33,6 +35,8 @@ export default function ServicesPage() {
     return unsub;
   }, []);
 
+  const currentUser = pmsStore.getCurrentUser();
+  const isEmployee = isEmployeeRestricted(currentUser);
   const services = pmsStore.getServices();
 
   // Form State for Adding / Editing Service
@@ -121,59 +125,73 @@ export default function ServicesPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-6 pb-12 animate-in fade-in-50 slide-in-from-bottom-2 duration-300 ease-out">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E1E4F]">
             Professional Service Catalog
           </h1>
+          <p className="text-xs sm:text-sm text-[#55557A] mt-1">
+            {isEmployee
+              ? "Reference catalog of standardized practice services and deliverable scopes."
+              : "Configure standardized practice deliverables, statutory GST schedules, and client billing rates."}
+          </p>
         </div>
-        <Button
-          onClick={openCreateModal}
-          size="sm"
-          className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-2xl shadow-xs font-bold"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add New Service</span>
-        </Button>
+        {isEmployee ? (
+          <Badge
+            variant="outline"
+            className="h-9 px-3.5 rounded-2xl text-xs font-bold bg-[#E5E9F6] text-[#1E1E56] border-[#CAD4ED]"
+          >
+            Read-Only Reference
+          </Badge>
+        ) : (
+          <Button
+            onClick={openCreateModal}
+            size="sm"
+            className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white gap-1.5 rounded-2xl shadow-xs font-bold cursor-pointer transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add New Service</span>
+          </Button>
+        )}
       </div>
 
       {/* Stats Summary Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
+        <Card className="shadow-xs rounded-[24px] border border-[#E2E8F0] bg-white">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <span className="text-[10px] text-[#6b7280] font-bold uppercase tracking-wider">Total Catalog Offerings</span>
-              <div className="text-2xl font-extrabold text-[#111827] mt-0.5">{services.length} Services</div>
+              <span className="text-[10px] text-[#55557A] font-bold uppercase tracking-wider">Total Catalog Offerings</span>
+              <div className="text-2xl font-extrabold text-[#1E1E4F] mt-0.5">{services.length} Services</div>
             </div>
-            <div className="p-3 rounded-2xl bg-[#f3f4f6] text-[#111827]">
+            <div className="p-3 rounded-2xl bg-[#F6F5FB] text-[#1E1E56]">
               <Briefcase className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
-        <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
+        <Card className="shadow-xs rounded-[24px] border border-[#E2E8F0] bg-white">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <span className="text-[10px] text-[#6b7280] font-bold uppercase tracking-wider">Recurring Compliance</span>
-              <div className="text-2xl font-extrabold text-[#84cc16] mt-0.5">
+              <span className="text-[10px] text-[#55557A] font-bold uppercase tracking-wider">Recurring Compliance</span>
+              <div className="text-2xl font-extrabold text-emerald-600 mt-0.5">
                 {services.filter((s) => s.billing_type === "Recurring").length} Services
               </div>
             </div>
-            <div className="p-3 rounded-2xl bg-lime-50 text-[#4d7c0f]">
+            <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-600">
               <Layers className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
-        <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
+        <Card className="shadow-xs rounded-[24px] border border-[#E2E8F0] bg-white">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <span className="text-[10px] text-[#6b7280] font-bold uppercase tracking-wider">One-Time Advisory</span>
-              <div className="text-2xl font-extrabold text-[#f97316] mt-0.5">
+              <span className="text-[10px] text-[#55557A] font-bold uppercase tracking-wider">One-Time Advisory</span>
+              <div className="text-2xl font-extrabold text-amber-600 mt-0.5">
                 {services.filter((s) => s.billing_type === "One-time").length} Services
               </div>
             </div>
-            <div className="p-3 rounded-2xl bg-orange-50 text-[#c2410c]">
+            <div className="p-3 rounded-2xl bg-amber-50 text-amber-600">
               <Tag className="h-5 w-5" />
             </div>
           </CardContent>
@@ -181,38 +199,43 @@ export default function ServicesPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
+      <Card className="shadow-2xs rounded-[20px] border border-slate-200/90 bg-white">
         <CardContent className="p-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               type="search"
               placeholder="Search by service code, title, or scope description..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-10 rounded-2xl border-[#e5e7eb] text-xs font-medium"
+              className="pl-10 h-10 rounded-xl border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-[#1E1E56] shadow-2xs"
             />
           </div>
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-          >
-            <option value="ALL">All Billing Types</option>
-            <option value="Recurring">Recurring (Monthly / Quarterly)</option>
-            <option value="One-time">One-Time Engagement</option>
-          </select>
+          <div className="w-56">
+            <CustomDropdown
+              value={typeFilter}
+              onChange={(val) => setTypeFilter(val)}
+              options={[
+                { value: "ALL", label: "All Billing Types" },
+                { value: "Recurring", label: "Recurring (Retainer)" },
+                { value: "One-time", label: "One-Time Engagement" },
+              ]}
+              triggerClassName="h-10 rounded-xl text-xs font-semibold"
+            />
+          </div>
         </CardContent>
       </Card>
 
       {/* Services Box View */}
       {filteredServices.length === 0 ? (
-        <Card className="rounded-[24px] border-[1.5px] border-slate-300">
+        <Card className="rounded-[24px] border border-[#E2E8F0] bg-white">
           <CardContent className="py-16 text-center space-y-2">
-            <Briefcase className="h-8 w-8 mx-auto text-slate-400" />
-            <p className="text-sm font-bold text-[#111827]">No services found</p>
-            <p className="text-xs text-[#6b7280]">
-              Click &ldquo;Add New Service&rdquo; to create your first professional offering.
+            <Briefcase className="h-8 w-8 mx-auto text-[#8E9FC8]" />
+            <p className="text-sm font-bold text-[#1E1E4F]">No services found</p>
+            <p className="text-xs text-[#55557A]">
+              {isEmployee
+                ? "No services match your current search or filter."
+                : "Click \u201cAdd New Service\u201d to create your first professional offering."}
             </p>
           </CardContent>
         </Card>
@@ -221,13 +244,13 @@ export default function ServicesPage() {
           {filteredServices.map((srv) => (
             <Card
               key={srv.id}
-              className="group rounded-[24px] border-[1.5px] border-slate-300 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_28px_rgba(17,24,39,0.07)] hover:border-neutral-900 transition-all duration-200 flex flex-col justify-between"
+              className="group rounded-[24px] border border-[#E2E8F0] bg-white shadow-xs hover:shadow-md hover:border-[#1E1E56]/40 transition-all duration-200 flex flex-col justify-between"
             >
               <CardContent className="p-5 flex-1 flex flex-col justify-between space-y-4">
                 {/* Top Badges */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[11px] font-bold text-[#111827] bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-xl">
+                    <span className="font-mono text-[11px] font-bold text-[#1E1E4F] bg-[#F6F5FB] border border-[#E2E8F0] px-2.5 py-1 rounded-xl">
                       {srv.service_code}
                     </span>
                     <Badge
@@ -247,65 +270,70 @@ export default function ServicesPage() {
 
                 {/* Title & Scope */}
                 <div>
-                  <h3 className="text-base font-extrabold text-[#111827] leading-snug">
+                  <h3 className="text-base font-extrabold text-[#1E1E4F] leading-snug group-hover:text-[#1E1E56] transition-colors">
                     {srv.service_name}
                   </h3>
-                  <p className="text-xs text-[#6b7280] mt-1 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[#55557A] mt-1 line-clamp-2 leading-relaxed">
                     {srv.description || "No scope description provided."}
                   </p>
                 </div>
 
-                {/* Fee & GST Inner Boxes */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-2xl border border-slate-300 bg-slate-50/80 px-3 py-2.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9ca3af] block">
-                      Default Fee
-                    </span>
-                    <span className="text-sm font-extrabold text-[#111827] mt-0.5 block">
-                      {formatCurrency(srv.default_fee)}
-                    </span>
+                {/* Fee & GST Inner Boxes (Admin Only for fee schedule, or scope summary for Employee) */}
+                {!isEmployee && (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-[#F6F5FB] px-3 py-2.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#55557A] block">
+                        Default Fee
+                      </span>
+                      <span className="text-sm font-extrabold text-[#1E1E4F] mt-0.5 block">
+                        {formatCurrency(srv.default_fee)}
+                      </span>
+                    </div>
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-white px-3 py-2.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#55557A] block">
+                        GST Rate
+                      </span>
+                      <span className="font-mono text-sm font-extrabold text-[#1E1E4F] mt-0.5 block">
+                        {srv.default_gst_rate}%
+                      </span>
+                    </div>
                   </div>
-                  <div className="rounded-2xl border border-slate-300 bg-white px-3 py-2.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9ca3af] block">
-                      GST Rate
-                    </span>
-                    <span className="font-mono text-sm font-extrabold text-[#111827] mt-0.5 block">
-                      {srv.default_gst_rate}%
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 {/* Footer Action */}
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#f3f4f6]">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => openEditModal(srv)}
-                    className="h-8 px-3.5 rounded-xl bg-[#f3f4f6] hover:bg-neutral-900 text-[#111827] hover:text-white text-xs font-bold gap-1.5 transition-colors shadow-none"
-                  >
-                    <Edit2 className="h-3.5 w-3.5" />
-                    <span>Edit Service</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
-                      if (!window.confirm(`Delete service "${srv.service_name}" from catalog?`)) return;
-                      try {
-                        await pmsStore.deleteService(srv.id);
-                        toast.success(`Deleted service "${srv.service_name}".`);
-                      } catch (err: any) {
-                        toast.error(`Failed to delete service: ${err.message || err}`);
-                      }
-                    }}
-                    className="h-8 px-2.5 rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold gap-1 transition-colors shadow-none"
-                    title="Delete Service"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Delete</span>
-                  </Button>
-                </div>
+                {!isEmployee && (
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#F6F5FB]">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => openEditModal(srv)}
+                      className="h-8 px-3.5 rounded-xl bg-[#E5E9F6] hover:bg-[#1E1E56] text-[#1E1E56] hover:text-white border border-[#CAD4ED] text-xs font-bold gap-1.5 transition-colors shadow-none cursor-pointer"
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                      <span>Edit Service</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        if (!window.confirm(`Delete service "${srv.service_name}" from catalog?`)) return;
+                        try {
+                          await pmsStore.deleteService(srv.id);
+                          toast.success(`Deleted service "${srv.service_name}".`);
+                        } catch (err: any) {
+                          toast.error(`Failed to delete service: ${err.message || err}`);
+                        }
+                      }}
+                      className="h-8 px-2.5 rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold gap-1 transition-colors shadow-none cursor-pointer"
+                      title="Delete Service"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
@@ -314,96 +342,104 @@ export default function ServicesPage() {
 
       {/* Add / Edit Service Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-slate-900">
-              {editingService ? "Edit Service" : "Add Service to Catalog"}
+        <DialogContent className="max-w-lg rounded-[24px] border border-slate-300 bg-white p-6 shadow-2xl z-50">
+          <DialogHeader className="pb-3 border-b border-slate-200">
+            <DialogTitle className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+              <Briefcase className="h-5 w-5 text-[#1E1E56]" />
+              <span>{editingService ? "Edit Service" : "Add Service to Catalog"}</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
               Define standard deliverables, baseline fees and statutory GST rates.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSaveService} className="space-y-4 py-2">
+          <form onSubmit={handleSaveService} className="space-y-4 pt-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Service Code</label>
+                <label className="text-xs font-bold text-slate-700">Service Code *</label>
                 <Input
                   placeholder="e.g. SRV-FEMA-01"
                   value={serviceCode}
                   onChange={(e) => setServiceCode(e.target.value.toUpperCase())}
+                  className="h-10 rounded-xl border-slate-300 text-xs font-semibold text-slate-900 focus:border-[#1E1E56]"
                   required
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Billing Type</label>
-                <select
+                <CustomDropdown
+                  label="Billing Type"
                   value={billingType}
-                  onChange={(e) => setBillingType(e.target.value as any)}
-                  className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs"
-                >
-                  <option value="Recurring">Recurring</option>
-                  <option value="One-time">One-time</option>
-                </select>
+                  onChange={(val) => setBillingType(val as any)}
+                  options={[
+                    { value: "Recurring", label: "Recurring (Retainer)" },
+                    { value: "One-time", label: "One-Time Engagement" },
+                  ]}
+                  triggerClassName="h-10 rounded-xl text-xs font-semibold"
+                />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Service Name</label>
+              <label className="text-xs font-bold text-slate-700">Service Name *</label>
               <Input
                 placeholder="e.g. FEMA FC-GPR Annual Return Filing"
                 value={serviceName}
                 onChange={(e) => setServiceName(e.target.value)}
+                className="h-10 rounded-xl border-slate-300 text-xs font-semibold text-slate-900 focus:border-[#1E1E56]"
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Scope Description</label>
+              <label className="text-xs font-bold text-slate-700">Scope Description</label>
               <Textarea
                 placeholder="Detailed scope of services, regulatory provisions and expected deliverables..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                className="rounded-xl border-slate-300 text-xs font-medium text-slate-900 focus:border-[#1E1E56] min-h-[80px]"
               />
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Default Service Fee (₹)</label>
+                <label className="text-xs font-bold text-slate-700">Default Fee (₹) *</label>
                 <Input
                   type="number"
                   value={defaultFee}
                   onChange={(e) => setDefaultFee(Number(e.target.value))}
+                  className="h-10 rounded-xl border-slate-300 text-xs font-semibold text-slate-900 focus:border-[#1E1E56]"
                   required
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Default GST Rate (%)</label>
+                <label className="text-xs font-bold text-slate-700">Default GST (%) *</label>
                 <Input
                   type="number"
                   value={defaultGstRate}
                   onChange={(e) => setDefaultGstRate(Number(e.target.value))}
+                  className="h-10 rounded-xl border-slate-300 text-xs font-semibold text-slate-900 focus:border-[#1E1E56]"
                   required
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Status</label>
-                <select
+                <CustomDropdown
+                  label="Status"
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as "Active" | "Inactive")}
-                  className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs"
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                </select>
+                  onChange={(val) => setStatus(val as "Active" | "Inactive")}
+                  options={[
+                    { value: "Active", label: "Active" },
+                    { value: "Inactive", label: "Inactive" },
+                  ]}
+                  triggerClassName="h-10 rounded-xl text-xs font-semibold"
+                />
               </div>
             </div>
 
-            <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+            <DialogFooter className="pt-4 border-t border-slate-200 gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)} className="rounded-xl border-slate-300 text-slate-700 font-semibold">
                 Cancel
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Button type="submit" className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white rounded-xl font-bold cursor-pointer transition-colors">
                 {editingService ? "Update Service" : "Save Service"}
               </Button>
             </DialogFooter>

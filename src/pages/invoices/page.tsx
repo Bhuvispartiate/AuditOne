@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Receipt,
   Plus,
@@ -21,11 +21,17 @@ import { pmsStore } from "@/lib/data/store";
 import { getInvoiceNetPayable } from "@/lib/invoice-template";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { toast } from "sonner";
+import { GenerateInvoiceModal } from "@/components/invoices/generate-invoice-modal";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 
 export default function InvoicesListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [, setVersion] = useState(0);
+  const [isCreateInvoiceModalOpen, setIsCreateInvoiceModalOpen] = useState(
+    searchParams.get("create") === "true"
+  );
 
   useEffect(() => {
     return pmsStore.subscribe(() => setVersion((v) => v + 1));
@@ -94,12 +100,15 @@ export default function InvoicesListPage() {
             <span>Export GST Register</span>
           </Button>
 
-          <Link to="/invoices/new">
-            <Button size="sm" className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-2xl shadow-xs font-bold">
-              <Plus className="h-4 w-4" />
-              <span>Create GST Invoice</span>
-            </Button>
-          </Link>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setIsCreateInvoiceModalOpen(true)}
+            className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white gap-1.5 rounded-2xl shadow-xs font-bold cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Create GST Invoice</span>
+          </Button>
         </div>
       </div>
 
@@ -117,19 +126,20 @@ export default function InvoicesListPage() {
             />
           </div>
 
-          <select
+          <CustomDropdown
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-          >
-            <option value="ALL">All Invoice Statuses</option>
-            <option value="Draft">Draft</option>
-            <option value="Finalized">Finalized</option>
-            <option value="Partially Paid">Partially Paid</option>
-            <option value="Paid">Paid</option>
-            <option value="Overdue">Overdue</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
+            onChange={setStatusFilter}
+            options={[
+              { value: "ALL", label: "All Invoice Statuses" },
+              { value: "Draft", label: "Draft" },
+              { value: "Finalized", label: "Finalized" },
+              { value: "Partially Paid", label: "Partially Paid" },
+              { value: "Paid", label: "Paid" },
+              { value: "Overdue", label: "Overdue" },
+              { value: "Cancelled", label: "Cancelled" },
+            ]}
+            triggerClassName="h-10 rounded-2xl border-[#e5e7eb] text-xs font-semibold text-[#111827] min-w-[180px]"
+          />
         </CardContent>
       </Card>
 
@@ -221,6 +231,7 @@ export default function InvoicesListPage() {
                   </span>
                   <Link to={`/invoices/${inv.id}`}>
                     <Button
+                      variant="secondary"
                       size="sm"
                       className="h-8 px-3 rounded-xl bg-[#f3f4f6] hover:bg-neutral-900 text-[#111827] hover:text-white text-xs font-bold gap-1.5 transition-colors shadow-none"
                     >
@@ -234,6 +245,21 @@ export default function InvoicesListPage() {
           ))}
         </div>
       )}
+
+      {/* Generate GST Invoice Popup Modal */}
+      <GenerateInvoiceModal
+        open={isCreateInvoiceModalOpen}
+        onOpenChange={(open) => {
+          setIsCreateInvoiceModalOpen(open);
+          if (!open && searchParams.get("create") === "true") {
+            searchParams.delete("create");
+            setSearchParams(searchParams, { replace: true });
+          }
+        }}
+        onSuccess={() => {
+          setVersion((v) => v + 1);
+        }}
+      />
     </div>
   );
 }

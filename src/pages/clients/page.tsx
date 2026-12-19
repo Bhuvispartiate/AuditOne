@@ -6,23 +6,40 @@ import {
   Search,
   Download,
   Building2,
+  Briefcase,
+  ChevronRight,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { ClientOnboardingModal } from "@/components/clients/client-onboarding-modal";
 import { pmsStore } from "@/lib/data/store";
 import { isEmployeeRestricted, isClientAssignedToEmployee } from "@/lib/access";
 import { toast } from "sonner";
 
+function getClientInitials(name: string): string {
+  if (!name) return "CL";
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
 export default function ClientsListPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialSearch = searchParams.get("search") || "";
 
   const [, setTick] = useState(0);
   const [search, setSearch] = useState(initialSearch);
   const [constitutionFilter, setConstitutionFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("Active");
+  const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(
+    searchParams.get("onboard") === "true"
+  );
 
   useEffect(() => {
     const unsub = pmsStore.subscribe(() => setTick((t) => t + 1));
@@ -106,71 +123,70 @@ export default function ClientsListPage() {
         {isEmployee ? (
           <Badge
             variant="outline"
-            className="h-9 px-3.5 rounded-2xl text-xs font-bold bg-amber-50 text-amber-800 border-amber-300"
+            className="h-9 px-3.5 rounded-2xl text-xs font-bold bg-[#E5E9F6] text-[#1E1E56] border-[#CAD4ED]"
           >
-            View-Only Mode
+            Assigned Accounts
           </Badge>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              onClick={exportToExcel}
-              variant="outline"
+              onClick={() => setIsOnboardingModalOpen(true)}
               size="sm"
-              className="border-[#e5e7eb] rounded-2xl gap-1.5 shadow-xs font-bold"
+              className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white gap-1.5 rounded-2xl shadow-xs font-bold cursor-pointer"
             >
-              <Download className="h-4 w-4 text-[#6b7280]" />
-              <span>Export Excel</span>
+              <Plus className="h-4 w-4" />
+              <span>Onboard New Client</span>
             </Button>
-            <Link to="/clients/new">
-              <Button size="sm" className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-2xl shadow-xs font-bold">
-                <Plus className="h-4 w-4" />
-                <span>Onboard New Client</span>
-              </Button>
-            </Link>
           </div>
         )}
       </div>
 
       {/* Filter, Search and View Switcher Bar */}
-      <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
+      <Card className="shadow-2xs rounded-[20px] border border-slate-200/90 bg-white">
         <CardContent className="p-4">
           <div className="flex flex-col lg:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af]" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
                 type="search"
                 placeholder="Search by client name, ID, PAN, GSTIN..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 h-10 rounded-2xl border-[#e5e7eb] text-xs font-medium"
+                className="pl-10 h-10 rounded-xl border-slate-300 bg-white text-xs font-medium focus:border-[#1E1E56] shadow-2xs"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={constitutionFilter}
-                onChange={(e) => setConstitutionFilter(e.target.value)}
-                className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-              >
-                <option value="ALL">All Constitutions</option>
-                <option value="Private Limited">Private Limited</option>
-                <option value="Public Limited">Public Limited</option>
-                <option value="LLP">LLP</option>
-                <option value="Partnership">Partnership</option>
-                <option value="Proprietorship">Proprietorship</option>
-                <option value="Individual">Individual</option>
-              </select>
+              <div className="w-48">
+                <CustomDropdown
+                  value={constitutionFilter}
+                  onChange={(val) => setConstitutionFilter(val)}
+                  options={[
+                    { value: "ALL", label: "All Constitutions" },
+                    { value: "Private Limited", label: "Private Limited" },
+                    { value: "Public Limited", label: "Public Limited" },
+                    { value: "LLP", label: "LLP" },
+                    { value: "Partnership", label: "Partnership" },
+                    { value: "Proprietorship", label: "Proprietorship" },
+                    { value: "Individual", label: "Individual" },
+                  ]}
+                  triggerClassName="h-10 rounded-xl text-xs font-semibold"
+                />
+              </div>
 
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 rounded-2xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-              >
-                <option value="ALL">All Statuses</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-                <option value="On Hold">On Hold</option>
-                <option value="Archived">Archived</option>
-              </select>
+              <div className="w-44">
+                <CustomDropdown
+                  value={statusFilter}
+                  onChange={(val) => setStatusFilter(val)}
+                  options={[
+                    { value: "ALL", label: "All Statuses" },
+                    { value: "Active", label: "Active" },
+                    { value: "Inactive", label: "Inactive" },
+                    { value: "On Hold", label: "On Hold" },
+                    { value: "Archived", label: "Archived" },
+                  ]}
+                  triggerClassName="h-10 rounded-xl text-xs font-semibold"
+                />
+              </div>
             </div>
           </div>
         </CardContent>
@@ -179,37 +195,39 @@ export default function ClientsListPage() {
       {/* Header Strip */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <Users2 className="h-4 w-4 text-[#6b7280]" />
-          <span className="text-sm font-bold text-[#111827]">
+          <Users2 className="h-4 w-4 text-[#1E1E56]" />
+          <span className="text-sm font-extrabold text-[#0F172A]">
             Registered Clients ({filteredClients.length})
           </span>
         </div>
-        <span className="text-xs text-[#9ca3af]">
+        <span className="text-xs text-slate-500">
           Showing all verified client master records
         </span>
       </div>
 
       {/* Box View Only */}
       {filteredClients.length === 0 ? (
-        <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
+        <Card className="shadow-xs rounded-[24px] border border-slate-200 bg-white">
           <CardContent className="py-16 text-center space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f3f4f6] text-[#9ca3af]">
-              <Building2 className="h-6 w-6" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E5E9F6] text-[#1E1E56]">
+              <Building2 className="h-6 w-6 text-[#1E1E56]" />
             </div>
-            <p className="text-sm font-bold text-[#111827]">No clients found</p>
-            <p className="text-xs text-[#6b7280] max-w-sm mx-auto">
+            <p className="text-sm font-bold text-slate-900">No clients found</p>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
               {isEmployee
                 ? "No assigned client accounts match the current search or filter criteria."
                 : "No clients match the current search or filter criteria. Try adjusting filters or onboard a new client."}
             </p>
             {!isEmployee && (
               <div className="pt-2">
-                <Link to="/clients/new">
-                  <Button size="sm" className="bg-neutral-900 hover:bg-black text-white rounded-2xl gap-1.5 font-bold">
-                    <Plus className="h-4 w-4" />
-                    <span>Onboard New Client</span>
-                  </Button>
-                </Link>
+                <Button
+                  onClick={() => setIsOnboardingModalOpen(true)}
+                  size="sm"
+                  className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white rounded-xl gap-1.5 font-bold cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Onboard New Client</span>
+                </Button>
               </div>
             )}
           </CardContent>
@@ -218,11 +236,7 @@ export default function ClientsListPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
           {filteredClients.map((client) => {
             const isActive = client.status === "Active";
-            const folderName =
-              client.folder_name ||
-              (client.nick_name
-                ? `${client.nick_name} ${client.client_code}`
-                : `${client.client_name} ${client.client_code}`);
+            const initials = getClientInitials(client.client_name);
 
             return (
               <Link
@@ -231,46 +245,58 @@ export default function ClientsListPage() {
                 className="block group"
               >
                 <Card
-                  className="rounded-2xl border-[1.5px] border-slate-300 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] group-hover:border-neutral-900 group-hover:shadow-[0_6px_18px_rgba(15,23,42,0.06)] transition-all duration-200 cursor-pointer"
+                  className="rounded-[22px] border-[1.5px] border-slate-200/90 bg-white shadow-2xs hover:border-[#1E1E56] hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden"
                 >
                   <CardContent className="p-4 sm:p-5">
-                    {/* Top Row: Name/Code & Status Pill */}
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[14px] font-bold text-[#111827] group-hover:text-[#2563eb] transition-colors leading-snug block truncate">
-                          {client.client_name}
-                        </span>
-                        <div className="mt-1.5 space-y-0.5 text-[11px] leading-tight">
-                          <div className="font-mono text-[#6b7280]">
-                            {client.client_code}
+                    {/* Top Row: Avatar & Status */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        {/* Company / Profile Avatar Squircle */}
+                        <div className="relative shrink-0">
+                          <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#1E1E56] via-[#2A2A75] to-[#16A6A1] text-white flex items-center justify-center font-black text-sm tracking-wide shadow-xs border border-white/20 group-hover:scale-105 transition-transform">
+                            {initials}
                           </div>
-                          {client.constitution && (
-                            <div className="font-sans text-slate-600">
-                              {client.constitution}
-                            </div>
-                          )}
-                          {folderName && (
-                            <div className="font-mono text-slate-700 font-semibold truncate">
-                              {folderName}
-                            </div>
-                          )}
-                          {client.reference_name && (
-                            <div className="font-sans text-blue-700 font-semibold truncate">
-                              Ref: {client.reference_name}
-                            </div>
-                          )}
+                          <span
+                            className={cn(
+                              "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white",
+                              isActive ? "bg-emerald-500" : "bg-slate-300"
+                            )}
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[14px] font-black text-slate-900 group-hover:text-[#16A6A1] transition-colors leading-tight block truncate">
+                            {client.client_name}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span className="font-mono font-bold text-[#1E1E56] bg-[#E5E9F6] border border-[#C5D0EB] px-2 py-0.5 rounded-md text-[10px]">
+                              {client.client_code}
+                            </span>
+                            {client.constitution && (
+                              <span className="font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md text-[10px] truncate max-w-[120px]">
+                                {client.constitution}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold border flex items-center gap-1 ${
                           isActive
-                            ? "bg-[#e9f7d9] text-[#2f6f1e]"
-                            : "bg-slate-100 text-slate-600"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            : "bg-slate-100 text-slate-600 border-slate-200"
                         }`}
                       >
-                        {client.status}
+                        <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
+                        <span>{client.status}</span>
                       </span>
+                    </div>
+
+                    {/* Bottom Action Hint */}
+                    <div className="mt-3 pt-2.5 border-t border-slate-100/80 flex items-center justify-between text-[11px] text-slate-400 group-hover:text-[#1E1E56] font-semibold transition-colors">
+                      <span>View 360° Profile</span>
+                      <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </CardContent>
                 </Card>
@@ -279,6 +305,18 @@ export default function ClientsListPage() {
           })}
         </div>
       )}
+
+      {/* Pop-up Step-by-Step Onboarding Modal */}
+      <ClientOnboardingModal
+        open={isOnboardingModalOpen}
+        onOpenChange={(open) => {
+          setIsOnboardingModalOpen(open);
+          if (!open && searchParams.get("onboard") === "true") {
+            searchParams.delete("onboard");
+            setSearchParams(searchParams);
+          }
+        }}
+      />
     </div>
   );
 }

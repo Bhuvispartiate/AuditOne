@@ -1,30 +1,35 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
 import {
   UserCheck,
   Plus,
   Search,
-  Filter,
   Phone,
   Mail,
-  Shield,
-  Building,
   Eye,
-  CheckCircle2,
-  Lock,
-  MoreVertical
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { pmsStore } from "@/lib/data/store";
 import { formatDate } from "@/lib/utils";
+import { OnboardEmployeeModal } from "@/components/employees/onboard-employee-modal";
+import { EmployeeProfileModal } from "@/components/employees/employee-profile-modal";
+import { Employee } from "@/types";
 
 export default function EmployeesListPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [isOnboardOpen, setIsOnboardOpen] = useState(false);
+  const [selectedProfileEmp, setSelectedProfileEmp] = useState<Employee | null>(null);
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    return pmsStore.subscribe(() => setVersion((v) => v + 1));
+  }, []);
+
   const employees = pmsStore.getEmployees();
 
   const filteredEmployees = employees.filter((emp) => {
@@ -49,12 +54,15 @@ export default function EmployeesListPage() {
           </h1>
         </div>
 
-        <Link to="/employees/new">
-          <Button size="sm" className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-2xl shadow-xs font-bold">
-            <Plus className="h-4 w-4" />
-            <span>Onboard New Employee</span>
-          </Button>
-        </Link>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => setIsOnboardOpen(true)}
+          className="bg-[#1E1E56] hover:bg-[#16A6A1] text-white gap-1.5 rounded-2xl shadow-xs font-bold cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Onboard New Employee</span>
+        </Button>
       </div>
 
       {/* Filter and Search Bar */}
@@ -71,17 +79,18 @@ export default function EmployeesListPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <select
+          <div className="flex items-center gap-2 min-w-[160px]">
+            <CustomDropdown
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 text-xs font-semibold text-[#111827] focus:outline-none"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="Active">Active</option>
-              <option value="Probation">Probation</option>
-              <option value="Inactive">Inactive</option>
-            </select>
+              onChange={(val) => setStatusFilter(val)}
+              options={[
+                { value: "ALL", label: "All Statuses" },
+                { value: "Active", label: "Active" },
+                { value: "Probation", label: "Probation" },
+                { value: "Inactive", label: "Inactive" },
+              ]}
+              triggerClassName="h-10 rounded-2xl border-[#e5e7eb] text-xs font-semibold"
+            />
           </div>
         </CardContent>
       </Card>
@@ -136,19 +145,20 @@ export default function EmployeesListPage() {
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
-                    <Link
-                      to={`/employees/${emp.id}`}
-                      className="text-base font-extrabold text-[#111827] hover:text-blue-600 transition-colors block truncate"
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProfileEmp(emp)}
+                      className="text-base font-extrabold text-[#111827] hover:text-[#1E1E56] transition-colors block truncate text-left cursor-pointer"
                     >
                       {emp.full_name}
-                    </Link>
+                    </button>
                     <p className="text-xs font-semibold text-[#6b7280] truncate">
                       {emp.designation_name || emp.role_code || "Staff Member"}
                     </p>
                   </div>
                 </div>
 
-                {/* Contact & Reporting Box */}
+                {/* Contact & Joining Box */}
                 <div className="grid grid-cols-1 gap-2 rounded-2xl bg-slate-50/80 border border-slate-300 p-3 text-xs">
                   <div className="flex items-center gap-2 text-[#111827] truncate">
                     <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
@@ -166,25 +176,36 @@ export default function EmployeesListPage() {
                 </div>
 
                 {/* Footer Action */}
-                <div className="flex items-center justify-between pt-3 border-t border-[#f3f4f6]">
-                  <span className="text-[11px] text-[#6b7280] truncate">
-                    Reports to: <strong className="text-[#111827]">{emp.supervisor_name || "Managing Partner"}</strong>
-                  </span>
-                  <Link to={`/employees/${emp.id}`}>
-                    <Button
-                      size="sm"
-                      className="h-8 px-3 rounded-xl bg-[#f3f4f6] hover:bg-neutral-900 text-[#111827] hover:text-white text-xs font-bold gap-1.5 transition-colors shadow-none"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>Profile</span>
-                    </Button>
-                  </Link>
+                <div className="flex items-center justify-end pt-3 border-t border-[#f3f4f6]">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setSelectedProfileEmp(emp)}
+                    className="h-8 px-3.5 rounded-xl bg-[#E5E9F6] hover:bg-[#1E1E56] text-[#1E1E56] hover:text-white border border-[#CAD4ED] text-xs font-bold gap-1.5 transition-colors shadow-none cursor-pointer"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Profile</span>
+                  </Button>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
+
+      <OnboardEmployeeModal
+        open={isOnboardOpen}
+        onOpenChange={setIsOnboardOpen}
+      />
+
+      <EmployeeProfileModal
+        employee={selectedProfileEmp}
+        open={Boolean(selectedProfileEmp)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedProfileEmp(null);
+        }}
+      />
     </div>
   );
 }

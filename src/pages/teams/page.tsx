@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { pmsStore } from "@/lib/data/store";
 import { Team } from "@/types";
 import { toast } from "sonner";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
 
 export default function TeamsPage() {
   const teams = pmsStore.getTeams();
@@ -69,8 +70,8 @@ export default function TeamsPage() {
         <Button
           onClick={() => setIsModalOpen(true)}
           size="sm"
-          className="bg-[#272769] hover:bg-[#1E1E4F] !text-white gap-1.5 rounded-full px-5 h-10 shadow-xs font-bold text-xs cursor-pointer"
-          style={{ backgroundColor: "#272769", color: "#FFFFFF" }}
+          className="bg-[#1E1E56] hover:bg-[#1E1E4F] !text-white gap-1.5 rounded-full px-5 h-10 shadow-xs font-bold text-xs cursor-pointer"
+          style={{ backgroundColor: "#1E1E56", color: "#FFFFFF" }}
         >
           <Plus className="h-4 w-4 !text-white" style={{ color: "#FFFFFF", stroke: "#FFFFFF" }} />
           <span className="!text-white" style={{ color: "#FFFFFF" }}>Create New Team</span>
@@ -80,7 +81,7 @@ export default function TeamsPage() {
       {/* Visual Hierarchy Architecture Card (Website Theme) */}
       <div className="rounded-[28px] border border-[#E6E4F0] bg-white shadow-xs p-5 sm:p-6">
         <div className="flex items-center gap-2.5 mb-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#272769] text-white shadow-2xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1E1E56] text-white shadow-2xs">
             <GitPullRequest className="h-4 w-4 text-white" />
           </div>
           <h3 className="font-extrabold text-sm text-[#1E1E4F] tracking-tight">
@@ -89,7 +90,7 @@ export default function TeamsPage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
           {/* Tier 1 */}
-          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#272769]/30 hover:shadow-xs">
+          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#1E1E56]/30 hover:shadow-xs">
             <span className="text-[10px] uppercase font-black tracking-wider text-[#E0A95C] block">
               Tier 1: Leadership
             </span>
@@ -100,8 +101,8 @@ export default function TeamsPage() {
           </div>
 
           {/* Tier 2 */}
-          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#272769]/30 hover:shadow-xs">
-            <span className="text-[10px] uppercase font-black tracking-wider text-[#272769] block">
+          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#1E1E56]/30 hover:shadow-xs">
+            <span className="text-[10px] uppercase font-black tracking-wider text-[#1E1E56] block">
               Tier 2: Management
             </span>
             <p className="font-extrabold text-[#1E1E4F] text-sm mt-1">Supervisors / Managers</p>
@@ -111,7 +112,7 @@ export default function TeamsPage() {
           </div>
 
           {/* Tier 3 */}
-          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#272769]/30 hover:shadow-xs">
+          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#1E1E56]/30 hover:shadow-xs">
             <span className="text-[10px] uppercase font-black tracking-wider text-emerald-700 block">
               Tier 3: Execution
             </span>
@@ -122,7 +123,7 @@ export default function TeamsPage() {
           </div>
 
           {/* Tier 4 */}
-          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#272769]/30 hover:shadow-xs">
+          <div className="p-4 bg-[#F6F5FB] rounded-2xl border border-[#E6E4F0] shadow-2xs transition-all hover:border-[#1E1E56]/30 hover:shadow-xs">
             <span className="text-[10px] uppercase font-black tracking-wider text-[#6B4A12] block">
               Tier 4: Training
             </span>
@@ -143,7 +144,7 @@ export default function TeamsPage() {
                 <h4 className="text-base font-extrabold text-[#1E1E4F]">{team.name}</h4>
                 <p className="text-xs text-[#55557A] font-medium mt-0.5">Operational Squad</p>
               </div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E3E2F5] text-[#272769] border border-[#E6E4F0]">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E3E2F5] text-[#1E1E56] border border-[#E6E4F0]">
                 {team.status}
               </span>
             </div>
@@ -163,7 +164,7 @@ export default function TeamsPage() {
                     {team.members.map((m) => (
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-xl bg-[#F6F5FB] border border-[#E6E4F0] text-xs">
                         <span className="font-bold text-[#1E1E4F]">{m.employee_name}</span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E3E2F5] text-[#272769]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E3E2F5] text-[#1E1E56]">
                           {m.role_in_team}
                         </span>
                       </div>
@@ -190,20 +191,20 @@ export default function TeamsPage() {
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
                 required
-                className="rounded-xl border-[#E6E4F0] bg-white text-xs font-medium focus:border-[#272769] focus:ring-[#272769]"
+                className="rounded-xl border-[#E6E4F0] bg-white text-xs font-medium focus:border-[#1E1E56] focus:ring-[#1E1E56]"
               />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#1E1E4F]">Team Supervisor / Manager</label>
-              <select
+              <CustomDropdown
                 value={supervisorId}
-                onChange={(e) => setSupervisorId(e.target.value)}
-                className="w-full h-10 rounded-xl border border-[#E6E4F0] bg-white px-3 text-xs font-medium text-[#1E1E4F] focus:outline-none focus:border-[#272769]"
-              >
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>{e.full_name} ({e.designation_name})</option>
-                ))}
-              </select>
+                onChange={setSupervisorId}
+                options={employees.map((e) => ({
+                  value: e.id,
+                  label: `${e.full_name} (${e.designation_name || "Staff"})`,
+                }))}
+                triggerClassName="w-full h-10 rounded-xl border-[#E6E4F0] bg-white text-xs font-medium text-[#1E1E4F]"
+              />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#1E1E4F]">Description</label>
@@ -211,7 +212,7 @@ export default function TeamsPage() {
                 placeholder="Operational purpose and scope..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="rounded-xl border-[#E6E4F0] bg-white text-xs font-medium focus:border-[#272769] focus:ring-[#272769]"
+                className="rounded-xl border-[#E6E4F0] bg-white text-xs font-medium focus:border-[#1E1E56] focus:ring-[#1E1E56]"
               />
             </div>
             <DialogFooter className="gap-2 pt-2">
@@ -225,8 +226,8 @@ export default function TeamsPage() {
               </Button>
               <Button
                 type="submit"
-                className="rounded-2xl bg-[#272769] hover:bg-[#1E1E4F] !text-white font-bold text-xs px-5 shadow-xs"
-                style={{ backgroundColor: "#272769", color: "#FFFFFF" }}
+                className="rounded-2xl bg-[#1E1E56] hover:bg-[#1E1E4F] !text-white font-bold text-xs px-5 shadow-xs"
+                style={{ backgroundColor: "#1E1E56", color: "#FFFFFF" }}
               >
                 Save Team
               </Button>

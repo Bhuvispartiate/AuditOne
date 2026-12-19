@@ -26,7 +26,6 @@ Traditional CA firms operate across disjointed silos: spreadsheets for GST/Incom
 - **Omni-Channel Client Dispatch**: Context-aware WhatsApp messaging directly from tasks and workflows with smart tag interpolation.
 - **Adaptive Mobile Architecture**: Desktop side-nav that seamlessly transforms into a touch-optimized slide-over drawer on mobile viewports (`100dvh`).
 
----
 
 ## 2. Technology Stack & Design System
 
@@ -55,7 +54,7 @@ graph TD
 | Layer | Technologies | Key Responsibility |
 |---|---|---|
 | **UI Framework** | React 18.3, TypeScript 5.7, Vite 5.4 | High-performance single page application (SPA) with typed business contracts. |
-| **Styling & Theme** | Tailwind CSS 3.4, Tailwind Animate, Radix UI Primitives | Custom-tailored dark indigo sidebar (`#16172d`), pristine white slate canvas (`#fcfcff`), and interactive micro-animations. |
+| **Styling & Theme** | Tailwind CSS 3.4, Tailwind Animate, Radix UI Primitives | Official Palette: Primary Deep Indigo (`#1E1E56`), Secondary Financial Teal (`#16A6A1`), Accent Electric Blue (`#5575D9`), Periwinkle Slate Page Background (`#E5E9F6`), Surface White (`#FFFFFF`), Charcoal Typography (`#252538`). |
 | **Routing** | React Router DOM v6.28 | Declarative routing with Super Admin / Employee View-Only guards and query param synchronization. |
 | **State & Business Engine** | Custom Reactive Store (`pmsStore`) | In-memory singleton with subscriber pattern (`Set<() => void>`), optimistic mutations, and two-way reconciliation. |
 | **Persistence & Database** | Supabase PostgreSQL 15+ | 20+ relational tables with foreign keys, cascading constraints, indexes, and pure DDL without hardcoded seeds. |

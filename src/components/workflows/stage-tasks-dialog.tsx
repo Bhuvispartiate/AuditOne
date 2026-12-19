@@ -43,6 +43,8 @@ import {
 } from "@/types";
 import { toast } from "sonner";
 import { ProjectTimeline } from "@/components/tasks/project-timeline";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { whatsappClient } from "@/lib/whatsapp-client";
 
 interface StageTasksDialogProps {
@@ -660,22 +662,20 @@ export function StageTasksDialog({
                 <label className="text-[11px] font-bold uppercase text-slate-600">
                   Start Date
                 </label>
-                <Input
-                  type="date"
+                <CustomDatePicker
                   value={taskStartDate}
-                  onChange={(e) => setTaskStartDate(e.target.value)}
-                  className="h-9 rounded-xl border-slate-300 text-xs"
+                  onChange={setTaskStartDate}
+                  triggerClassName="h-9 rounded-xl border-slate-300 text-xs"
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-bold uppercase text-slate-600">
                   Due Date
                 </label>
-                <Input
-                  type="date"
+                <CustomDatePicker
                   value={taskDueDate}
-                  onChange={(e) => setTaskDueDate(e.target.value)}
-                  className="h-9 rounded-xl border-slate-300 text-xs"
+                  onChange={setTaskDueDate}
+                  triggerClassName="h-9 rounded-xl border-slate-300 text-xs"
                 />
               </div>
             </div>
@@ -685,49 +685,48 @@ export function StageTasksDialog({
                 <label className="text-[11px] font-bold uppercase text-slate-600">
                   Status
                 </label>
-                <select
+                <CustomDropdown
                   value={taskStatus}
-                  onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2 text-xs font-semibold"
-                >
-                  {taskStatuses.map((s) => (
-                    <option key={s.id} value={s.label}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setTaskStatus(val as TaskStatus)}
+                  options={taskStatuses.map((s) => ({
+                    value: s.label,
+                    label: s.label,
+                  }))}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-bold uppercase text-slate-600">
                   Priority
                 </label>
-                <select
+                <CustomDropdown
                   value={taskPriority}
-                  onChange={(e) => setTaskPriority(e.target.value as ProjectPriority)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2 text-xs font-semibold"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Urgent">Urgent</option>
-                </select>
+                  onChange={(val) => setTaskPriority(val as ProjectPriority)}
+                  options={[
+                    { value: "Low", label: "Low" },
+                    { value: "Medium", label: "Medium" },
+                    { value: "High", label: "High" },
+                    { value: "Urgent", label: "Urgent" },
+                  ]}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-bold uppercase text-slate-600">
                   Assignee
                 </label>
-                <select
+                <CustomDropdown
                   value={taskAssigneeId}
-                  onChange={(e) => setTaskAssigneeId(e.target.value)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2 text-xs font-semibold"
-                >
-                  <option value="">Unassigned</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.full_name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setTaskAssigneeId}
+                  options={[
+                    { value: "", label: "Unassigned" },
+                    ...employees.map((emp) => ({
+                      value: emp.id,
+                      label: emp.full_name,
+                    })),
+                  ]}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 text-xs font-semibold"
+                />
               </div>
             </div>
 
@@ -1002,22 +1001,20 @@ export function StageTasksDialog({
                           {activeEntry.item.status || "To Do"}
                         </div>
                       ) : (
-                        <select
+                        <CustomDropdown
                           value={activeEntry.item.status || taskStatuses[0]?.label || "To Do"}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             updateActiveItem(
-                              { status: e.target.value as TaskStatus },
-                              `Status updated to ${e.target.value}`
+                              { status: val as TaskStatus },
+                              `Status updated to ${val}`
                             )
                           }
-                          className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-bold text-[#111827]"
-                        >
-                          {taskStatuses.map((st) => (
-                            <option key={st.id} value={st.label}>
-                              {st.label}
-                            </option>
-                          ))}
-                        </select>
+                          options={taskStatuses.map((st) => ({
+                            value: st.label,
+                            label: st.label,
+                          }))}
+                          triggerClassName="w-full h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-bold text-[#111827]"
+                        />
                       )}
                     </div>
 
@@ -1025,17 +1022,16 @@ export function StageTasksDialog({
                       <label className="text-[11px] font-bold text-slate-600">
                         Start Date
                       </label>
-                      <Input
-                        type="date"
+                      <CustomDatePicker
                         disabled={isEmployee}
                         value={activeEntry.item.start_date || ""}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateActiveItem(
-                            { start_date: e.target.value },
+                            { start_date: val },
                             "Start date updated"
                           )
                         }
-                        className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
+                        triggerClassName="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
                       />
                     </div>
 
@@ -1043,17 +1039,16 @@ export function StageTasksDialog({
                       <label className="text-[11px] font-bold text-slate-600">
                         Due Date
                       </label>
-                      <Input
-                        type="date"
+                      <CustomDatePicker
                         disabled={isEmployee}
                         value={activeEntry.item.due_date || ""}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateActiveItem(
-                            { due_date: e.target.value },
+                            { due_date: val },
                             "Due date updated"
                           )
                         }
-                        className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
+                        triggerClassName="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
                       />
                     </div>
 
@@ -1061,34 +1056,35 @@ export function StageTasksDialog({
                       <label className="text-[11px] font-bold text-slate-600">
                         Priority
                       </label>
-                      <select
+                      <CustomDropdown
                         disabled={isEmployee}
                         value={activeEntry.item.priority || "Medium"}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateActiveItem(
-                            { priority: e.target.value as ProjectPriority },
+                            { priority: val as ProjectPriority },
                             "Priority updated"
                           )
                         }
-                        className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827]"
-                      >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                        <option value="Urgent">Urgent</option>
-                      </select>
+                        options={[
+                          { value: "Low", label: "Low" },
+                          { value: "Medium", label: "Medium" },
+                          { value: "High", label: "High" },
+                          { value: "Urgent", label: "Urgent" },
+                        ]}
+                        triggerClassName="w-full h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold text-[#111827]"
+                      />
                     </div>
 
                     <div className="space-y-1">
                       <label className="text-[11px] font-bold text-slate-600">
                         Assignee
                       </label>
-                      <select
+                      <CustomDropdown
                         disabled={isEmployee}
                         value={activeEntry.item.assigned_employee_id || ""}
-                        onChange={(e) => {
+                        onChange={(val) => {
                           const emp = employees.find(
-                            (item) => item.id === e.target.value
+                            (item) => item.id === val
                           );
                           updateActiveItem(
                             {
@@ -1098,15 +1094,15 @@ export function StageTasksDialog({
                             "Assignee updated"
                           );
                         }}
-                        className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#111827]"
-                      >
-                        <option value="">Unassigned</option>
-                        {employees.map((emp) => (
-                          <option key={emp.id} value={emp.id}>
-                            {emp.full_name}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: "", label: "Unassigned" },
+                          ...employees.map((emp) => ({
+                            value: emp.id,
+                            label: emp.full_name,
+                          })),
+                        ]}
+                        triggerClassName="w-full h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold text-[#111827]"
+                      />
                     </div>
                   </div>
                 </div>
@@ -1204,57 +1200,54 @@ export function StageTasksDialog({
                         <label className="text-[10px] font-bold uppercase text-slate-500">
                           Assignee
                         </label>
-                        <select
+                        <CustomDropdown
                           value={subAssigneeId}
-                          onChange={(e) => setSubAssigneeId(e.target.value)}
-                          className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2 text-xs font-semibold"
-                        >
-                          <option value="">Same as parent</option>
-                          {employees.map((emp) => (
-                            <option key={emp.id} value={emp.id}>
-                              {emp.full_name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setSubAssigneeId}
+                          options={[
+                            { value: "", label: "Same as parent" },
+                            ...employees.map((emp) => ({
+                              value: emp.id,
+                              label: emp.full_name,
+                            })),
+                          ]}
+                          triggerClassName="w-full h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
+                        />
                       </div>
                       <div className="sm:col-span-2 space-y-1">
                         <label className="text-[10px] font-bold uppercase text-slate-500">
                           Start Date
                         </label>
-                        <Input
-                          type="date"
+                        <CustomDatePicker
                           value={subStartDate}
-                          onChange={(e) => setSubStartDate(e.target.value)}
-                          className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
+                          onChange={setSubStartDate}
+                          triggerClassName="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
                         />
                       </div>
                       <div className="sm:col-span-2 space-y-1">
                         <label className="text-[10px] font-bold uppercase text-slate-500">
                           Due Date
                         </label>
-                        <Input
-                          type="date"
+                        <CustomDatePicker
                           value={subDueDate}
-                          onChange={(e) => setSubDueDate(e.target.value)}
-                          className="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
+                          onChange={setSubDueDate}
+                          triggerClassName="h-9 rounded-xl border-[1.5px] border-slate-300 text-xs"
                         />
                       </div>
                       <div className="sm:col-span-1 space-y-1">
                         <label className="text-[10px] font-bold uppercase text-slate-500">
                           Priority
                         </label>
-                        <select
+                        <CustomDropdown
                           value={subPriority}
-                          onChange={(e) =>
-                            setSubPriority(e.target.value as ProjectPriority)
-                          }
-                          className="w-full h-9 rounded-xl border-[1.5px] border-slate-300 bg-white px-2 text-xs font-semibold"
-                        >
-                          <option value="Low">Low</option>
-                          <option value="Medium">Medium</option>
-                          <option value="High">High</option>
-                          <option value="Urgent">Urgent</option>
-                        </select>
+                          onChange={(val) => setSubPriority(val as ProjectPriority)}
+                          options={[
+                            { value: "Low", label: "Low" },
+                            { value: "Medium", label: "Medium" },
+                            { value: "High", label: "High" },
+                            { value: "Urgent", label: "Urgent" },
+                          ]}
+                          triggerClassName="w-full h-9 rounded-xl border-[1.5px] border-slate-300 text-xs font-semibold"
+                        />
                       </div>
                       <div className="sm:col-span-2 flex items-center gap-1.5">
                         <Button

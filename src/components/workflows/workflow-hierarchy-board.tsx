@@ -47,6 +47,9 @@ import {
   WorkflowTemplate,
 } from "@/types";
 import { toast } from "sonner";
+import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { CustomCheckbox } from "@/components/ui/custom-checkbox";
 
 interface WorkflowHierarchyBoardProps {
   workflow: WorkflowTemplate;
@@ -329,22 +332,20 @@ export function WorkflowHierarchyBoard({
                 <label className="text-[11px] font-bold uppercase text-slate-600">
                   Start Date
                 </label>
-                <Input
-                  type="date"
+                <CustomDatePicker
                   value={newMilestoneStart}
-                  onChange={(e) => setNewMilestoneStart(e.target.value)}
-                  className="h-9 rounded-xl bg-white border-slate-300 text-xs"
+                  onChange={setNewMilestoneStart}
+                  triggerClassName="h-9 rounded-xl bg-white border-slate-300 text-xs"
                 />
               </div>
               <div className="sm:col-span-3 space-y-1">
                 <label className="text-[11px] font-bold uppercase text-slate-600">
                   End Date
                 </label>
-                <Input
-                  type="date"
+                <CustomDatePicker
                   value={newMilestoneEnd}
-                  onChange={(e) => setNewMilestoneEnd(e.target.value)}
-                  className="h-9 rounded-xl bg-white border-slate-300 text-xs"
+                  onChange={setNewMilestoneEnd}
+                  triggerClassName="h-9 rounded-xl bg-white border-slate-300 text-xs"
                 />
               </div>
               <div className="sm:col-span-1 flex gap-1.5">
@@ -415,15 +416,14 @@ export function WorkflowHierarchyBoard({
                           {ms.start_date || "—"}
                         </span>
                       ) : (
-                        <Input
-                          type="date"
+                        <CustomDatePicker
                           value={ms.start_date || ""}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             pmsStore.updateWorkflowMilestone(workflow.id, ms.id, {
-                              start_date: e.target.value || undefined,
+                              start_date: val || undefined,
                             })
                           }
-                          className="h-7 rounded-lg border-slate-300 bg-white px-2 text-[11px] font-semibold"
+                          triggerClassName="h-7 rounded-lg border-slate-300 bg-white px-2 text-[11px] font-semibold"
                         />
                       )}
                     </div>
@@ -436,15 +436,14 @@ export function WorkflowHierarchyBoard({
                           {ms.end_date || "—"}
                         </span>
                       ) : (
-                        <Input
-                          type="date"
+                        <CustomDatePicker
                           value={ms.end_date || ""}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             pmsStore.updateWorkflowMilestone(workflow.id, ms.id, {
-                              end_date: e.target.value || undefined,
+                              end_date: val || undefined,
                             })
                           }
-                          className="h-7 rounded-lg border-slate-300 bg-white px-2 text-[11px] font-semibold"
+                          triggerClassName="h-7 rounded-lg border-slate-300 bg-white px-2 text-[11px] font-semibold"
                         />
                       )}
                     </div>
@@ -958,50 +957,49 @@ export function WorkflowHierarchyBoard({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Assignee</label>
-                <select
+                <CustomDropdown
                   value={taskAssigneeId}
-                  onChange={(e) => setTaskAssigneeId(e.target.value)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  <option value="">Unassigned</option>
-                  {employees
-                    .filter((emp) => emp.is_active)
-                    .map((emp) => (
-                      <option key={emp.id} value={emp.id}>
-                        {emp.full_name}
-                      </option>
-                    ))}
-                </select>
+                  onChange={setTaskAssigneeId}
+                  options={[
+                    { value: "", label: "Unassigned" },
+                    ...employees
+                      .filter((emp) => emp.is_active)
+                      .map((emp) => ({
+                        value: emp.id,
+                        label: emp.full_name,
+                      })),
+                  ]}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Priority</label>
-                <select
+                <CustomDropdown
                   value={taskPriority}
-                  onChange={(e) => setTaskPriority(e.target.value as ProjectPriority)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Urgent">Urgent</option>
-                </select>
+                  onChange={(val) => setTaskPriority(val as ProjectPriority)}
+                  options={[
+                    { value: "Low", label: "Low" },
+                    { value: "Medium", label: "Medium" },
+                    { value: "High", label: "High" },
+                    { value: "Urgent", label: "Urgent" },
+                  ]}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Default Status</label>
-                <select
+                <CustomDropdown
                   value={taskStatus}
-                  onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
-                  className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-semibold"
-                >
-                  {taskStatuses.map((st) => (
-                    <option key={st.id} value={st.label}>
-                      {st.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setTaskStatus(val as TaskStatus)}
+                  options={taskStatuses.map((st) => ({
+                    value: st.label,
+                    label: st.label,
+                  }))}
+                  triggerClassName="w-full h-9 rounded-xl border-slate-300 bg-white text-xs font-semibold"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Start Day</label>
@@ -1143,11 +1141,9 @@ export function WorkflowHierarchyBoard({
                               : "border-slate-200 bg-white/60 text-slate-600"
                           }`}
                         >
-                          <input
-                            type="checkbox"
+                          <CustomCheckbox
                             checked={checked}
-                            onChange={() => toggleClientAllocation(c.id)}
-                            className="h-3.5 w-3.5 accent-indigo-600"
+                            onCheckedChange={() => toggleClientAllocation(c.id)}
                           />
                           <span className="truncate flex-1">{c.client_name}</span>
                           <span className="font-mono text-[10px] text-slate-400 shrink-0">

@@ -241,35 +241,16 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           {isAdmin && (
             <>
-              <button
-                type="button"
-                onClick={() => setShowMentionReceiptsModal(true)}
-                className="flex items-center gap-1.5 h-10 px-4 rounded-full border border-[#E6E4F0] bg-white text-[#1E1E4F] hover:border-[#272769] text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              >
-                <AtSign className="h-3.5 w-3.5 text-[#272769]" />
-                <span>Mention Status</span>
-                <span
-                  className={`ml-0.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    pendingMentionsCount > 0
-                      ? "bg-[#F6E4C5] text-[#6B4A12]"
-                      : "bg-[#E3E2F5] text-[#272769]"
-                  }`}
-                >
-                  {pendingMentionsCount > 0
-                    ? `${pendingMentionsCount} Unseen`
-                    : `${mentionTrackingList.length} Tracked`}
-                </span>
-              </button>
               <Link to="/services">
-                <button className="flex items-center gap-1.5 h-10 px-4 rounded-full border border-[#E6E4F0] bg-white text-[#1E1E4F] hover:border-[#272769] text-xs font-bold transition-all shadow-2xs cursor-pointer">
-                  <Briefcase className="h-3.5 w-3.5 text-[#272769]" />
+                <button className="flex items-center gap-1.5 h-10 px-4 rounded-full border border-[#E6E4F0] bg-white text-[#1E1E4F] hover:border-[#1E1E56] text-xs font-bold transition-all shadow-2xs cursor-pointer">
+                  <Briefcase className="h-3.5 w-3.5 text-[#1E1E56]" />
                   <span>Services ({totalServices})</span>
                 </button>
               </Link>
               <Link to="/clients/new">
                 <button
-                  className="flex items-center gap-1.5 h-10 px-5 rounded-full bg-[#272769] hover:bg-[#1E1E4F] !text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
-                  style={{ backgroundColor: "#272769", color: "#FFFFFF" }}
+                  className="flex items-center gap-1.5 h-10 px-5 rounded-full bg-[#1E1E56] hover:bg-[#1E1E4F] !text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  style={{ backgroundColor: "#1E1E56", color: "#FFFFFF" }}
                 >
                   <Plus className="h-4 w-4 !text-white" style={{ color: "#FFFFFF", stroke: "#FFFFFF" }} />
                   <span className="!text-white" style={{ color: "#FFFFFF" }}>Onboard Client</span>
@@ -285,7 +266,7 @@ export default function DashboardPage() {
         {/* Card 1: Services (Admin) / Assigned Projects (Employee) */}
         <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#272769]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#1E1E56]">
               <Box className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -297,7 +278,7 @@ export default function DashboardPage() {
               </span>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-[#272769] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
+          <span className="text-[11px] font-bold text-[#1E1E56] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
             {isEmployee ? `${pendingProjects.length} Active` : `${activeServices} Active`}
           </span>
         </div>
@@ -305,7 +286,7 @@ export default function DashboardPage() {
         {/* Card 2: Completed Works */}
         <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#272769]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#1E1E56]">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -317,16 +298,16 @@ export default function DashboardPage() {
               </span>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-[#272769] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
+          <span className="text-[11px] font-bold text-[#1E1E56] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
             {completionPercentage}% Done
           </span>
         </div>
 
-        {/* Card 3: Pending Works */}
+        {/* Card 3: Pending Works with Electric Cyan Branding */}
         <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F6E4C5] text-[#6B4A12]">
-              <Clock className="h-5 w-5" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2DD4BF]/15 text-[#0F766E] shadow-2xs">
+              <Clock className="h-5 w-5 text-[#0F766E]" />
             </div>
             <div className="min-w-0">
               <span className="text-xs font-semibold text-[#55557A] block truncate">
@@ -337,7 +318,7 @@ export default function DashboardPage() {
               </span>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-[#6B4A12] bg-[#F6E4C5] border border-amber-200 px-2.5 py-1 rounded-full shrink-0">
+          <span className="text-[11px] font-bold text-[#0F766E] bg-[#2DD4BF]/15 border border-[#2DD4BF]/35 px-2.5 py-1 rounded-full shrink-0">
             {pendingTasks.length}T &bull; {pendingProjects.length}P
           </span>
         </div>
@@ -345,7 +326,7 @@ export default function DashboardPage() {
         {/* Card 4: Clients with Services (Admin) / Assigned Clients (Employee) */}
         <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#272769]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#1E1E56]">
               <Users2 className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -357,7 +338,7 @@ export default function DashboardPage() {
               </span>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-[#272769] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
+          <span className="text-[11px] font-bold text-[#1E1E56] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
             {activeClientsCount} Active
           </span>
         </div>
@@ -378,11 +359,11 @@ export default function DashboardPage() {
             </div>
             <div className="flex items-center gap-4 text-xs font-semibold text-[#55557A]">
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#272769]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#1E1E56]" />
                 Completed ({totalCompletedWorks})
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#E0A95C]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#2DD4BF] shadow-[0_0_6px_rgba(45,212,191,0.5)]" />
                 In Progress ({totalPendingWorks})
               </span>
             </div>
@@ -397,12 +378,12 @@ export default function DashboardPage() {
             >
               <defs>
                 <linearGradient id="perfGradPrimary" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#272769" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#272769" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="#1E1E56" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="#1E1E56" stopOpacity="0.01" />
                 </linearGradient>
                 <linearGradient id="perfGradSecondary" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#E0A95C" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#E0A95C" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="#2DD4BF" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#2DD4BF" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
 
@@ -433,12 +414,12 @@ export default function DashboardPage() {
                 );
               })}
 
-              {/* Secondary In-Progress Curve (Gold highlight) */}
+              {/* Secondary In-Progress Curve (Electric Cyan highlight) */}
               <path d={inProgressArea} fill="url(#perfGradSecondary)" />
               <path
                 d={inProgressLine}
                 fill="none"
-                stroke="#E0A95C"
+                stroke="#2DD4BF"
                 strokeWidth="2.5"
                 strokeLinecap="round"
               />
@@ -448,7 +429,7 @@ export default function DashboardPage() {
               <path
                 d={completedLine}
                 fill="none"
-                stroke="#272769"
+                stroke="#1E1E56"
                 strokeWidth="3"
                 strokeLinecap="round"
               />
@@ -458,7 +439,7 @@ export default function DashboardPage() {
                 cx={inProgressPoints[inProgressPoints.length - 1].x}
                 cy={inProgressPoints[inProgressPoints.length - 1].y}
                 r="4.5"
-                fill="#E0A95C"
+                fill="#2DD4BF"
                 stroke="#ffffff"
                 strokeWidth="2"
               />
@@ -466,7 +447,7 @@ export default function DashboardPage() {
                 cx={completedPoints[completedPoints.length - 1].x}
                 cy={completedPoints[completedPoints.length - 1].y}
                 r="5.5"
-                fill="#272769"
+                fill="#1E1E56"
                 stroke="#ffffff"
                 strokeWidth="2.5"
               />
@@ -491,7 +472,7 @@ export default function DashboardPage() {
         <div className="lg:col-span-4 rounded-[24px] bg-white border border-[#E6E4F0] p-6 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-extrabold text-[#1E1E4F]">Task Overview</h2>
-            <Link to="/tasks" className="text-xs font-bold text-[#272769] hover:underline">
+            <Link to="/tasks" className="text-xs font-bold text-[#1E1E56] hover:underline">
               Open &rarr;
             </Link>
           </div>
@@ -514,7 +495,7 @@ export default function DashboardPage() {
                       cy="66"
                       r={radius}
                       fill="none"
-                      stroke="#272769"
+                      stroke="#1E1E56"
                       strokeWidth="18"
                       strokeDasharray={`${completedArc} ${circumference}`}
                       strokeDashoffset={0}
@@ -524,7 +505,7 @@ export default function DashboardPage() {
                       cy="66"
                       r={radius}
                       fill="none"
-                      stroke="#E0A95C"
+                      stroke="#2DD4BF"
                       strokeWidth="18"
                       strokeDasharray={`${inProgressArc} ${circumference}`}
                       strokeDashoffset={-completedArc}
@@ -534,7 +515,7 @@ export default function DashboardPage() {
                       cy="66"
                       r={radius}
                       fill="none"
-                      stroke="#F6E4C5"
+                      stroke="#99F6E4"
                       strokeWidth="18"
                       strokeDasharray={`${todoArc} ${circumference}`}
                       strokeDashoffset={-(completedArc + inProgressArc)}
@@ -555,7 +536,7 @@ export default function DashboardPage() {
             <div className="flex-1 w-full space-y-3 text-xs">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 font-semibold text-[#1E1E4F]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#272769]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#1E1E56]" />
                   Completed
                 </span>
                 <span className="font-mono font-bold text-[#55557A]">
@@ -564,7 +545,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 font-semibold text-[#1E1E4F]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E0A95C]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#2DD4BF] shadow-[0_0_6px_rgba(45,212,191,0.5)]" />
                   In Progress
                 </span>
                 <span className="font-mono font-bold text-[#55557A]">
@@ -573,7 +554,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 font-semibold text-[#1E1E4F]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#F6E4C5]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#99F6E4]" />
                   Pending
                 </span>
                 <span className="font-mono font-bold text-[#55557A]">
@@ -593,7 +574,7 @@ export default function DashboardPage() {
             <h2 className="text-base font-extrabold text-[#1E1E4F]">Recent Projects</h2>
             <Link
               to="/projects"
-              className="text-xs font-bold text-[#272769] hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-[#1E1E56] hover:underline flex items-center gap-1"
             >
               <span>View All</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -602,7 +583,7 @@ export default function DashboardPage() {
 
           {projects.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#E6E4F0] p-8 text-center">
-              <FolderGit2 className="h-8 w-8 mx-auto text-[#272769] mb-2 opacity-75" />
+              <FolderGit2 className="h-8 w-8 mx-auto text-[#1E1E56] mb-2 opacity-75" />
               <p className="text-xs font-bold text-[#1E1E4F]">
                 {isEmployee ? "No assigned projects yet" : "No active projects yet"}
               </p>
@@ -614,8 +595,8 @@ export default function DashboardPage() {
               {!isEmployee && (
                 <Link to="/projects/new">
                   <button
-                    className="mt-3 px-4 py-2 rounded-full bg-[#272769] !text-white text-xs font-bold hover:bg-[#1E1E4F] transition-colors cursor-pointer"
-                    style={{ backgroundColor: "#272769", color: "#FFFFFF" }}
+                    className="mt-3 px-4 py-2 rounded-full bg-[#1E1E56] !text-white text-xs font-bold hover:bg-[#1E1E4F] transition-colors cursor-pointer"
+                    style={{ backgroundColor: "#1E1E56", color: "#FFFFFF" }}
                   >
                     + New Project
                   </button>
@@ -627,9 +608,9 @@ export default function DashboardPage() {
               {projects.slice(0, 4).map((p) => {
                 const statusBadgeStyle =
                   p.status === "Completed"
-                    ? "bg-[#E3E2F5] text-[#272769] border-transparent"
+                    ? "bg-[#E3E2F5] text-[#1E1E56] border-transparent"
                     : p.status === "In Progress"
-                    ? "bg-[#E3E2F5] text-[#272769] border-transparent"
+                    ? "bg-[#E3E2F5] text-[#1E1E56] border-transparent"
                     : p.status === "Under Review"
                     ? "bg-[#F6E4C5] text-[#6B4A12] border-transparent"
                     : "bg-[#F6E4C5] text-[#6B4A12] border-transparent";
@@ -638,10 +619,10 @@ export default function DashboardPage() {
                   <Link
                     key={p.id}
                     to={`/projects/${p.id}`}
-                    className="rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#272769] transition-all flex items-center justify-between gap-3"
+                    className="rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#1E1E56] transition-all flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E3E2F5] text-[#272769] border border-[#E6E4F0]">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E3E2F5] text-[#1E1E56] border border-[#E6E4F0]">
                         <FolderGit2 className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
@@ -679,7 +660,7 @@ export default function DashboardPage() {
             </h2>
             <Link
               to="/tasks"
-              className="text-xs font-bold text-[#272769] hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-[#1E1E56] hover:underline flex items-center gap-1"
             >
               <span>View All</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -688,7 +669,7 @@ export default function DashboardPage() {
 
           {pendingTasks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#E6E4F0] p-8 text-center">
-              <CheckCircle2 className="h-8 w-8 mx-auto text-[#272769] mb-2" />
+              <CheckCircle2 className="h-8 w-8 mx-auto text-[#1E1E56] mb-2" />
               <p className="text-xs font-bold text-[#1E1E4F]">All tasks completed!</p>
               <p className="text-[11px] text-[#55557A] mt-0.5">
                 No upcoming deliverable tasks pending right now.
@@ -696,8 +677,8 @@ export default function DashboardPage() {
               {!isEmployee && (
                 <Link to="/tasks?create=true">
                   <button
-                    className="mt-3 px-4 py-2 rounded-full bg-[#272769] !text-white text-xs font-bold hover:bg-[#1E1E4F] transition-colors cursor-pointer"
-                    style={{ backgroundColor: "#272769", color: "#FFFFFF" }}
+                    className="mt-3 px-4 py-2 rounded-full bg-[#1E1E56] !text-white text-xs font-bold hover:bg-[#1E1E4F] transition-colors cursor-pointer"
+                    style={{ backgroundColor: "#1E1E56", color: "#FFFFFF" }}
                   >
                     + Create Task
                   </button>
@@ -717,7 +698,7 @@ export default function DashboardPage() {
                   <div
                     key={task.id}
                     onClick={isEmployee ? () => setSelectedCommentTaskId(task.id) : undefined}
-                    className={`rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#272769] transition-all flex items-center justify-between gap-3 ${
+                    className={`rounded-2xl border border-[#E6E4F0] bg-white p-3.5 hover:border-[#1E1E56] transition-all flex items-center justify-between gap-3 ${
                       isEmployee ? "cursor-pointer" : ""
                     }`}
                   >
@@ -727,12 +708,12 @@ export default function DashboardPage() {
                           type="button"
                           onClick={() => handleToggleTaskDone(task.id, task.title)}
                           title="Mark task completed"
-                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#E6E4F0] bg-white text-transparent hover:border-[#272769] hover:bg-[#E3E2F5] hover:text-[#272769] transition-colors cursor-pointer"
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#E6E4F0] bg-white text-transparent hover:border-[#1E1E56] hover:bg-[#E3E2F5] hover:text-[#1E1E56] transition-colors cursor-pointer"
                         >
                           <Check className="h-3.5 w-3.5" />
                         </button>
                       ) : (
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#E6E4F0] bg-[#E3E2F5] text-[#272769]">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-[#E6E4F0] bg-[#E3E2F5] text-[#1E1E56]">
                           <Eye className="h-3 w-3" />
                         </span>
                       )}
@@ -747,7 +728,7 @@ export default function DashboardPage() {
                     </div>
 
                     <span className="flex items-center gap-1 text-[11px] font-semibold text-[#55557A] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
-                      <Calendar className="h-3 w-3 text-[#272769]" />
+                      <Calendar className="h-3 w-3 text-[#1E1E56]" />
                       {dueStr}
                     </span>
                   </div>
@@ -764,11 +745,11 @@ export default function DashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#E6E4F0]">
           <div>
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#272769]" />
+              <Layers className="h-4 w-4 text-[#1E1E56]" />
               <h2 className="text-base font-extrabold text-[#1E1E4F]">
                 Count of Clients for Each Service
               </h2>
-              <Badge variant="secondary" className="rounded-full text-[10px] font-bold bg-[#E3E2F5] text-[#272769]">
+              <Badge variant="secondary" className="rounded-full text-[10px] font-bold bg-[#E3E2F5] text-[#1E1E56]">
                 {services.length} Services
               </Badge>
             </div>
@@ -780,7 +761,7 @@ export default function DashboardPage() {
 
         {filteredServiceStats.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#E6E4F0] p-8 text-center">
-            <Sparkles className="h-7 w-7 mx-auto text-[#272769] mb-2 opacity-75" />
+            <Sparkles className="h-7 w-7 mx-auto text-[#1E1E56] mb-2 opacity-75" />
             <p className="text-xs font-bold text-[#1E1E4F]">No services created yet</p>
             <p className="text-[11px] text-[#55557A] mt-0.5">
               Add services in the Services catalog to track client subscriptions.
@@ -791,11 +772,11 @@ export default function DashboardPage() {
             {filteredServiceStats.map((item) => (
               <div
                 key={item.service.id}
-                className="p-4 rounded-2xl border border-[#E6E4F0] bg-white hover:border-[#272769] transition-all flex flex-col justify-between"
+                className="p-4 rounded-2xl border border-[#E6E4F0] bg-white hover:border-[#1E1E56] transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[11px] font-bold text-[#272769] bg-[#E3E2F5] px-2.5 py-0.5 rounded-lg border border-[#E6E4F0]">
+                    <span className="font-mono text-[11px] font-bold text-[#1E1E56] bg-[#E3E2F5] px-2.5 py-0.5 rounded-lg border border-[#E6E4F0]">
                       {item.service.service_code}
                     </span>
                     <span className="text-[10px] font-semibold text-[#55557A] uppercase tracking-wider">
@@ -817,7 +798,7 @@ export default function DashboardPage() {
                   <span
                     className={`font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
                       item.clientCount > 0
-                        ? "bg-[#272769] text-white"
+                        ? "bg-[#1E1E56] text-white"
                         : "bg-[#E3E2F5] text-[#55557A]"
                     }`}
                   >
@@ -842,7 +823,7 @@ export default function DashboardPage() {
           <DialogHeader className="space-y-1.5 pb-3 border-b border-[#E6E4F0]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="h-8 w-8 rounded-xl bg-[#E3E2F5] text-[#272769] flex items-center justify-center shrink-0">
+                <span className="h-8 w-8 rounded-xl bg-[#E3E2F5] text-[#1E1E56] flex items-center justify-center shrink-0">
                   <AtSign className="h-4 w-4" />
                 </span>
                 <DialogTitle className="text-base font-extrabold text-[#1E1E4F]">
@@ -866,7 +847,7 @@ export default function DashboardPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-[10px] font-bold bg-[#272769] text-white px-2 py-0.5 rounded-md">
+                    <span className="font-mono text-[10px] font-bold bg-[#1E1E56] text-white px-2 py-0.5 rounded-md">
                       {m.task_code || "TASK"}
                     </span>
                     <span className="text-xs font-extrabold text-[#1E1E4F]">
@@ -897,7 +878,7 @@ export default function DashboardPage() {
                       toast.success("Message marked as Seen.");
                       setTick((t) => t + 1);
                     }}
-                    className="h-9 px-4 rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 cursor-pointer"
+                    className="h-9 px-4 rounded-xl bg-[#1E1E56] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 cursor-pointer"
                   >
                     <CheckCheck className="h-4 w-4" />
                     <span>Seen Message</span>
@@ -908,99 +889,6 @@ export default function DashboardPage() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Admin-Only Modal: Track Whether Mentioned Users Clicked Seen Message */}
-      {isAdmin && (
-        <Dialog open={showMentionReceiptsModal} onOpenChange={setShowMentionReceiptsModal}>
-          <DialogContent className="max-w-2xl rounded-[24px] border border-[#E6E4F0] bg-white p-6 shadow-2xl">
-            <DialogHeader className="space-y-1 pb-3 border-b border-[#E6E4F0]">
-              <div className="flex items-center gap-2">
-                <AtSign className="h-4 w-4 text-[#272769]" />
-                <DialogTitle className="text-base font-extrabold text-[#1E1E4F]">
-                  Mention Seen Status (Admin View)
-                </DialogTitle>
-              </div>
-              <DialogDescription className="text-xs text-[#55557A]">
-                Check whether employees mentioned with @ have clicked <strong>Seen Message</strong> on their dashboard.
-              </DialogDescription>
-            </DialogHeader>
-
-            {mentionTrackingList.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#E6E4F0] bg-white p-10 text-center space-y-1">
-                <AtSign className="h-7 w-7 mx-auto text-[#55557A]" />
-                <p className="text-xs font-bold text-[#1E1E4F]">No @mention messages yet</p>
-                <p className="text-[11px] text-[#55557A]">
-                  Mention someone with @ in any task or subtask comment to track if they have seen it.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-                {mentionTrackingList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-2xl border border-[#E6E4F0] bg-white p-4 space-y-2.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowMentionReceiptsModal(false);
-                            setSelectedCommentTaskId(item.task_id);
-                          }}
-                          className="font-mono text-[10px] font-bold bg-[#272769] text-white px-2 py-0.5 rounded-md hover:bg-[#1E1E4F] cursor-pointer"
-                        >
-                          {item.task_code || "TASK"}
-                        </button>
-                        <span className="text-xs font-extrabold text-[#1E1E4F]">
-                          {item.task_title || "Task Comment"}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-[#55557A]">
-                        By <strong>{item.employee_name}</strong> &bull; {formatDateTime(item.created_at)}
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-800 whitespace-pre-wrap">
-                      {renderCommentWithMentions(item.comment, employees)}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {item.mentionStatuses.map((ms) => (
-                        <span
-                          key={ms.employee_id}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
-                            ms.seen
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                              : "border-amber-300 bg-amber-50 text-amber-800"
-                          }`}
-                        >
-                          {ms.seen ? (
-                            <>
-                              <CheckCheck className="h-3.5 w-3.5 text-emerald-600" />
-                              <span>{ms.employee_name}: Seen</span>
-                              {ms.seen_at && (
-                                <span className="text-[9px] font-normal text-emerald-700">
-                                  ({formatDateTime(ms.seen_at)})
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              <Clock className="h-3 w-3 text-amber-600" />
-                              <span>{ms.employee_name}: Not Seen Yet</span>
-                            </>
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
-      )}
 
       <TaskDetailDialog
         taskId={selectedCommentTaskId}
