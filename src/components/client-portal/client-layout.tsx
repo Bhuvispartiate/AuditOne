@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -9,16 +9,27 @@ import {
   LogOut,
   Menu,
   X,
-  Settings,
-  HelpCircle,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Sun,
-  Moon,
+  Zap,
+  ChevronRight,
+  ChevronsLeft,
+  Calendar,
+  ChevronDown,
+  ShieldCheck,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { pmsStore } from "@/lib/data/store";
-import { getClientPortalModules, ClientPortalModuleKey } from "@/lib/client-portal/module-config";
+import {
+  getClientPortalModules,
+  ClientPortalModuleKey,
+} from "@/lib/client-portal/module-config";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 
 interface ClientLayoutProps {
@@ -26,17 +37,27 @@ interface ClientLayoutProps {
 }
 
 export function ClientLayout({ children }: ClientLayoutProps) {
-  const location = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
-  const [headerSearch, setHeaderSearch] = useState("");
+  const [collapsed, setCollapsed] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const currentUser = pmsStore.getCurrentUser();
   const clientId = currentUser?.client_id;
   const client = clientId ? pmsStore.getClientById(clientId) : null;
   const unreadNotifications = 2;
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const moduleConfig = clientId ? getClientPortalModules(clientId) : null;
 
@@ -65,15 +86,17 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     : allNavItems;
 
   const pageTitle =
-    navItems.find((i) => location.pathname.startsWith(i.href))?.title ||
-    (location.pathname.includes("dashboard") ? "Dashboard" : "Client Portal");
+    navItems.find((i) => pathname.startsWith(i.href))?.title ||
+    (pathname.includes("dashboard") ? "Dashboard" : "Client Portal");
 
-  const initials = (client?.client_name || currentUser?.full_name || "CP")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
+  const initials =
+    (client?.client_name || currentUser?.full_name || "CP")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "CP";
 
   const handleLogout = () => {
     pmsStore.signOut();
@@ -81,241 +104,312 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     navigate("/login");
   };
 
-  return (
-    <div className={darkMode ? "dark" : ""}>
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex font-sans antialiased">
-        {/* Mobile Backdrop */}
-        {mobileOpen && (
-          <div
-            className="fixed inset-0 bg-slate-900/50 z-40 md:hidden"
-            onClick={() => setMobileOpen(false)}
-          />
+  const renderSidebar = (isMobile = false) => {
+    const effectiveCollapsed = isMobile ? false : collapsed;
+
+    return (
+      <aside
+        aria-label="Client Portal Sidebar"
+        style={{
+          zoom: isMobile ? 1 : 1.1,
+          background:
+            "radial-gradient(circle at 0% 0%, rgba(99,102,241,0.22), transparent 45%), radial-gradient(circle at 100% 100%, rgba(45,212,191,0.14), transparent 45%), linear-gradient(180deg, rgba(15,23,58,0.94) 0%, rgba(11,17,46,0.96) 52%, rgba(7,11,32,0.98) 100%)",
+          boxShadow:
+            "inset 0 1px 0 rgba(255,255,255,0.20), 0 24px 48px -12px rgba(23,21,74,0.45)",
+        }}
+        className={cn(
+          "relative flex flex-col text-white select-none overflow-hidden shrink-0 border border-white/15 backdrop-blur-xl",
+          isMobile
+            ? "w-full h-full rounded-r-[28px] shadow-2xl"
+            : cn(
+                "rounded-[28px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] z-30",
+                effectiveCollapsed ? "w-[80px]" : "w-[264px]"
+              )
         )}
-
-        {/* Fixed / Sticky Left Sidebar */}
-        <aside
-          aria-label="Client Portal Sidebar"
-          className={`fixed md:sticky top-0 left-0 z-50 h-screen bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all duration-200 shrink-0 ${
-            mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-          } ${collapsed ? "md:w-[72px] w-[260px]" : "w-[260px]"}`}
+      >
+        {/* Brand Header matching Admin Sidebar */}
+        <div
+          className={cn(
+            "flex h-[74px] items-center pt-1",
+            effectiveCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-4"
+          )}
         >
-          <div className="p-3 space-y-4">
-            {/* Top Logo + Collapse Toggle */}
-            <div className="flex items-center justify-between px-1 pt-1">
-              <Link
-                to="/client/dashboard"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 overflow-hidden focus-visible:outline-2 focus-visible:outline-indigo-600 rounded-lg"
-              >
-                <div className="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0">
-                  CP
-                </div>
-                {!collapsed && (
-                  <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
-                    Client Portal
-                  </span>
-                )}
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => setCollapsed((c) => !c)}
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                aria-expanded={!collapsed}
-                className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-indigo-600"
-              >
-                {collapsed ? (
-                  <PanelLeftOpen className="h-4 w-4" />
-                ) : (
-                  <PanelLeftClose className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close navigation menu"
-                className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
+          <Link
+            to="/client/dashboard"
+            onClick={() => {
+              if (isMobile) setMobileMenuOpen(false);
+            }}
+            className="flex items-center gap-3 overflow-hidden"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md text-white shadow-xs">
+              <Zap className="h-5 w-5 fill-white text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.65)]" />
             </div>
-
-            {/* Client Card */}
-            <div
-              className={`flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-2.5 ${
-                collapsed ? "md:justify-center" : ""
-              }`}
-            >
-              <div className="h-9 w-9 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0">
-                {initials}
+            {!effectiveCollapsed && (
+              <div className="flex flex-col truncate">
+                <span
+                  className="font-extrabold !text-white tracking-tight text-[15px] leading-tight"
+                  style={{ color: "#FFFFFF" }}
+                >
+                  Linear Audit
+                </span>
+                <span
+                  className="text-[10px] font-bold text-[#C7D2FE] uppercase tracking-widest mt-0.5"
+                  style={{ color: "#C7D2FE" }}
+                >
+                  Client Portal
+                </span>
               </div>
-              {!collapsed && (
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    {client?.client_name || "Client Account"}
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    {client?.status || "Active"}
-                  </span>
-                </div>
-              )}
-            </div>
+            )}
+          </Link>
 
-            {/* 5 Menu Items */}
-            <nav aria-label="Client portal navigation">
-              <ul className="space-y-1">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive =
-                    location.pathname === item.href ||
-                    location.pathname.startsWith(item.href);
-
-                  return (
-                    <li key={item.href} className="relative group">
-                      <Link
-                        to={item.href}
-                        onClick={() => setMobileOpen(false)}
-                        aria-current={isActive ? "page" : undefined}
-                        title={collapsed ? item.title : undefined}
-                        className={`relative flex items-center gap-3 p-3 rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-                          collapsed ? "md:justify-center" : ""
-                        } ${
-                          isActive
-                            ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-r before:bg-indigo-600"
-                            : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-                        }`}
-                      >
-                        <div className="relative shrink-0">
-                          <Icon className="h-4.5 w-4.5" />
-                          {collapsed && item.badge && item.badge > 0 && (
-                            <span className="hidden md:block absolute -top-1 -right-1 h-2 w-2 rounded-full bg-rose-500" />
-                          )}
-                        </div>
-                        {!collapsed && <span className="truncate flex-1">{item.title}</span>}
-                        {!collapsed && item.badge && item.badge > 0 && (
-                          <span className="ml-auto rounded-full bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 leading-none">
-                            {item.badge}
-                          </span>
-                        )}
-                      </Link>
-
-                      {/* Tooltip when collapsed */}
-                      {collapsed && (
-                        <span className="hidden md:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute left-full ml-2 top-1/2 -translate-y-1/2 bg-slate-900 text-white text-xs font-semibold px-2.5 py-1 rounded-md whitespace-nowrap shadow-md z-50">
-                          {item.title}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          </div>
-
-          {/* Bottom Area: Settings, Help, Logout */}
-          <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1">
-            <Link
-              to="/client/details"
-              title={collapsed ? "Settings" : undefined}
-              className={`flex items-center gap-3 p-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 transition-colors ${
-                collapsed ? "md:justify-center" : ""
-              }`}
-            >
-              <Settings className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Settings</span>}
-            </Link>
-            <Link
-              to="/client/notifications"
-              title={collapsed ? "Help" : undefined}
-              className={`flex items-center gap-3 p-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 transition-colors ${
-                collapsed ? "md:justify-center" : ""
-              }`}
-            >
-              <HelpCircle className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Help</span>}
-            </Link>
+          {isMobile ? (
             <button
               type="button"
-              onClick={handleLogout}
-              title={collapsed ? "Logout" : undefined}
-              className={`w-full flex items-center gap-3 p-3 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors ${
-                collapsed ? "md:justify-center" : ""
-              }`}
+              onClick={() => setMobileMenuOpen(false)}
+              title="Close menu"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#3B3B88] bg-[#32327D] !text-white hover:bg-[#3B3B88] transition-colors"
+              style={{ color: "#FFFFFF" }}
             >
-              <LogOut className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Logout</span>}
+              <X className="h-5 w-5" style={{ color: "#FFFFFF", stroke: "#FFFFFF" }} />
+            </button>
+          ) : !effectiveCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              title="Collapse sidebar"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#3B3B88] bg-[#32327D] !text-white hover:bg-[#3B3B88] transition-colors"
+              style={{ color: "#FFFFFF" }}
+            >
+              <ChevronsLeft className="h-4 w-4" style={{ color: "#FFFFFF", stroke: "#FFFFFF" }} />
+            </button>
+          ) : null}
+        </div>
+
+        {!isMobile && effectiveCollapsed && (
+          <div className="flex justify-center pt-4 pb-6">
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              title="Expand sidebar"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#3B3B88] bg-[#32327D] !text-white hover:bg-[#3B3B88] transition-colors"
+              style={{ color: "#FFFFFF" }}
+            >
+              <ChevronRight className="h-4 w-4" style={{ color: "#FFFFFF", stroke: "#FFFFFF" }} />
             </button>
           </div>
-        </aside>
+        )}
 
-        {/* Right Main Column */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Top Header */}
-          <header className="sticky top-0 z-30 h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation menu"
-                className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-              >
-                <Menu className="h-4.5 w-4.5" />
-              </button>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white truncate">
-                {pageTitle}
-              </h2>
-            </div>
+        {/* Primary 5 Client Portal Navigation Items */}
+        <div
+          className={cn(
+            "flex-1 overflow-y-auto px-3 py-1 scrollbar-none",
+            effectiveCollapsed ? "space-y-6" : "space-y-2.5"
+          )}
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname.startsWith(item.href);
 
-            <div className="flex items-center gap-2.5">
-              <div className="relative hidden sm:block w-56">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  type="search"
-                  value={headerSearch}
-                  onChange={(e) => setHeaderSearch(e.target.value)}
-                  placeholder="Search portal..."
-                  aria-label="Search portal"
-                  className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-2 focus:outline-indigo-600"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setDarkMode((d) => !d)}
-                aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-                className="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-
-              <Link
-                to="/client/notifications"
-                aria-label="Notifications"
-                className="relative h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadNotifications > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
+            return (
+              <div
+                key={item.href}
+                className={cn(
+                  "group flex items-center rounded-[15px] transition-all duration-150 relative min-h-[44px]",
+                  isActive
+                    ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-white font-bold border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
+                    : "!text-white hover:bg-white/[0.08] hover:text-white font-medium"
                 )}
-              </Link>
-
-              <Link
-                to="/client/details"
-                aria-label="User profile"
-                className="h-9 w-9 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0"
               >
-                {initials}
-              </Link>
-            </div>
-          </header>
-
-          {/* Independently Scrollable Content */}
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-            <div className="max-w-[1400px] mx-auto">{children}</div>
-          </main>
+                <Link
+                  to={item.href}
+                  onClick={() => {
+                    if (isMobile) setMobileMenuOpen(false);
+                  }}
+                  className={cn(
+                    "flex flex-1 min-w-0 items-center gap-3 px-3 py-2 text-[13px]",
+                    isActive ? "text-white" : "!text-white"
+                  )}
+                  style={{ color: "#FFFFFF" }}
+                  title={effectiveCollapsed ? item.title : undefined}
+                >
+                  <div className="relative shrink-0">
+                    <Icon
+                      className={cn(
+                        "h-[17px] w-[17px] shrink-0 transition-transform duration-200 group-hover:scale-105",
+                        isActive ? "text-white" : "!text-white group-hover:!text-white"
+                      )}
+                      style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
+                    />
+                    {effectiveCollapsed && item.badge ? (
+                      <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#111746]" />
+                    ) : null}
+                  </div>
+                  {!effectiveCollapsed && (
+                    <span
+                      className="truncate flex-1 tracking-tight text-white font-medium"
+                      style={{ color: "#FFFFFF" }}
+                    >
+                      {item.title}
+                    </span>
+                  )}
+                  {!effectiveCollapsed && item.badge ? (
+                    <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </Link>
+              </div>
+            );
+          })}
         </div>
+
+        {/* Bottom Client Profile Pill matching Admin Sidebar */}
+        <div className="p-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  "w-full flex items-center gap-2.5 rounded-2xl p-2 bg-[#32327D] hover:bg-[#3B3B88] border border-[#444498] transition-all shadow-2xs text-left group cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500/40",
+                  effectiveCollapsed && "justify-center"
+                )}
+                title={effectiveCollapsed ? client?.client_name || "Client Account" : undefined}
+              >
+                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#32327D] border border-[#555EDB] text-xs font-bold text-white shadow-xs select-none">
+                  <span style={{ color: "#FFFFFF" }}>{initials}</span>
+                  <span
+                    className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#272769]"
+                    title="Active Session"
+                  />
+                </div>
+
+                {!effectiveCollapsed && (
+                  <>
+                    <div className="min-w-0 flex-1 text-left">
+                      <p
+                        className="text-xs font-bold !text-white truncate leading-tight"
+                        style={{ color: "#FFFFFF" }}
+                      >
+                        {client?.client_name || currentUser?.full_name || "Client Portal"}
+                      </p>
+                      <p
+                        className="text-[10px] text-white/80 truncate mt-0.5 leading-tight"
+                        style={{ color: "rgba(255, 255, 255, 0.85)" }}
+                      >
+                        {client?.client_code || "Client"} • Active
+                      </p>
+                    </div>
+                    <ChevronDown
+                      className="h-3.5 w-3.5 !text-white shrink-0 transition-transform duration-150"
+                      style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
+                    />
+                  </>
+                )}
+              </button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent
+              side={effectiveCollapsed ? "right" : "top"}
+              align={effectiveCollapsed ? "end" : "start"}
+              sideOffset={8}
+              className="w-64 p-2 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl z-50"
+            >
+              <DropdownMenuLabel className="px-3 py-2 text-xs font-normal">
+                <div className="font-bold text-sm text-slate-900 truncate">
+                  {client?.client_name || currentUser?.full_name || "Client User"}
+                </div>
+                <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                  {currentUser?.email || "client@portal.internal"}
+                </div>
+                <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 border border-blue-200 text-blue-700">
+                  <ShieldCheck className="h-3 w-3 text-blue-600" />
+                  <span>Client Portal</span>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleLogout}
+                className="text-rose-600 focus:text-rose-700 focus:bg-rose-50 rounded-xl cursor-pointer font-semibold text-xs py-2"
+              >
+                <LogOut className="h-3.5 w-3.5 mr-2" />
+                <span>Sign Out</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </aside>
+    );
+  };
+
+  return (
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-[#F6F5FB] text-[#1E1E4F] p-0 sm:p-2.5 lg:p-4 gap-0 sm:gap-3 lg:gap-4 print:h-auto print:overflow-visible print:bg-white print:p-0 print:block">
+      {/* Desktop Floating Glassmorphism Sidebar */}
+      <div className="print:hidden hidden lg:flex">{renderSidebar(false)}</div>
+
+      {/* Mobile Slide-Over Drawer Menu */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-[#1E1E4F]/60 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation overlay"
+          />
+          <div className="relative w-[300px] max-w-[85vw] h-full z-50 flex flex-col shadow-2xl animate-in slide-in-from-left duration-300 ease-out">
+            {renderSidebar(true)}
+          </div>
+        </div>
+      )}
+
+      {/* Main Application Container matching Admin AppShell */}
+      <div className="flex flex-1 flex-col overflow-hidden bg-[#F6F5FB] sm:rounded-[32px] border-0 sm:border border-[#E6E4F0] shadow-[0_12px_36px_rgba(30,30,79,0.06)] print:overflow-visible print:border-0 print:rounded-none print:shadow-none min-w-0">
+        {/* Top Header matching Admin TopNav */}
+        <header className="print:hidden sticky top-0 z-10 flex h-16 sm:h-[68px] w-full items-center justify-between border-b border-[#E6E4F0] bg-white px-3.5 sm:px-5 lg:px-7">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E6E4F0] bg-white text-[#1E1E4F] hover:bg-[#F6F5FB] shadow-2xs transition-all"
+              aria-label="Open Navigation Menu"
+              title="Open Menu"
+            >
+              <Menu className="h-5 w-5 text-[#1E1E4F]" />
+            </button>
+
+            <span className="text-sm sm:text-base font-extrabold text-[#1E1E4F] tracking-tight">
+              {pageTitle}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+            <div className="hidden lg:flex items-center gap-2 h-10 px-4 rounded-full border border-[#E6E4F0] bg-white text-xs font-semibold text-[#1E1E4F] shadow-2xs">
+              <Calendar className="h-3.5 w-3.5 text-[#55557A]" />
+              <span>
+                {new Date().toLocaleDateString("en-GB", {
+                  weekday: "short",
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+            </div>
+
+            <Link
+              to="/client/notifications"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E6E4F0] bg-white text-[#1E1E4F] hover:bg-[#F6F5FB] hover:border-[#272769] transition-all shadow-2xs"
+              title="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadNotifications > 0 && (
+                <span className="absolute top-2 right-2 flex h-2 w-2 rounded-full bg-[#3B44C4] ring-2 ring-white" />
+              )}
+            </Link>
+          </div>
+        </header>
+
+        {/* Main Scrollable Content Area */}
+        <main className="flex-1 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6 bg-[#F6F5FB] print:overflow-visible print:p-0 print:bg-white">
+          <div className="mx-auto max-w-[1680px]">{children}</div>
+        </main>
       </div>
     </div>
   );
