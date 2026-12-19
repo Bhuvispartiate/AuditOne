@@ -192,8 +192,8 @@ export default function AdminClientConfigPage() {
             <Badge
               variant="outline"
               className={`text-xs font-bold ${isPortalEnabled
-                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                  : "bg-slate-100 text-slate-600 border-slate-200"
+                ? "bg-blue-50 text-blue-700 border-blue-200"
+                : "bg-slate-100 text-slate-600 border-slate-200"
                 }`}
             >
               {isPortalEnabled ? "Portal Access Active" : "Portal Access Disabled"}
@@ -212,8 +212,8 @@ export default function AdminClientConfigPage() {
             size="sm"
             onClick={handleTogglePortalAccess}
             className={`rounded-xl text-xs font-bold gap-1.5 shadow-xs ${isPortalEnabled
-                ? "border-amber-300 text-amber-800 bg-amber-50/50 hover:bg-amber-100/60"
-                : "border-blue-300 text-blue-800 bg-blue-50 hover:bg-blue-100"
+              ? "border-amber-300 text-amber-800 bg-amber-50/50 hover:bg-amber-100/60"
+              : "border-blue-300 text-blue-800 bg-blue-50 hover:bg-blue-100"
               }`}
           >
             {isPortalEnabled ? <ShieldAlert className="h-3.5 w-3.5 text-amber-600" /> : <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />}
@@ -252,8 +252,8 @@ export default function AdminClientConfigPage() {
           type="button"
           onClick={() => setActiveTab("modules")}
           className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "modules"
-              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
-              : "text-slate-600 hover:text-[#14131A] font-medium"
+            ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+            : "text-slate-600 hover:text-[#14131A] font-medium"
             }`}
         >
           <Sliders className="h-3.5 w-3.5" />
@@ -267,8 +267,8 @@ export default function AdminClientConfigPage() {
           type="button"
           onClick={() => setActiveTab("details")}
           className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "details"
-              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
-              : "text-slate-600 hover:text-[#14131A] font-medium"
+            ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+            : "text-slate-600 hover:text-[#14131A] font-medium"
             }`}
         >
           <Building2 className="h-3.5 w-3.5" />
@@ -279,8 +279,8 @@ export default function AdminClientConfigPage() {
           type="button"
           onClick={() => setActiveTab("tasks")}
           className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "tasks"
-              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
-              : "text-slate-600 hover:text-[#14131A] font-medium"
+            ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+            : "text-slate-600 hover:text-[#14131A] font-medium"
             }`}
         >
           <CheckSquare className="h-3.5 w-3.5" />
@@ -291,8 +291,8 @@ export default function AdminClientConfigPage() {
           type="button"
           onClick={() => setActiveTab("invoices")}
           className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "invoices"
-              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
-              : "text-slate-600 hover:text-[#14131A] font-medium"
+            ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+            : "text-slate-600 hover:text-[#14131A] font-medium"
             }`}
         >
           <Receipt className="h-3.5 w-3.5" />
@@ -383,11 +383,10 @@ export default function AdminClientConfigPage() {
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        currentLevel === "hidden"
-                          ? "bg-slate-100 text-slate-400"
-                          : "bg-indigo-50 text-indigo-700"
-                      }`}
+                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${currentLevel === "hidden"
+                        ? "bg-slate-100 text-slate-400"
+                        : "bg-indigo-50 text-indigo-700"
+                        }`}
                     >
                       <Icon className="h-4 w-4" />
                     </div>
@@ -396,13 +395,12 @@ export default function AdminClientConfigPage() {
                         <span className="text-sm font-bold text-slate-900">{mod.label}</span>
                         <Badge
                           variant="outline"
-                          className={`text-[10px] font-semibold capitalize ${
-                            currentLevel === "hidden"
-                              ? "bg-slate-50 text-slate-400 border-slate-200"
-                              : currentLevel === "interact"
+                          className={`text-[10px] font-semibold capitalize ${currentLevel === "hidden"
+                            ? "bg-slate-50 text-slate-400 border-slate-200"
+                            : currentLevel === "interact"
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                               : "bg-blue-50 text-blue-700 border-blue-200"
-                          }`}
+                            }`}
                         >
                           {currentLevel}
                         </Badge>
@@ -417,11 +415,10 @@ export default function AdminClientConfigPage() {
                         key={lvl}
                         type="button"
                         onClick={() => handleModuleLevelChange(mod.key, lvl)}
-                        className={`px-3 py-1.5 text-xs rounded-[8px] capitalize transition-all ${
-                          currentLevel === lvl
-                            ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-xs"
-                            : "text-slate-600 hover:text-[#14131A] font-medium"
-                        }`}
+                        className={`px-3 py-1.5 text-xs rounded-[8px] capitalize transition-all ${currentLevel === lvl
+                          ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-xs"
+                          : "text-slate-600 hover:text-[#14131A] font-medium"
+                          }`}
                       >
                         {lvl}
                       </button>
@@ -551,10 +548,10 @@ export default function AdminClientConfigPage() {
                       <Badge
                         variant="outline"
                         className={`text-[10px] font-bold ${pmsStore.isCompletedStatus(t.status)
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : t.status === "In Progress"
-                              ? "bg-blue-50 text-blue-700 border-blue-200"
-                              : "bg-slate-100 text-slate-700 border-slate-200"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : t.status === "In Progress"
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : "bg-slate-100 text-slate-700 border-slate-200"
                           }`}
                       >
                         {t.status}
@@ -636,10 +633,10 @@ export default function AdminClientConfigPage() {
                       <Badge
                         variant="outline"
                         className={`text-[10px] font-bold ${inv.status === "Paid"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : inv.status === "Partially Paid"
-                              ? "bg-amber-50 text-amber-700 border-amber-200"
-                              : "bg-slate-100 text-slate-700 border-slate-200"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : inv.status === "Partially Paid"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-slate-100 text-slate-700 border-slate-200"
                           }`}
                       >
                         {inv.status}
@@ -687,11 +684,10 @@ export default function AdminClientConfigPage() {
               return (
                 <div
                   key={mod.key}
-                  className={`flex items-center justify-between p-3.5 rounded-xl border ${
-                    isVisible
-                      ? "bg-white border-slate-200"
-                      : "bg-slate-100/70 border-dashed border-slate-200 opacity-60"
-                  }`}
+                  className={`flex items-center justify-between p-3.5 rounded-xl border ${isVisible
+                    ? "bg-white border-slate-200"
+                    : "bg-slate-100/70 border-dashed border-slate-200 opacity-60"
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon className={`h-4 w-4 ${isVisible ? "text-indigo-700" : "text-slate-400"}`} />
@@ -702,11 +698,10 @@ export default function AdminClientConfigPage() {
                   </div>
                   <Badge
                     variant="outline"
-                    className={`text-[10px] font-bold capitalize ${
-                      isVisible
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-slate-100 text-slate-500 border-slate-200"
-                    }`}
+                    className={`text-[10px] font-bold capitalize ${isVisible
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-slate-100 text-slate-500 border-slate-200"
+                      }`}
                   >
                     {isVisible ? level : "Hidden"}
                   </Badge>

@@ -206,34 +206,34 @@ export default function WorkflowsPage() {
       </div>
 
       {/* Quick Metrics Bar & Search */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5 items-center">
+        <div className="bento-card-navy">
+          <span className="bento-label text-[#F5C13A] block">
             Total Workflows
           </span>
-          <span className="text-lg font-extrabold text-[#111827]">{workflows.length}</span>
+          <span className="bento-value text-white block">{workflows.length}</span>
         </div>
-        <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+        <div className="bento-card-lavender">
+          <span className="bento-label text-[#2B2A8F] block">
             Active Workflows
           </span>
-          <span className="text-lg font-extrabold text-emerald-700">
+          <span className="bento-value text-[#14104A] block">
             {workflows.filter((w) => w.is_active).length}
           </span>
         </div>
-        <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+        <div className="bento-card">
+          <span className="bento-label text-indigo-700 block">
             Template Tasks
           </span>
-          <span className="text-lg font-extrabold text-[#1E1E4F]">
+          <span className="bento-value text-[#14104A] block">
             {workflows.reduce((sum, w) => sum + (w.template_tasks?.length || 0), 0)}
           </span>
         </div>
-        <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+        <div className="bento-card-amber">
+          <span className="bento-label text-[#7A3B00] block">
             Total Subtasks
           </span>
-          <span className="text-lg font-extrabold text-sky-700">
+          <span className="bento-value text-[#7A3B00] block">
             {workflows.reduce(
               (sum, w) =>
                 sum +

@@ -152,42 +152,34 @@ export default function ReportsPage() {
 
         {/* FINANCE REPORTS */}
         <TabsContent value="finance" className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <Card className="shadow-xs">
-              <CardContent className="p-4">
-                <span className="text-xs text-slate-500 font-semibold uppercase">Total Taxable Value</span>
-                <div className="text-xl font-bold text-slate-900 mt-1">
-                  {formatCurrency(invoices.reduce((s, i) => s + i.taxable_amount, 0))}
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bento-card-navy">
+              <span className="bento-label text-[#F5C13A] block">Total Taxable Value</span>
+              <div className="bento-value text-white">
+                {formatCurrency(invoices.reduce((s, i) => s + i.taxable_amount, 0))}
+              </div>
+            </div>
 
-            <Card className="shadow-xs">
-              <CardContent className="p-4">
-                <span className="text-xs text-slate-500 font-semibold uppercase">Total CGST + SGST</span>
-                <div className="text-xl font-bold text-blue-700 mt-1">
-                  {formatCurrency(invoices.reduce((s, i) => s + i.cgst_amount + i.sgst_amount, 0))}
-                </div>
-              </CardContent>
-            </Card>
+            <div className="bento-card">
+              <span className="bento-label text-indigo-700 block">Total CGST + SGST</span>
+              <div className="bento-value text-[#14104A]">
+                {formatCurrency(invoices.reduce((s, i) => s + i.cgst_amount + i.sgst_amount, 0))}
+              </div>
+            </div>
 
-            <Card className="shadow-xs">
-              <CardContent className="p-4">
-                <span className="text-xs text-slate-500 font-semibold uppercase">Total IGST</span>
-                <div className="text-xl font-bold text-indigo-700 mt-1">
-                  {formatCurrency(invoices.reduce((s, i) => s + i.igst_amount, 0))}
-                </div>
-              </CardContent>
-            </Card>
+            <div className="bento-card-lavender">
+              <span className="bento-label text-[#2B2A8F] block">Total IGST</span>
+              <div className="bento-value text-[#14104A]">
+                {formatCurrency(invoices.reduce((s, i) => s + i.igst_amount, 0))}
+              </div>
+            </div>
 
-            <Card className="shadow-xs">
-              <CardContent className="p-4">
-                <span className="text-xs text-slate-500 font-semibold uppercase">Outstanding Balances</span>
-                <div className="text-xl font-bold text-amber-700 mt-1">
-                  {formatCurrency(kpis.outstandingReceivables)}
-                </div>
-              </CardContent>
-            </Card>
+            <div className="bento-card-amber">
+              <span className="bento-label text-[#7A3B00] block">Outstanding Balances</span>
+              <div className="bento-value text-[#7A3B00]">
+                {formatCurrency(kpis.outstandingReceivables)}
+              </div>
+            </div>
           </div>
 
           <Card className="shadow-xs">

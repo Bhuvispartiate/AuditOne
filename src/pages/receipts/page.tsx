@@ -44,6 +44,12 @@ export default function ReceiptsPage() {
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
+
+  useEffect(() => {
+    setPage(1);
+  }, [typeFilter, search]);
 
   // Create Receipt Modal State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -363,28 +369,28 @@ export default function ReceiptsPage() {
       </div>
 
       {/* Summary Strip */}
-      <div className="rounded-2xl border border-slate-200 bg-white grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-slate-200 overflow-hidden">
-        <div className="p-5">
-          <span className="text-xs font-medium text-slate-500 block">Total Payments Recorded</span>
-          <div className="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bento-card-navy">
+          <span className="bento-label text-[#F5C13A] block">Total Payments Recorded</span>
+          <div className="bento-value text-white tabular-nums">
             {formatCurrency(totalReceivedAll)}
           </div>
         </div>
-        <div className="p-5">
-          <span className="text-xs font-medium text-slate-500 block">Invoices Set-Off</span>
-          <div className="text-xl font-bold text-emerald-700 mt-1.5 tabular-nums">
+        <div className="bento-card">
+          <span className="bento-label text-indigo-700 block">Invoices Set-Off</span>
+          <div className="bento-value text-emerald-700 tabular-nums">
             {formatCurrency(totalAllocatedAll)}
           </div>
         </div>
-        <div className="p-5">
-          <span className="text-xs font-medium text-slate-500 block">Total Advance Receipts</span>
-          <div className="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">
+        <div className="bento-card-amber">
+          <span className="bento-label text-[#7A3B00] block">Total Advance Receipts</span>
+          <div className="bento-value text-[#7A3B00] tabular-nums">
             {formatCurrency(totalAdvanceReceipts)}
           </div>
         </div>
-        <div className="p-5">
-          <span className="text-xs font-medium text-slate-500 block">Total Receipts Count</span>
-          <div className="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{receipts.length}</div>
+        <div className="bento-card-lavender">
+          <span className="bento-label text-[#2B2A8F] block">Total Receipts Count</span>
+          <div className="bento-value text-[#14104A] tabular-nums">{receipts.length}</div>
         </div>
       </div>
 
@@ -451,92 +457,127 @@ export default function ReceiptsPage() {
         </CardContent>
       </Card>
 
-      {/* Receipts Table */}
-      <div className="rounded-[24px] border border-slate-200 bg-white overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold text-[10px] uppercase">
-              <tr>
-                <th className="py-3 px-4">Receipt #</th>
-                <th className="py-3 px-4">Client</th>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4">Bank Ref / Transaction ID</th>
-                <th className="py-3 px-4">Description</th>
-                <th className="py-3 px-4 text-center">Type</th>
-                <th className="py-3 px-4 text-right">Amount (₹)</th>
-                <th className="py-3 px-4 text-right">Allocated (₹)</th>
-                <th className="py-3 px-4 text-right">Unallocated (₹)</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredReceipts.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="py-12 text-center text-slate-400">
-                    No receipts found. Click "+ Create Receipt" to record bank payments.
-                  </td>
-                </tr>
-              ) : (
-                filteredReceipts.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-900">{r.receipt_number}</td>
-                    <td className="py-3 px-4 font-bold text-slate-800">{r.client_name}</td>
-                    <td className="py-3 px-4 font-mono text-slate-600">{formatDate(r.transaction_date)}</td>
-                    <td className="py-3 px-4 font-mono text-slate-600">{r.bank_reference}</td>
-                    <td className="py-3 px-4 text-slate-600 max-w-[200px] truncate" title={r.transaction_description}>
-                      {r.transaction_description}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex flex-col items-center gap-1">
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] font-bold ${
-                            r.receipt_type === "Advance"
-                              ? "bg-indigo-50 text-[#272769] border-indigo-200"
-                              : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          }`}
-                        >
-                          {r.receipt_type}
-                        </Badge>
-                        {r.allocations && r.allocations.length > 0 ? (
-                          <span className="text-[10px] text-slate-500 font-semibold">
-                            {r.receipt_type === "Advance"
-                              ? `${r.allocations.length} Draft Task(s)`
-                              : `${r.allocations.length} Saved Task(s)`}
-                          </span>
-                        ) : r.receipt_type === "Advance" ? (
-                          <span className="text-[10px] text-indigo-600 font-semibold">
-                            General Pool
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono font-black text-slate-900">
-                      {formatCurrency(r.amount)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                      {formatCurrency(r.allocated_amount)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-slate-500">
-                      {formatCurrency(r.unallocated_amount)}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setViewingReceipt(r)}
-                        className="h-7 px-2.5 rounded-lg border-slate-200 text-xs font-bold gap-1"
-                      >
-                        <Eye className="h-3 w-3 text-slate-600" />
-                        <span>Voucher</span>
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      {/* Receipts Bento List */}
+      <div className="space-y-3.5">
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+            Receipts Ledger ({filteredReceipts.length})
+          </span>
+          <div className="h-px flex-1 bg-[#E6E4F0]" />
         </div>
+
+        {filteredReceipts.length === 0 ? (
+          <div className="bento-card py-12 text-center text-xs text-slate-400">
+            No receipts found. Click &quot;+ Create Receipt&quot; to record bank payments.
+          </div>
+        ) : (
+          <>
+            <div className="rounded-[20px] border border-[#E6E4F0] bg-white overflow-hidden shadow-[0_4px_16px_rgba(30,30,79,0.04)]">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAF9FD] border-b border-[#E6E4F0] text-[#2B2A8F] font-bold text-[10px] uppercase tracking-wider">
+                    <tr>
+                      <th className="py-3.5 px-4">Receipt #</th>
+                      <th className="py-3.5 px-4">Client</th>
+                      <th className="py-3.5 px-4">Date</th>
+                      <th className="py-3.5 px-4">Bank Ref / Txn ID</th>
+                      <th className="py-3.5 px-4">Description</th>
+                      <th className="py-3.5 px-4 text-center">Type</th>
+                      <th className="py-3.5 px-4 text-right">Amount (₹)</th>
+                      <th className="py-3.5 px-4 text-right">Allocated (₹)</th>
+                      <th className="py-3.5 px-4 text-right">Unallocated (₹)</th>
+                      <th className="py-3.5 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#ECEAF4]">
+                    {filteredReceipts
+                      .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+                      .map((r) => (
+                        <tr key={r.id} className="hover:bg-[#FAF9FD] transition-colors">
+                          <td className="py-3 px-4">
+                            <span className="font-mono text-[11px] font-bold text-[#14104A] bg-[#EEEDFB] border border-[#D9D6F5] px-2.5 py-0.5 rounded-full">
+                              {r.receipt_number}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 font-bold text-slate-900">{r.client_name}</td>
+                          <td className="py-3 px-4 font-mono text-slate-600">{formatDate(r.transaction_date)}</td>
+                          <td className="py-3 px-4 font-mono text-slate-600">{r.bank_reference || "—"}</td>
+                          <td className="py-3 px-4 text-slate-500 max-w-[200px] truncate" title={r.transaction_description}>
+                            {r.transaction_description || "—"}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] font-bold rounded-full ${
+                                r.receipt_type === "Advance"
+                                  ? "bg-[#EEEDFB] text-[#2B2A8F] border-[#D9D6F5]"
+                                  : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              }`}
+                            >
+                              {r.receipt_type}
+                            </Badge>
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-extrabold text-slate-950">
+                            {formatCurrency(r.amount)}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
+                            {formatCurrency(r.allocated_amount)}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-slate-500">
+                            {formatCurrency(r.unallocated_amount)}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setViewingReceipt(r)}
+                              className="h-7 px-3 rounded-full border-[#E6E4F0] text-xs font-bold text-indigo-700 hover:bg-[#EEEDFB]/50 gap-1"
+                            >
+                              <Eye className="h-3 w-3" />
+                              <span>Voucher</span>
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {filteredReceipts.length > PAGE_SIZE && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                <span className="text-xs font-medium text-slate-500">
+                  Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredReceipts.length)} of {filteredReceipts.length} receipts
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={page === 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="h-8 px-3.5 rounded-full border-[#E6E4F0] text-xs font-semibold"
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-xs font-bold text-[#14104A] px-2">
+                    Page {page} of {Math.ceil(filteredReceipts.length / PAGE_SIZE)}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={page * PAGE_SIZE >= filteredReceipts.length}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="h-8 px-3.5 rounded-full border-[#E6E4F0] text-xs font-semibold"
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* CREATE RECEIPT MODAL */}

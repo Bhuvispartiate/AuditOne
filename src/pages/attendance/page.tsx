@@ -286,15 +286,15 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      {/* KPI Metric Cards Row (4 Metric Cards matching reference) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Metric Cards Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* TOTAL STAFF */}
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              {isEmployee ? "My Status Today" : "TOTAL STAFF"}
+        <div className="bento-card-navy flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#F5C13A] block">
+              {isEmployee ? "My Status Today" : "Total Staff"}
             </span>
-            <span className="text-3xl font-black text-slate-900 block leading-tight">
+            <span className="bento-value text-white block">
               {isEmployee
                 ? myTodayRecord?.check_in_at
                   ? myTodayRecord.check_out_at
@@ -304,18 +304,18 @@ export default function AttendancePage() {
                 : employees.length}
             </span>
           </div>
-          <div className="h-10 w-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0">
             <Users className="h-5 w-5" />
           </div>
         </div>
 
         {/* PRESENT TODAY */}
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              PRESENT TODAY
+        <div className="bento-card flex items-center justify-between">
+          <div>
+            <span className="bento-label text-indigo-700 block">
+              Present Today
             </span>
-            <span className="text-3xl font-black text-emerald-600 block leading-tight">
+            <span className="bento-value text-emerald-700 block">
               {presentCount}
             </span>
           </div>
@@ -325,31 +325,31 @@ export default function AttendancePage() {
         </div>
 
         {/* YET TO MARK */}
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              YET TO MARK
+        <div className="bento-card-amber flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#7A3B00] block">
+              Yet to Mark
             </span>
-            <span className="text-3xl font-black text-amber-600 block leading-tight">
+            <span className="bento-value text-[#7A3B00] block">
               {pendingCount}
             </span>
           </div>
-          <div className="h-10 w-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-full bg-white/60 text-[#7A3B00] flex items-center justify-center shrink-0">
             <Clock className="h-5 w-5" />
           </div>
         </div>
 
         {/* GEO-FENCE RADIUS */}
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              GEO-FENCE RADIUS
+        <div className="bento-card-lavender flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#2B2A8F] block">
+              Geo-Fence Radius
             </span>
-            <span className="text-3xl font-black text-slate-900 block leading-tight">
+            <span className="bento-value text-[#14104A] block">
               ±{geoConfig?.radius_meters || 60}m
             </span>
           </div>
-          <div className="h-10 w-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-full bg-white/80 text-[#2B2A8F] flex items-center justify-center shrink-0">
             <Radar className="h-5 w-5" />
           </div>
         </div>

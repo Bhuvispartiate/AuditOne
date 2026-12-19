@@ -233,44 +233,38 @@ export default function ServicesPage() {
       </div>
 
       {/* Stats Summary Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] text-[#6b7280] font-bold uppercase tracking-wider">Total Catalog Offerings</span>
-              <div className="text-2xl font-extrabold text-[#111827] mt-0.5">{services.length} Services</div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bento-card-navy flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#F5C13A] block">Total Catalog Offerings</span>
+            <div className="bento-value text-white">{services.length} Services</div>
+          </div>
+          <div className="p-3 rounded-2xl bg-white/15 text-white shrink-0">
+            <Briefcase className="h-5 w-5" />
+          </div>
+        </div>
+        <div className="bento-card-lavender flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#2B2A8F] block">Recurring Compliance</span>
+            <div className="bento-value text-[#14104A]">
+              {services.filter((s) => s.billing_type === "Recurring").length} Services
             </div>
-            <div className="p-3 rounded-2xl bg-[#f3f4f6] text-[#111827]">
-              <Briefcase className="h-5 w-5" />
+          </div>
+          <div className="p-3 rounded-2xl bg-white/80 text-[#2B2A8F] shrink-0">
+            <Layers className="h-5 w-5" />
+          </div>
+        </div>
+        <div className="bento-card-amber flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#7A3B00] block">One-Time Advisory</span>
+            <div className="bento-value text-[#7A3B00]">
+              {services.filter((s) => s.billing_type === "One-time").length} Services
             </div>
-          </CardContent>
-        </Card>
-        <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] text-[#6b7280] font-bold uppercase tracking-wider">Recurring Compliance</span>
-              <div className="text-2xl font-extrabold text-[#84cc16] mt-0.5">
-                {services.filter((s) => s.billing_type === "Recurring").length} Services
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-lime-50 text-[#4d7c0f]">
-              <Layers className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] text-[#6b7280] font-bold uppercase tracking-wider">One-Time Advisory</span>
-              <div className="text-2xl font-extrabold text-[#f97316] mt-0.5">
-                {services.filter((s) => s.billing_type === "One-time").length} Services
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-orange-50 text-[#c2410c]">
-              <Tag className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="p-3 rounded-2xl bg-white/60 text-[#7A3B00] shrink-0">
+            <Tag className="h-5 w-5" />
+          </div>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}

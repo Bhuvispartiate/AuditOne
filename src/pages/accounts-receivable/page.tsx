@@ -588,69 +588,90 @@ export default function AccountsReceivablePage() {
         </p>
       </div>
 
-      {/* Summary Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white grid grid-cols-1 lg:grid-cols-[1fr_1.25fr] overflow-hidden">
-        <div className="p-6 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-between gap-5">
-          <div>
-            <span className="text-xs font-semibold text-slate-500 block">Total outstanding</span>
-            <div className="text-4xl font-extrabold text-slate-900 tracking-tight mt-1.5 tabular-nums">
-              <span className="text-2xl font-semibold text-slate-400 mr-0.5">₹</span>
-              {metrics.total_outstanding.toLocaleString("en-IN", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </div>
-          </div>
-          <div>
-            <span className="text-xs font-semibold text-slate-500 block">Collection recovery</span>
-            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden my-2">
-              <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
-                style={{ width: `${Math.min(100, recoveryPct).toFixed(1)}%` }}
-              />
-            </div>
-            <span className="text-xs text-slate-500 tabular-nums">
-              {recoveryPct.toFixed(1)}% of {formatCurrency(metrics.total_invoiced)} collected
-            </span>
-          </div>
+      {/* Section: RECEIVABLES OVERVIEW */}
+      <div className="space-y-3.5">
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+            Receivables Overview
+          </span>
+          <div className="h-px flex-1 bg-[#E6E4F0]" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 divide-x divide-y divide-slate-200">
-          <div className="p-5">
-            <span className="text-xs text-slate-500 font-medium block">Total invoiced</span>
-            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
-              {formatCurrency(metrics.total_invoiced)}
-            </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Dark Navy Hero Card: Total Outstanding */}
+          <div className="lg:col-span-5 bento-card-navy flex flex-col justify-between gap-5">
+            <div>
+              <span className="bento-label text-[#F5C13A] block">Total Outstanding</span>
+              <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mt-2 tabular-nums">
+                <span className="text-xl font-semibold text-amber-300 mr-0.5">₹</span>
+                {metrics.total_outstanding.toLocaleString("en-IN", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </div>
+            </div>
+            <div>
+              <span className="bento-label text-indigo-200 block">Collection Recovery</span>
+              <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden my-2">
+                <div
+                  className="h-full rounded-full bg-[#F5C13A] transition-all"
+                  style={{ width: `${Math.min(100, recoveryPct).toFixed(1)}%` }}
+                />
+              </div>
+              <span className="text-xs text-indigo-100/90 tabular-nums">
+                {recoveryPct.toFixed(1)}% of {formatCurrency(metrics.total_invoiced)} collected
+              </span>
+            </div>
           </div>
-          <div className="p-5">
-            <span className="text-xs text-slate-500 font-medium block">Total received</span>
-            <span className="text-base font-bold text-emerald-700 mt-1.5 block tabular-nums">
-              {formatCurrency(metrics.total_received)}
-            </span>
-          </div>
-          <div className="p-5">
-            <span className="text-xs text-slate-500 font-medium block">Client advances</span>
-            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
-              {formatCurrency(metrics.total_client_advances)}
-            </span>
-          </div>
-          <div className="p-5">
-            <span className="text-xs text-slate-500 font-medium block">Overdue invoices</span>
-            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
-              {metrics.overdue_count}
-            </span>
-          </div>
-          <div className="p-5">
-            <span className="text-xs text-slate-500 font-medium block">Partially paid</span>
-            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
-              {metrics.partially_paid_count}
-            </span>
-          </div>
-          <div className="p-5">
-            <span className="text-xs text-slate-500 font-medium block">Fully paid</span>
-            <span className="text-base font-bold text-slate-900 mt-1.5 block tabular-nums">
-              {metrics.fully_paid_count}
-            </span>
+
+          {/* 3-Column Bento Grid */}
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div className="bento-card">
+              <span className="bento-label text-indigo-700 block">Total Invoiced</span>
+              <span className="bento-value text-[#14104A] block tabular-nums">
+                {formatCurrency(metrics.total_invoiced)}
+              </span>
+            </div>
+            <div className="bento-card">
+              <span className="bento-label text-indigo-700 block">Total Received</span>
+              <span className="bento-value text-emerald-700 block tabular-nums">
+                {formatCurrency(metrics.total_received)}
+              </span>
+            </div>
+            <div className="bento-card-lavender">
+              <span className="bento-label text-[#2B2A8F] block">Client Advances</span>
+              <span className="bento-value text-[#14104A] block tabular-nums">
+                {formatCurrency(metrics.total_client_advances)}
+              </span>
+            </div>
+            <div className={metrics.overdue_count > 0 ? "bento-card-amber" : "bento-card"}>
+              <span
+                className={`bento-label block ${
+                  metrics.overdue_count > 0 ? "text-[#7A3B00]" : "text-indigo-700"
+                }`}
+              >
+                Overdue Invoices
+              </span>
+              <span
+                className={`bento-value block tabular-nums ${
+                  metrics.overdue_count > 0 ? "text-[#7A3B00]" : "text-[#14104A]"
+                }`}
+              >
+                {metrics.overdue_count}
+              </span>
+            </div>
+            <div className="bento-card">
+              <span className="bento-label text-indigo-700 block">Partially Paid</span>
+              <span className="bento-value text-[#14104A] block tabular-nums">
+                {metrics.partially_paid_count}
+              </span>
+            </div>
+            <div className="bento-card-lavender">
+              <span className="bento-label text-[#2B2A8F] block">Fully Paid</span>
+              <span className="bento-value text-[#14104A] block tabular-nums">
+                {metrics.fully_paid_count}
+              </span>
+            </div>
           </div>
         </div>
       </div>

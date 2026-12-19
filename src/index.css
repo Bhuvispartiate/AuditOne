@@ -87,10 +87,44 @@
   h1, h2, h3, h4, h5, h6 {
     color: #1E1E4F;
     font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+    font-weight: 800;
     letter-spacing: -0.025em;
   }
   p, span, td, th, input, select, textarea, button {
     font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  }
+  table th {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  table td {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+}
+
+@layer components {
+  .bento-card {
+    @apply rounded-[20px] border border-[#E6E4F0] bg-white px-5 py-5 shadow-[0_4px_16px_rgba(30,30,79,0.04)];
+  }
+  .bento-card-navy {
+    background: linear-gradient(135deg, #14104A 0%, #27177A 100%);
+    @apply rounded-[20px] px-5 py-5 text-white shadow-md;
+  }
+  .bento-card-amber {
+    @apply rounded-[20px] border border-[#F3DFA6] bg-[#FDF1D6] px-5 py-5 text-[#7A3B00];
+  }
+  .bento-card-lavender {
+    @apply rounded-[20px] border border-[#D9D6F5] bg-[#EEEDFB] px-5 py-5 text-[#2B2A8F];
+  }
+  .bento-label {
+    @apply text-[11px] font-bold uppercase tracking-wider;
+  }
+  .bento-value {
+    @apply text-2xl font-extrabold tracking-tight mt-1.5;
   }
 }
 

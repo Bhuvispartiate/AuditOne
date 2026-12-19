@@ -144,55 +144,56 @@ export default function InvoiceApprovalPage() {
         </div>
       </div>
 
-      {/* KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <Card className="rounded-[20px] border border-amber-200 bg-amber-50/40 shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-amber-900">Pending Review</span>
-              <div className="text-2xl font-black text-amber-950 mt-1">{pendingCount}</div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-              <Clock className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Section: APPROVAL QUEUE */}
+      <div className="space-y-3.5">
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+            Approval Queue
+          </span>
+          <div className="h-px flex-1 bg-[#E6E4F0]" />
+        </div>
 
-        <Card className="rounded-[20px] border border-emerald-200 bg-emerald-50/40 shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bento-card-navy flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-emerald-900">Approved Invoices</span>
-              <div className="text-2xl font-black text-emerald-950 mt-1">{approvedCount}</div>
+              <span className="bento-label text-[#F5C13A] block">Total Requests</span>
+              <div className="bento-value text-white">{requests.length}</div>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[20px] border border-rose-200 bg-rose-50/40 shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-rose-900">Rejected Requests</span>
-              <div className="text-2xl font-black text-rose-950 mt-1">{rejectedCount}</div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
-              <XCircle className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[20px] border border-slate-200 bg-white shadow-2xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-slate-500">Total Requests</span>
-              <div className="text-2xl font-black text-slate-900 mt-1">{requests.length}</div>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
               <ShieldCheck className="h-5 w-5" />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+
+          <div className="bento-card-amber flex items-center justify-between">
+            <div>
+              <span className="bento-label text-[#7A3B00] block">Pending Review</span>
+              <div className="bento-value text-[#7A3B00]">{pendingCount}</div>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-white/60 text-[#7A3B00] flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="bento-card-lavender flex items-center justify-between">
+            <div>
+              <span className="bento-label text-[#2B2A8F] block">Approved Invoices</span>
+              <div className="bento-value text-[#14104A]">{approvedCount}</div>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-white/80 text-[#2B2A8F] flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="bento-card flex items-center justify-between">
+            <div>
+              <span className="bento-label text-indigo-700 block">Rejected Requests</span>
+              <div className="bento-value text-rose-700">{rejectedCount}</div>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <XCircle className="h-5 w-5" />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Tabs & Search */}

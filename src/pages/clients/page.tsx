@@ -233,7 +233,7 @@ export default function ClientsListPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filteredClients.map((client) => {
             const isActive = client.status === "Active";
             const folderName =
@@ -246,12 +246,12 @@ export default function ClientsListPage() {
               <Link
                 key={client.id}
                 to={`/clients/${client.id}`}
-                className="block group"
+                className="block group h-full"
               >
                 <Card
-                  className="rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] group-hover:bg-[#17154a] group-hover:border-[#2d2c80] group-hover:shadow-[0_14px_30px_rgba(23,21,74,0.3)] transition-all duration-500 ease-out cursor-pointer"
+                  className="h-full min-h-[210px] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] group-hover:bg-[#17154a] group-hover:border-[#2d2c80] group-hover:shadow-[0_14px_30px_rgba(23,21,74,0.3)] transition-all duration-500 ease-out cursor-pointer"
                 >
-                  <CardContent className="p-5 sm:p-6">
+                  <CardContent className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                     {/* Top Row: Name/Code & Status Pill */}
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="min-w-0 flex-1">

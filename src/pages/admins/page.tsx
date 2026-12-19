@@ -185,55 +185,57 @@ export default function AdminsManagementPage() {
         </Button>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="rounded-[24px] border-[1.5px] border-slate-300 shadow-2xs">
-          <CardContent className="p-4">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+      {/* Section: ADMIN OVERVIEW */}
+      <div className="space-y-3.5">
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+            Admin Overview
+          </span>
+          <div className="h-px flex-1 bg-[#E6E4F0]" />
+        </div>
+
+        {/* KPI Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bento-card-navy">
+            <span className="bento-label text-[#F5C13A] block">
               Total Admins
             </span>
-            <div className="text-2xl font-extrabold text-[#111827] mt-1">
+            <div className="bento-value text-white">
               {adminUsers.length}
             </div>
-            <p className="text-[11px] text-[#6b7280] mt-0.5">Includes Super Admin</p>
-          </CardContent>
-        </Card>
+            <p className="text-[11px] text-indigo-200 mt-1">Includes Super Admin</p>
+          </div>
 
-        <Card className="rounded-[24px] border-[1.5px] border-slate-300 shadow-2xs">
-          <CardContent className="p-4">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
+          <div className="bento-card-lavender">
+            <span className="bento-label text-[#2B2A8F] block">
               Active Admins
             </span>
-            <div className="text-2xl font-extrabold text-emerald-700 mt-1">
+            <div className="bento-value text-[#14104A]">
               {activeAdminsCount}
             </div>
-            <p className="text-[11px] text-[#6b7280] mt-0.5">Allowed Google OAuth login</p>
-          </CardContent>
-        </Card>
+            <p className="text-[11px] text-[#2B2A8F]/80 mt-1">Allowed Google OAuth login</p>
+          </div>
 
-        <Card className="rounded-[24px] border-[1.5px] border-slate-300 shadow-2xs">
-          <CardContent className="p-4">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600">
+          <div className="bento-card-amber">
+            <span className="bento-label text-[#7A3B00] block">
               Suspended Admins
             </span>
-            <div className="text-2xl font-extrabold text-rose-700 mt-1">
+            <div className="bento-value text-[#7A3B00]">
               {suspendedAdminsCount}
             </div>
-            <p className="text-[11px] text-[#6b7280] mt-0.5">Blocked from sign-in</p>
-          </CardContent>
-        </Card>
+            <p className="text-[11px] text-[#7A3B00]/80 mt-1">Blocked from sign-in</p>
+          </div>
 
-        <Card className="rounded-[24px] border-[1.5px] border-slate-300 shadow-2xs">
-          <CardContent className="p-4">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+          <div className="bento-card">
+            <span className="bento-label text-indigo-700 block">
               Eligible Staff
             </span>
-            <div className="text-2xl font-extrabold text-indigo-700 mt-1">
+            <div className="bento-value text-[#14104A]">
               {eligibleStaff.length}
             </div>
-            <p className="text-[11px] text-[#6b7280] mt-0.5">Active staff promotable to Admin</p>
-          </CardContent>
-        </Card>
+            <p className="text-[11px] text-slate-500 mt-1">Active staff promotable to Admin</p>
+          </div>
+        </div>
       </div>
 
       {/* Create New Admin Form */}

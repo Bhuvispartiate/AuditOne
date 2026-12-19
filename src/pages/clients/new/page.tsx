@@ -1496,17 +1496,6 @@ export default function NewClientOnboardingPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">CIN / LLPIN</Label>
-                  <Input
-                    placeholder="e.g. U74999TN2020PTC123456"
-                    value={cin}
-                    onChange={(e) => setCin(e.target.value.toUpperCase())}
-                    maxLength={21}
-                    className="uppercase font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">DOB / Date of Incorporation</Label>
                   <div className="relative flex items-center">
                     <Input

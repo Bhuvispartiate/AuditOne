@@ -169,38 +169,38 @@ export default function AdminClientDirectoryPage() {
       </div>
 
       {/* Summary Strip */}
-      <div className="rounded-2xl border border-slate-200 bg-white grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
-        <div className="p-5">
-          <span className="text-xs font-medium text-slate-500 block">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bento-card-navy">
+          <span className="bento-label text-[#F5C13A] block">
             Total client profiles
           </span>
           <div className="flex items-baseline justify-between mt-1.5">
-            <span className="text-2xl font-bold text-slate-900 tabular-nums">{clients.length}</span>
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="bento-value text-white tabular-nums">{clients.length}</span>
+            <span className="text-xs font-semibold text-indigo-200">
               {clients.filter((c) => c.status === "Active").length} Active
             </span>
           </div>
         </div>
 
-        <div className="p-5">
-          <span className="text-xs font-medium text-slate-500 block">
+        <div className="bento-card-lavender">
+          <span className="bento-label text-[#2B2A8F] block">
             Portal access enabled
           </span>
           <div className="flex items-baseline justify-between mt-1.5">
-            <span className="text-2xl font-bold text-emerald-700 tabular-nums">{totalPortalEnabled}</span>
-            <span className="text-xs font-semibold text-emerald-700">
+            <span className="bento-value text-[#14104A] tabular-nums">{totalPortalEnabled}</span>
+            <span className="text-xs font-semibold text-[#2B2A8F]">
               {clients.length > 0 ? Math.round((totalPortalEnabled / clients.length) * 100) : 0}% of clients
             </span>
           </div>
         </div>
 
-        <div className="p-5">
-          <span className="text-xs font-medium text-slate-500 block">
+        <div className="bento-card-amber">
+          <span className="bento-label text-[#7A3B00] block">
             Portal access disabled
           </span>
           <div className="flex items-baseline justify-between mt-1.5">
-            <span className="text-2xl font-bold text-slate-500 tabular-nums">{clients.length - totalPortalEnabled}</span>
-            <span className="text-xs font-semibold text-amber-700">Access Restricted</span>
+            <span className="bento-value text-[#7A3B00] tabular-nums">{clients.length - totalPortalEnabled}</span>
+            <span className="text-xs font-semibold text-[#7A3B00]">Access Restricted</span>
           </div>
         </div>
       </div>

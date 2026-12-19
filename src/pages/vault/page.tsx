@@ -1141,44 +1141,35 @@ export default function VaultPage() {
       </div>
 
       {/* Summary KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="rounded-2xl border-slate-200 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 block">Total Categories</span>
-              <span className="text-xl font-bold text-slate-900 mt-0.5 block">{categories.length}</span>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
-              <Folder className="h-4 w-4" />
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bento-card-navy flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#F5C13A] block">Total Categories</span>
+            <span className="bento-value text-white block">{categories.length}</span>
+          </div>
+          <div className="h-10 w-10 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
+            <Folder className="h-4 w-4" />
+          </div>
+        </div>
 
-        <Card className="rounded-2xl border-slate-200 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 block">Total Logins</span>
-              <span className="text-xl font-bold text-slate-900 mt-0.5 block">{credentials.length}</span>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <span className="sr-only">Category</span>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="bento-card flex items-center justify-between">
+          <div>
+            <span className="bento-label text-indigo-700 block">Total Logins</span>
+            <span className="bento-value text-[#14104A] block">{credentials.length}</span>
+          </div>
+        </div>
 
-        <Card className="rounded-2xl border-slate-200 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 block">Active Clients</span>
-              <span className="text-xl font-bold text-slate-900 mt-0.5 block">
-                {new Set(credentials.map((c) => c.client_name || c.client_id).filter(Boolean)).size}
-              </span>
-            </div>
-            <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Building2 className="h-4 w-4" />
-            </div>
-          </CardContent>
-        </Card>
+        <div className="bento-card-lavender flex items-center justify-between">
+          <div>
+            <span className="bento-label text-[#2B2A8F] block">Active Clients</span>
+            <span className="bento-value text-[#14104A] block">
+              {new Set(credentials.map((c) => c.client_name || c.client_id).filter(Boolean)).size}
+            </span>
+          </div>
+          <div className="h-10 w-10 rounded-xl bg-white/80 text-[#2B2A8F] flex items-center justify-center shrink-0">
+            <Building2 className="h-4 w-4" />
+          </div>
+        </div>
       </div>
 
       {/* ===================================================================== */}

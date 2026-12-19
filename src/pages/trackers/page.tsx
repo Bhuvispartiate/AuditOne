@@ -387,52 +387,57 @@ export default function TrackersPage() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {categories
-                .filter(
-                  (c) =>
-                    !search.trim() ||
-                    c.name.toLowerCase().includes(search.toLowerCase()) ||
-                    (c.description && c.description.toLowerCase().includes(search.toLowerCase()))
-                )
-                .map((cat) => {
-                  const trackersCount = allTrackers.filter((t) => t.category_id === cat.id).length;
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+                  Tracker Categories
+                </span>
+                <div className="h-px flex-1 bg-[#E6E4F0]" />
+              </div>
 
-                  return (
-                    <div
-                      key={cat.id}
-                      onClick={() => {
-                        setSelectedCategoryId(cat.id);
-                        setSearch("");
-                      }}
-                      className="group relative cursor-pointer rounded-3xl border-2 border-slate-200 hover:border-[#272769] bg-white p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between gap-5"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-4">
-                          <div
-                            className="h-12 w-12 rounded-2xl flex items-center justify-center text-white shadow-md"
-                            style={{ backgroundColor: cat.color || "#4F46E5" }}
-                          >
-                            <FileSpreadsheet className="h-6 w-6" />
-                          </div>
-                          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                            <Badge
-                              variant="outline"
-                              className="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-50 text-slate-700 border-slate-200"
-                            >
-                              {trackersCount} {trackersCount === 1 ? "Tracker" : "Trackers"}
-                            </Badge>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {categories
+                  .filter(
+                    (c) =>
+                      !search.trim() ||
+                      c.name.toLowerCase().includes(search.toLowerCase()) ||
+                      (c.description && c.description.toLowerCase().includes(search.toLowerCase()))
+                  )
+                  .map((cat) => {
+                    const trackersCount = allTrackers.filter((t) => t.category_id === cat.id).length;
 
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-600"
-                                >
-                                  <MoreVertical className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
+                    return (
+                      <div
+                        key={cat.id}
+                        onClick={() => {
+                          setSelectedCategoryId(cat.id);
+                          setSearch("");
+                        }}
+                        className="group relative cursor-pointer bento-card-navy rounded-[20px] p-6 transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between gap-5 min-h-[180px]"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-3">
+                            <span className="bento-label text-[#F5C13A]">
+                              Category
+                            </span>
+                            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                              <Badge
+                                variant="outline"
+                                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-white border-white/20"
+                              >
+                                {trackersCount} {trackersCount === 1 ? "Tracker" : "Trackers"}
+                              </Badge>
+
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-8 w-8 rounded-lg text-white/70 hover:text-white hover:bg-white/10"
+                                  >
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-44 rounded-xl">
                                 <DropdownMenuItem
                                   onClick={(e) => openEditCategoryModal(e, cat)}
@@ -460,22 +465,14 @@ export default function TrackersPage() {
                           </div>
                         </div>
 
-                        <h3 className="text-lg font-black text-slate-900 group-hover:text-[#272769] transition-colors">
+                        <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-2 text-white">
                           {cat.name}
                         </h3>
-                        <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
-                          {cat.description || "Live practice checklists, registers, and spreadsheets."}
-                        </p>
                       </div>
 
-                      <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-600 group-hover:text-[#272769] transition-colors">
-                          View Trackers
-                        </span>
-                        <div className="flex items-center gap-1 font-extrabold text-xs text-[#272769] group-hover:translate-x-1 transition-transform">
-                          <span>Enter Category</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </div>
+                      <div className="text-xs font-bold text-white/90 group-hover:text-white inline-flex items-center gap-1.5">
+                        <span>Open category</span>
+                        <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                       </div>
                     </div>
                   );
@@ -494,6 +491,7 @@ export default function TrackersPage() {
                   <p className="text-xs text-slate-500 mt-0.5">e.g. Audit, GST, Income Tax, Operations</p>
                 </div>
               </div>
+            </div>
             </div>
           )}
         </div>
@@ -733,24 +731,6 @@ export default function TrackersPage() {
                 rows={2}
                 className="rounded-xl text-xs resize-none"
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Theme Color</label>
-              <div className="flex items-center gap-2 pt-1">
-                {CATEGORY_COLORS.map((c) => (
-                  <button
-                    key={c.value}
-                    type="button"
-                    onClick={() => setCategoryColor(c.value)}
-                    className={`w-7 h-7 rounded-full transition-all flex items-center justify-center ${categoryColor === c.value ? "ring-2 ring-offset-2 ring-slate-800 scale-110" : "hover:scale-105"
-                      }`}
-                    style={{ backgroundColor: c.value }}
-                  >
-                    {categoryColor === c.value && <Check className="h-3.5 w-3.5 text-white" />}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <DialogFooter className="pt-3 gap-2">

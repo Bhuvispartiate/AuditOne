@@ -264,9 +264,12 @@ export default function DashboardPage() {
       {/* Top Greeting Row Matching Reference Design */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
+          <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-2" />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-800 block mb-1">
+            Dashboard
+          </span>
           <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#1E1E4F] flex items-center gap-2 flex-wrap">
             <span>Welcome back, {firstName}</span>
-            <span aria-hidden="true">👋</span>
             {isEmployee && (
               <Badge
                 variant="outline"
@@ -326,87 +329,85 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Row 1: 4 Pastel Tinted Bento KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Card 1: Services (Admin) / Assigned Projects (Employee) */}
-        <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#272769]">
-              <Box className="h-5 w-5" />
-            </div>
+      {/* Section: FIRM SNAPSHOT */}
+      <div className="space-y-3.5">
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+            Firm Snapshot
+          </span>
+          <div className="h-px flex-1 bg-[#E6E4F0]" />
+        </div>
+
+        {/* Row 1: 4 Bento KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {/* Card 1: Dark Navy Hero Card */}
+          <div className="bento-card-navy flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <span className="text-xs font-semibold text-[#55557A] block truncate">
+              <span className="bento-label text-[#F5C13A] block truncate">
                 {isEmployee ? "Assigned Tasks" : "Total Services"}
               </span>
-              <span className="text-2xl font-black text-[#1E1E4F] tracking-tight block mt-0.5">
+              <span className="bento-value text-white block">
                 {isEmployee ? tasks.length : totalServices}
               </span>
             </div>
+            <span className="text-[11px] font-bold text-white bg-white/15 border border-white/20 px-2.5 py-1 rounded-full shrink-0">
+              {isEmployee ? `${pendingTasks.length} Active` : `${activeServices} Active`}
+            </span>
           </div>
-          <span className="text-[11px] font-bold text-[#272769] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
-            {isEmployee ? `${pendingTasks.length} Active` : `${activeServices} Active`}
-          </span>
-        </div>
 
-        {/* Card 2: Completed Works */}
-        <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#272769]">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
+          {/* Card 2: Normal White Card */}
+          <div className="bento-card flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <span className="text-xs font-semibold text-[#55557A] block truncate">
+              <span className="bento-label text-indigo-700 block truncate">
                 {isEmployee ? "My Completed Works" : "Completed Works"}
               </span>
-              <span className="text-2xl font-black text-[#1E1E4F] tracking-tight block mt-0.5">
+              <span className="bento-value text-[#14104A] block">
                 {totalCompletedWorks}
               </span>
             </div>
+            <span className="text-[11px] font-bold text-[#272769] bg-[#EEEDFB] border border-[#D9D6F5] px-2.5 py-1 rounded-full shrink-0">
+              {completionPercentage}% Done
+            </span>
           </div>
-          <span className="text-[11px] font-bold text-[#272769] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
-            {completionPercentage}% Done
-          </span>
-        </div>
 
-        {/* Card 3: Pending Works */}
-        <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F6E4C5] text-[#6B4A12]">
-              <Clock className="h-5 w-5" />
-            </div>
+          {/* Card 3: Amber Warning Card */}
+          <div className="bento-card-amber flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <span className="text-xs font-semibold text-[#55557A] block truncate">
+              <span className="bento-label text-[#7A3B00] block truncate">
                 {isEmployee ? "My Pending Works" : "Pending Works"}
               </span>
-              <span className="text-2xl font-black text-[#1E1E4F] tracking-tight block mt-0.5">
+              <span className="bento-value text-[#7A3B00] block">
                 {totalPendingWorks}
               </span>
             </div>
+            <span className="text-[11px] font-bold text-[#7A3B00] bg-[#F3DFA6]/70 border border-[#F3DFA6] px-2.5 py-1 rounded-full shrink-0">
+              {pendingTasks.length} Pending
+            </span>
           </div>
-          <span className="text-[11px] font-bold text-[#6B4A12] bg-[#F6E4C5] border border-amber-200 px-2.5 py-1 rounded-full shrink-0">
-            {pendingTasks.length} Pending
-          </span>
-        </div>
 
-        {/* Card 4: Clients with Services (Admin) / Assigned Clients (Employee) */}
-        <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-5 flex items-center justify-between gap-3 transition-all hover:shadow-md">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3E2F5] text-[#272769]">
-              <Users2 className="h-5 w-5" />
-            </div>
+          {/* Card 4: Lavender Active Card */}
+          <div className="bento-card-lavender flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <span className="text-xs font-semibold text-[#55557A] block truncate">
+              <span className="bento-label text-[#2B2A8F] block truncate">
                 {isEmployee ? "Assigned Clients" : "Clients with Services"}
               </span>
-              <span className="text-2xl font-black text-[#1E1E4F] tracking-tight block mt-0.5">
+              <span className="bento-value text-[#14104A] block">
                 {totalClientsWithServices}
               </span>
             </div>
+            <span className="text-[11px] font-bold text-[#2B2A8F] bg-white/80 border border-[#D9D6F5] px-2.5 py-1 rounded-full shrink-0">
+              {activeClientsCount} Active
+            </span>
           </div>
-          <span className="text-[11px] font-bold text-[#272769] bg-[#E3E2F5] border border-[#E6E4F0] px-2.5 py-1 rounded-full shrink-0">
-            {activeClientsCount} Active
-          </span>
         </div>
+      </div>
+
+      {/* Section: PERFORMANCE */}
+      <div className="flex items-center gap-3">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+          Performance
+        </span>
+        <div className="h-px flex-1 bg-[#E6E4F0]" />
       </div>
 
       {/* Row 2: Project Performance Area Spline + Task Overview Donut */}
@@ -631,6 +632,14 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Section: DELIVERABLES & SCHEDULE */}
+      <div className="flex items-center gap-3">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+          Deliverables &amp; Schedule
+        </span>
+        <div className="h-px flex-1 bg-[#E6E4F0]" />
+      </div>
+
       {/* Row 3: Recent Deliverables & Upcoming Tasks (Box Cards Only) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Recent Deliverables */}
@@ -765,6 +774,16 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Section: SERVICE DISTRIBUTION */}
+      {isAdmin && (
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+            Service Distribution
+          </span>
+          <div className="h-px flex-1 bg-[#E6E4F0]" />
+        </div>
+      )}
+
       {/* Row 4: Count of Clients for Each Service (Box View Only - Admin Only) */}
       {isAdmin && (
         <div className="rounded-[24px] bg-white border border-[#E6E4F0] p-6 shadow-xs space-y-4">
@@ -806,41 +825,73 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredServiceStats.map((item) => (
+            {filteredServiceStats.map((item, idx) => {
+              const isHero = idx === 0;
+              const isActive = !isHero && item.clientCount > 0;
+              return (
               <div
                 key={item.service.id}
-                className="p-4 rounded-2xl border border-[#E6E4F0] bg-white hover:border-[#272769] transition-all flex flex-col justify-between"
+                className={`rounded-[20px] p-5 transition-all flex flex-col justify-between ${
+                  isHero
+                    ? "bento-card-navy"
+                    : isActive
+                    ? "bento-card-lavender"
+                    : "bento-card"
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-semibold text-[#55557A] uppercase tracking-wider">
+                    <span
+                      className={`bento-label ${
+                        isHero
+                          ? "text-[#F5C13A]"
+                          : isActive
+                          ? "text-[#2B2A8F]"
+                          : "text-indigo-700"
+                      }`}
+                    >
                       {item.service.billing_type}
                     </span>
                   </div>
-                  <h3 className="font-bold text-xs sm:text-sm text-[#1E1E4F] leading-snug line-clamp-1">
+                  <h3
+                    className={`font-extrabold text-base leading-snug line-clamp-1 ${
+                      isHero ? "text-white" : isActive ? "text-[#14104A]" : "text-slate-950"
+                    }`}
+                  >
                     {item.service.service_name}
                   </h3>
-                  <p className="text-[11px] text-[#55557A] mt-1 line-clamp-2 leading-relaxed">
+                  <p
+                    className={`text-xs mt-1 line-clamp-2 leading-relaxed ${
+                      isHero ? "text-indigo-200" : "text-slate-500"
+                    }`}
+                  >
                     {item.service.description || "Professional firm service offering"}
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#E6E4F0] flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-[#55557A]">
+                <div
+                  className={`mt-4 pt-3 border-t flex items-center justify-between ${
+                    isHero ? "border-white/15" : "border-[#E6E4F0]"
+                  }`}
+                >
+                  <span className={`text-[11px] font-medium ${isHero ? "text-indigo-200" : "text-[#55557A]"}`}>
                     Subscribed Clients:
                   </span>
                   <span
-                    className={`font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
-                      item.clientCount > 0
-                        ? "bg-[#272769] text-white"
-                        : "bg-[#E3E2F5] text-[#55557A]"
+                    className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
+                      isHero
+                        ? "bg-white/15 text-white border border-white/20"
+                        : item.clientCount > 0
+                        ? "bg-[#14104A] text-white"
+                        : "bg-[#EEEDFB] text-[#2B2A8F]"
                     }`}
                   >
                     {item.clientCount} {item.clientCount === 1 ? "Client" : "Clients"}
                   </span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
