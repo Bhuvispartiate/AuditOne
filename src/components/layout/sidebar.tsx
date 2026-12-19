@@ -165,8 +165,7 @@ function formatRoleName(role?: string, isSuper = false): string {
 export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(true);
-  const [isHovered, setIsHovered] = useState(false);
-  const effectiveCollapsed = isMobile ? false : collapsed && !isHovered;
+  const effectiveCollapsed = isMobile ? false : collapsed;
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -308,8 +307,6 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
 
   return (
     <aside
-      onMouseEnter={() => !isMobile && setIsHovered(true)}
-      onMouseLeave={() => !isMobile && setIsHovered(false)}
       style={{
         zoom: 1.1,
         background:

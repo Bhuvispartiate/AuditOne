@@ -49,6 +49,8 @@ import { ClientDetailsPage } from "@/pages/client/details/page";
 import { ClientTasksPage } from "@/pages/client/tasks/page";
 import { ClientInvoicesPage } from "@/pages/client/invoices/page";
 import { ClientInvoiceDetailPage } from "@/pages/client/invoices/[id]/page";
+import ClientReportsPage from "@/pages/client/reports/page";
+import ClientNotificationsPage from "@/pages/client/notifications/page";
 
 function isAllowedForEmployee(pathname: string): boolean {
   if (
@@ -259,6 +261,8 @@ export default function App() {
           <Route path="/client/tasks" element={<ClientTasksPage />} />
           <Route path="/client/invoices" element={<ClientInvoicesPage />} />
           <Route path="/client/invoices/:id" element={<ClientInvoiceDetailPage />} />
+          <Route path="/client/reports" element={<ClientReportsPage />} />
+          <Route path="/client/notifications" element={<ClientNotificationsPage />} />
 
           <Route path="/services" element={<ServicesPage />} />
 

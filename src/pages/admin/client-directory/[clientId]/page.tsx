@@ -1,34 +1,25 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
 import {
   Building2,
-  Sliders,
   Eye,
   ArrowLeft,
   ShieldCheck,
   ShieldAlert,
   Save,
-  CheckCircle2,
-  AlertCircle,
   BarChart3,
-  FileText,
   CheckSquare,
   Receipt,
-  Layers,
-  Calendar,
-  Sparkles,
   Download,
   ExternalLink,
   ChevronRight,
-  TrendingUp,
-  X,
-  CreditCard,
+  ListChecks,
+  Bell,
+  Sliders,
   Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -38,30 +29,30 @@ import {
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
 import {
-  ClientChartType,
-  ClientDashboardGraphConfig,
-  ClientGraphAggregation,
-  ClientGraphDataSource,
-  ClientGraphDateFilter,
-} from "@/types";
-import {
-  DATA_SOURCE_FIELDS,
-  CHART_TYPES,
-  AGGREGATIONS,
-  DATE_FILTERS,
-  validateGraphConfig,
-} from "@/lib/client-portal/graph-engine";
-import { ClientGraphRenderer } from "@/components/client-portal/client-graph-renderer";
+  CLIENT_PORTAL_MODULES,
+  ClientPortalModuleKey,
+  ClientPortalModuleLevel,
+  ClientPortalModulesConfig,
+  countEnabledPortalModules,
+  getClientPortalModules,
+  setClientPortalModules,
+} from "@/lib/client-portal/module-config";
 import { toast } from "sonner";
 import { generateClientInvoicePDF } from "@/lib/client-portal/invoice-pdf";
 
+const MODULE_ICONS: Record<ClientPortalModuleKey, React.ComponentType<{ className?: string }>> = {
+  details: Building2,
+  work_status: ListChecks,
+  invoicing: Receipt,
+  reports: BarChart3,
+  notifications: Bell,
+};
+
 export default function AdminClientConfigPage() {
   const { clientId } = useParams<{ clientId: string }>();
-  const navigate = useNavigate();
   const [, setTick] = useState(0);
 
-  const [activeTab, setActiveTab] = useState<"graphs" | "details" | "tasks" | "invoices">("graphs");
-  const [selectedSlot, setSelectedSlot] = useState<number>(1);
+  const [activeTab, setActiveTab] = useState<"modules" | "details" | "tasks" | "invoices">("modules");
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -71,25 +62,18 @@ export default function AdminClientConfigPage() {
   }, []);
 
   const client = pmsStore.getClientById(clientId || "");
-  const allProjects = pmsStore.getProjects().filter((p) => p.client_id === clientId);
   const allTasks = pmsStore.getTasks().filter((t) => t.client_id === clientId);
   const allInvoices = pmsStore.getInvoices().filter((i) => i.client_id === clientId && i.status !== "Cancelled");
-  const allPayments = pmsStore.getPayments().filter((p) => p.client_id === clientId);
 
-  // Load the 10 graph slots for this client
-  const rawGraphSlots = useMemo(() => {
-    if (!clientId) return [];
-    return pmsStore.getClientDashboardGraphs(clientId);
-  }, [clientId, pmsStore]);
-
-  // Working state for the 10 slots
-  const [slotsState, setSlotsState] = useState<ClientDashboardGraphConfig[]>([]);
+  const [modulesConfig, setModulesConfig] = useState<ClientPortalModulesConfig>(() =>
+    getClientPortalModules(clientId || "")
+  );
 
   useEffect(() => {
-    if (rawGraphSlots.length > 0) {
-      setSlotsState(JSON.parse(JSON.stringify(rawGraphSlots)));
+    if (clientId) {
+      setModulesConfig(getClientPortalModules(clientId));
     }
-  }, [rawGraphSlots]);
+  }, [clientId]);
 
   if (!client) {
     return (
@@ -107,50 +91,59 @@ export default function AdminClientConfigPage() {
   }
 
   const isPortalEnabled = pmsStore.isClientPortalAccessEnabled(client.id);
+  const enabledModulesCount = countEnabledPortalModules(modulesConfig);
 
-  const currentSlotConfig = slotsState.find((s) => s.graph_number === selectedSlot) || slotsState[0];
+  const handleModuleLevelChange = (key: ClientPortalModuleKey, level: ClientPortalModuleLevel) => {
+    setModulesConfig((prev) => ({ ...prev, [key]: level }));
+  };
 
-  const updateCurrentSlot = (patch: Partial<ClientDashboardGraphConfig>) => {
-    setSlotsState((prev) =>
-      prev.map((s) => (s.graph_number === selectedSlot ? { ...s, ...patch } : s))
+  const applyModulePreset = (preset: "minimal" | "standard" | "full" | "none") => {
+    if (preset === "minimal") {
+      setModulesConfig({
+        details: "view",
+        work_status: "hidden",
+        invoicing: "hidden",
+        reports: "view",
+        notifications: "hidden",
+      });
+    } else if (preset === "standard") {
+      setModulesConfig({
+        details: "view",
+        work_status: "view",
+        invoicing: "hidden",
+        reports: "view",
+        notifications: "interact",
+      });
+    } else if (preset === "full") {
+      setModulesConfig({
+        details: "interact",
+        work_status: "view",
+        invoicing: "interact",
+        reports: "view",
+        notifications: "interact",
+      });
+    } else {
+      setModulesConfig({
+        details: "hidden",
+        work_status: "hidden",
+        invoicing: "hidden",
+        reports: "hidden",
+        notifications: "hidden",
+      });
+    }
+    toast.success(
+      preset === "none"
+        ? "All modules set to Hidden. Click Save Changes to apply."
+        : `Applied ${preset} preset. Click Save Changes to apply.`
     );
   };
 
-  const handleSaveCurrentSlot = async () => {
-    if (!currentSlotConfig || !clientId) return;
-    const validation = validateGraphConfig(currentSlotConfig);
-    if (!validation.valid) {
-      toast.error(validation.errors[0] || "Invalid graph configuration.");
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      await pmsStore.saveClientDashboardGraph({
-        ...currentSlotConfig,
-        client_id: clientId,
-      });
-      toast.success(`Slot ${currentSlotConfig.graph_number} (${currentSlotConfig.graph_title}) saved!`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to save graph slot.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleSaveAllSlots = async () => {
+  const handleSaveModules = () => {
     if (!clientId) return;
     setIsSaving(true);
     try {
-      for (const slot of slotsState) {
-        await pmsStore.saveClientDashboardGraph({
-          ...slot,
-          client_id: clientId,
-        });
-      }
-      toast.success("All 10 dashboard graph slots successfully updated!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to save graph configurations.");
+      setClientPortalModules(clientId, modulesConfig);
+      toast.success("Client Portal module visibility saved!");
     } finally {
       setIsSaving(false);
     }
@@ -170,22 +163,6 @@ export default function AdminClientConfigPage() {
     }
   };
 
-  // Compute live preview for the currently selected slot
-  const currentSlotPreview = useMemo(() => {
-    if (!currentSlotConfig || !clientId) return null;
-    return pmsStore.computeClientGraphData(clientId, currentSlotConfig);
-  }, [currentSlotConfig, clientId, allProjects, allTasks, allInvoices, allPayments]);
-
-  // Compute previews for all enabled slots for the full dashboard preview
-  const allEnabledSlotsPreview = useMemo(() => {
-    if (!clientId) return [];
-    return slotsState
-      .filter((s) => s.is_enabled)
-      .sort((a, b) => (a.display_order ?? a.graph_number) - (b.display_order ?? b.graph_number))
-      .map((slot) => pmsStore.computeClientGraphData(clientId, slot));
-  }, [slotsState, clientId, allProjects, allTasks, allInvoices, allPayments]);
-
-  // Quick PDF download handler
   const handleDownloadInvoicePDF = (inv: any) => {
     try {
       generateClientInvoicePDF(inv, client);
@@ -194,10 +171,6 @@ export default function AdminClientConfigPage() {
       toast.error("Failed to generate PDF: " + err.message);
     }
   };
-
-  const dataSourceOptions = currentSlotConfig?.data_source
-    ? DATA_SOURCE_FIELDS[currentSlotConfig.data_source]
-    : DATA_SOURCE_FIELDS.Tasks;
 
   return (
     <div className="space-y-6 pb-20">
@@ -218,11 +191,10 @@ export default function AdminClientConfigPage() {
             </h1>
             <Badge
               variant="outline"
-              className={`text-xs font-bold ${
-                isPortalEnabled
+              className={`text-xs font-bold ${isPortalEnabled
                   ? "bg-blue-50 text-blue-700 border-blue-200"
                   : "bg-slate-100 text-slate-600 border-slate-200"
-              }`}
+                }`}
             >
               {isPortalEnabled ? "Portal Access Active" : "Portal Access Disabled"}
             </Badge>
@@ -239,17 +211,16 @@ export default function AdminClientConfigPage() {
             variant="outline"
             size="sm"
             onClick={handleTogglePortalAccess}
-            className={`rounded-xl text-xs font-bold gap-1.5 shadow-xs ${
-              isPortalEnabled
+            className={`rounded-xl text-xs font-bold gap-1.5 shadow-xs ${isPortalEnabled
                 ? "border-amber-300 text-amber-800 bg-amber-50/50 hover:bg-amber-100/60"
                 : "border-blue-300 text-blue-800 bg-blue-50 hover:bg-blue-100"
-            }`}
+              }`}
           >
             {isPortalEnabled ? <ShieldAlert className="h-3.5 w-3.5 text-amber-600" /> : <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />}
             <span>{isPortalEnabled ? "Revoke Portal Access" : "Enable Portal Access"}</span>
           </Button>
 
-          {/* Preview Client Dashboard Button */}
+          {/* Preview Client Portal Button */}
           <Button
             type="button"
             variant="outline"
@@ -258,7 +229,7 @@ export default function AdminClientConfigPage() {
             className="rounded-xl border-slate-300 text-xs font-bold text-slate-800 gap-1.5 shadow-xs bg-white hover:bg-slate-50"
           >
             <Eye className="h-3.5 w-3.5 text-blue-700" />
-            <span>Preview Client Dashboard ({allEnabledSlotsPreview.length})</span>
+            <span>Preview Client Portal ({enabledModulesCount}/5)</span>
           </Button>
 
           <Link to={`/clients/${client.id}`}>
@@ -276,346 +247,189 @@ export default function AdminClientConfigPage() {
       </div>
 
       {/* Main Tabs Navigation */}
-      <div className="flex items-center gap-1.5 border-b border-slate-200 pb-2 overflow-x-auto">
+      <div className="inline-flex flex-wrap items-center gap-1 bg-[#F1EEE6] border border-[#E5E0D5] p-1 rounded-[14px]">
         <button
           type="button"
-          onClick={() => setActiveTab("graphs")}
-          className={`flex items-center gap-2 px-3.5 py-2 text-xs font-extrabold rounded-xl transition-all ${
-            activeTab === "graphs"
-              ? "bg-[#3B44C4] text-white shadow-xs"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
+          onClick={() => setActiveTab("modules")}
+          className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "modules"
+              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+              : "text-slate-600 hover:text-[#14131A] font-medium"
+            }`}
         >
-          <BarChart3 className="h-3.5 w-3.5" />
-          <span>Dashboard Configuration (10 Slots)</span>
-          <Badge className="ml-1 text-[10px] bg-white/20 text-white font-mono px-1.5 py-0 border-0">
-            {slotsState.filter((s) => s.is_enabled).length} Enabled
+          <Sliders className="h-3.5 w-3.5" />
+          <span>Portal Modules</span>
+          <Badge className={`ml-1 text-[10px] font-mono px-1.5 py-0 border-0 ${activeTab === "modules" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"}`}>
+            {enabledModulesCount}/5
           </Badge>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("details")}
-          className={`flex items-center gap-2 px-3.5 py-2 text-xs font-extrabold rounded-xl transition-all ${
-            activeTab === "details"
-              ? "bg-[#3B44C4] text-white shadow-xs"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
+          className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "details"
+              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+              : "text-slate-600 hover:text-[#14131A] font-medium"
+            }`}
         >
           <Building2 className="h-3.5 w-3.5" />
-          <span>Client Details</span>
+          <span>Details</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("tasks")}
-          className={`flex items-center gap-2 px-3.5 py-2 text-xs font-extrabold rounded-xl transition-all ${
-            activeTab === "tasks"
-              ? "bg-[#3B44C4] text-white shadow-xs"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
+          className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "tasks"
+              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+              : "text-slate-600 hover:text-[#14131A] font-medium"
+            }`}
         >
           <CheckSquare className="h-3.5 w-3.5" />
-          <span>Tasks ({allTasks.length})</span>
+          <span>Work Status ({allTasks.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("invoices")}
-          className={`flex items-center gap-2 px-3.5 py-2 text-xs font-extrabold rounded-xl transition-all ${
-            activeTab === "invoices"
-              ? "bg-[#3B44C4] text-white shadow-xs"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
+          className={`flex items-center gap-2 px-3.5 py-2 text-xs rounded-[10px] transition-all ${activeTab === "invoices"
+              ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-sm"
+              : "text-slate-600 hover:text-[#14131A] font-medium"
+            }`}
         >
           <Receipt className="h-3.5 w-3.5" />
-          <span>Invoices ({allInvoices.length})</span>
+          <span>Invoicing ({allInvoices.length})</span>
         </button>
       </div>
 
       {/* ========================================================================= */}
-      {/* TAB 1: 10-SLOT DASHBOARD GRAPH BUILDER                                   */}
+      {/* TAB 1: CLIENT PORTAL MODULES (5 SECTIONS ONLY)                           */}
       {/* ========================================================================= */}
-      {activeTab === "graphs" && currentSlotConfig && (
-        <div className="space-y-6">
-          {/* Slot Selector Strip (1 to 10) */}
-          <div className="space-y-2 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                  Select Graph Slot (1–10)
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  Configure exactly 10 distinct analytical widgets. Enable or disable each slot independently.
-                </p>
-              </div>
-
-              <Button
-                size="sm"
-                onClick={handleSaveAllSlots}
-                disabled={isSaving}
-                className="bg-neutral-900 hover:bg-black text-white text-xs font-bold rounded-xl gap-1.5 shadow-xs"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span>Save All 10 Slots</span>
-              </Button>
+      {activeTab === "modules" && (
+        <div className="bg-white rounded-[24px] border border-slate-200 p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                Client Portal Modules ({enabledModulesCount} of 5 visible)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Configure which sections appear in {client.client_name}&apos;s Client Portal sidebar.
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2 pt-2">
-              {slotsState.map((slot) => {
-                const isSelected = slot.graph_number === selectedSlot;
-                return (
-                  <button
-                    key={slot.graph_number}
-                    type="button"
-                    onClick={() => setSelectedSlot(slot.graph_number)}
-                    className={`flex flex-col p-2.5 rounded-xl border text-left transition-all ${
-                      isSelected
-                        ? "border-[#3B44C4] bg-blue-50/50 ring-2 ring-[#3B44C4]/20"
-                        : "border-slate-200 bg-white hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-extrabold text-slate-800">
-                        #{slot.graph_number}
-                      </span>
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          slot.is_enabled ? "bg-emerald-500" : "bg-slate-300"
-                        }`}
-                        title={slot.is_enabled ? "Enabled" : "Disabled"}
-                      />
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-900 truncate mt-1">
-                      {slot.graph_title || `Slot ${slot.graph_number}`}
-                    </span>
-                    <span className="text-[9px] text-slate-400 truncate">
-                      {slot.chart_type}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <Button
+              size="sm"
+              onClick={handleSaveModules}
+              disabled={isSaving}
+              className="bg-[#14131A] hover:bg-black text-[#FBFAF7] text-xs font-semibold rounded-xl gap-1.5 shrink-0"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{isSaving ? "Saving..." : "Save Changes"}</span>
+            </Button>
           </div>
 
-          {/* Active Slot Configuration Editor & Live Preview */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left Column: Configuration Controls (7 Cols) */}
-            <div className="lg:col-span-7 bg-white rounded-[24px] border border-slate-200 p-6 space-y-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="h-6 w-6 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center">
-                      #{currentSlotConfig.graph_number}
-                    </span>
-                    <h3 className="text-base font-extrabold text-slate-900">
-                      Configure Slot #{currentSlotConfig.graph_number}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Configure axes, aggregation, chart styling, and data filters.
-                  </p>
-                </div>
+          {/* Quick Presets */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500 mr-1">Quick presets:</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => applyModulePreset("minimal")}
+              className="h-8 rounded-xl border-slate-200 text-xs font-semibold"
+            >
+              Minimal (2)
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => applyModulePreset("standard")}
+              className="h-8 rounded-xl border-indigo-200 bg-indigo-50/50 text-indigo-800 hover:bg-indigo-100 text-xs font-semibold"
+            >
+              Standard (4 • Recommended)
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => applyModulePreset("full")}
+              className="h-8 rounded-xl border-slate-200 text-xs font-semibold"
+            >
+              Full Access (5)
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => applyModulePreset("none")}
+              className="h-8 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600"
+            >
+              Hide All
+            </Button>
+          </div>
 
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-bold text-slate-700">Enabled:</label>
-                  <button
-                    type="button"
-                    onClick={() => updateCurrentSlot({ is_enabled: !currentSlotConfig.is_enabled })}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      currentSlotConfig.is_enabled ? "bg-emerald-600" : "bg-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
-                        currentSlotConfig.is_enabled ? "translate-x-4" : "translate-x-0"
+          {/* 5 Module Rows */}
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+            {CLIENT_PORTAL_MODULES.map((mod) => {
+              const Icon = MODULE_ICONS[mod.key];
+              const currentLevel = modulesConfig[mod.key];
+              const levels: ClientPortalModuleLevel[] = mod.supportsInteract
+                ? ["hidden", "view", "interact"]
+                : ["hidden", "view"];
+
+              return (
+                <div
+                  key={mod.key}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white hover:bg-slate-50/60 transition-colors"
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        currentLevel === "hidden"
+                          ? "bg-slate-100 text-slate-400"
+                          : "bg-indigo-50 text-indigo-700"
                       }`}
-                    />
-                  </button>
-                </div>
-              </div>
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900">{mod.label}</span>
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] font-semibold capitalize ${
+                            currentLevel === "hidden"
+                              ? "bg-slate-50 text-slate-400 border-slate-200"
+                              : currentLevel === "interact"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-blue-50 text-blue-700 border-blue-200"
+                          }`}
+                        >
+                          {currentLevel}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">{mod.description}</p>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                {/* Graph Title */}
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="font-bold text-slate-700">Graph Title *</label>
-                  <Input
-                    value={currentSlotConfig.graph_title}
-                    onChange={(e) => updateCurrentSlot({ graph_title: e.target.value })}
-                    placeholder="e.g. Task Status Breakdown"
-                    className="h-9 text-xs rounded-xl border-slate-300"
-                  />
-                </div>
-
-                {/* Chart Type (10 Types Supported) */}
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Chart Type *</label>
-                  <select
-                    value={currentSlotConfig.chart_type}
-                    onChange={(e) => updateCurrentSlot({ chart_type: e.target.value as ClientChartType })}
-                    className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800"
-                  >
-                    {CHART_TYPES.map((ct) => (
-                      <option key={ct.type} value={ct.type}>
-                        {ct.type}
-                      </option>
+                  <div className="inline-flex items-center bg-[#F1EEE6] border border-[#E5E0D5] p-1 rounded-[12px] gap-1 self-start sm:self-center shrink-0">
+                    {levels.map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => handleModuleLevelChange(mod.key, lvl)}
+                        className={`px-3 py-1.5 text-xs rounded-[8px] capitalize transition-all ${
+                          currentLevel === lvl
+                            ? "bg-[#14131A] text-[#FBFAF7] font-semibold shadow-xs"
+                            : "text-slate-600 hover:text-[#14131A] font-medium"
+                        }`}
+                      >
+                        {lvl}
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 </div>
-
-                {/* Data Source */}
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Data Source *</label>
-                  <select
-                    value={currentSlotConfig.data_source}
-                    onChange={(e) => {
-                      const newSource = e.target.value as ClientGraphDataSource;
-                      const fields = DATA_SOURCE_FIELDS[newSource];
-                      updateCurrentSlot({
-                        data_source: newSource,
-                        x_axis: fields.xAxes[0]?.value || "status",
-                        y_axis: fields.yAxes[0]?.value || "count",
-                      });
-                    }}
-                    className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800"
-                  >
-                    <option value="Tasks">Tasks</option>
-                    <option value="Invoices">Invoices</option>
-                    <option value="Payments">Payments</option>
-                  </select>
-                </div>
-
-                {/* X-Axis Field */}
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">X-Axis (Category / Group By) *</label>
-                  <select
-                    value={currentSlotConfig.x_axis}
-                    onChange={(e) => updateCurrentSlot({ x_axis: e.target.value })}
-                    className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800"
-                  >
-                    {dataSourceOptions.xAxes.map((f) => (
-                      <option key={f.value} value={f.value}>
-                        {f.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Y-Axis Field */}
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Y-Axis (Metric Field) *</label>
-                  <select
-                    value={currentSlotConfig.y_axis}
-                    onChange={(e) => updateCurrentSlot({ y_axis: e.target.value })}
-                    className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800"
-                  >
-                    {dataSourceOptions.yAxes.map((f) => (
-                      <option key={f.value} value={f.value}>
-                        {f.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Aggregation Function */}
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Aggregation Method *</label>
-                  <select
-                    value={currentSlotConfig.aggregation}
-                    onChange={(e) => updateCurrentSlot({ aggregation: e.target.value as ClientGraphAggregation })}
-                    className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800"
-                  >
-                    {AGGREGATIONS.map((a) => (
-                      <option key={a.value} value={a.value}>
-                        {a.label} — {a.formula}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Date Filter */}
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Date Range Filter</label>
-                  <select
-                    value={currentSlotConfig.date_filter}
-                    onChange={(e) => updateCurrentSlot({ date_filter: e.target.value as ClientGraphDateFilter })}
-                    className="w-full h-9 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800"
-                  >
-                    {DATE_FILTERS.map((df) => (
-                      <option key={df.value} value={df.value}>
-                        {df.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Display Order */}
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-700">Display Order</label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={currentSlotConfig.display_order ?? currentSlotConfig.graph_number}
-                    onChange={(e) => updateCurrentSlot({ display_order: Number(e.target.value) || 1 })}
-                    className="h-9 text-xs rounded-xl border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400">
-                  Slot #{currentSlotConfig.graph_number} updates persist immediately to the client dashboard.
-                </span>
-                <Button
-                  size="sm"
-                  onClick={handleSaveCurrentSlot}
-                  disabled={isSaving}
-                  className="bg-[#3B44C4] hover:bg-[#2F37A3] text-white text-xs font-bold rounded-xl gap-1.5 shadow-xs"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  <span>Save Slot #{currentSlotConfig.graph_number}</span>
-                </Button>
-              </div>
-            </div>
-
-            {/* Right Column: Live Data Preview for this Slot (5 Cols) */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-blue-600" />
-                  <span>Live Data Preview</span>
-                </span>
-                <Badge
-                  variant="outline"
-                  className={
-                    currentSlotConfig.is_enabled
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]"
-                      : "bg-slate-100 text-slate-500 border-slate-200 text-[10px]"
-                  }
-                >
-                  {currentSlotConfig.is_enabled ? "Visible on Client Dashboard" : "Hidden from Client"}
-                </Badge>
-              </div>
-
-              {currentSlotPreview ? (
-                <ClientGraphRenderer graphResult={currentSlotPreview} height={300} />
-              ) : (
-                <div className="h-64 rounded-2xl border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
-                  Configuring chart...
-                </div>
-              )}
-
-              <Card className="rounded-2xl border-slate-200 p-4 bg-slate-50/60 text-xs space-y-1.5">
-                <h5 className="font-extrabold text-slate-800">Preview Diagnostics:</h5>
-                <p className="text-[11px] text-slate-600">
-                  Data source: <span className="font-bold text-slate-800">{currentSlotConfig.data_source}</span> ({currentSlotPreview?.totalRecords || 0} scoped records for this client).
-                </p>
-                <p className="text-[11px] text-slate-600">
-                  Aggregation: <span className="font-bold text-slate-800">{currentSlotConfig.aggregation}</span> on <span className="font-bold text-slate-800">{currentSlotConfig.y_axis}</span> grouped by <span className="font-bold text-slate-800">{currentSlotConfig.x_axis}</span>.
-                </p>
-              </Card>
-            </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -736,13 +550,12 @@ export default function AdminClientConfigPage() {
                     <td className="py-2.5 px-4 text-center">
                       <Badge
                         variant="outline"
-                        className={`text-[10px] font-bold ${
-                          pmsStore.isCompletedStatus(t.status)
+                        className={`text-[10px] font-bold ${pmsStore.isCompletedStatus(t.status)
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : t.status === "In Progress"
-                            ? "bg-blue-50 text-blue-700 border-blue-200"
-                            : "bg-slate-100 text-slate-700 border-slate-200"
-                        }`}
+                              ? "bg-blue-50 text-blue-700 border-blue-200"
+                              : "bg-slate-100 text-slate-700 border-slate-200"
+                          }`}
                       >
                         {t.status}
                       </Badge>
@@ -822,13 +635,12 @@ export default function AdminClientConfigPage() {
                     <td className="py-2.5 px-4 text-center">
                       <Badge
                         variant="outline"
-                        className={`text-[10px] font-bold ${
-                          inv.status === "Paid"
+                        className={`text-[10px] font-bold ${inv.status === "Paid"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : inv.status === "Partially Paid"
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : "bg-slate-100 text-slate-700 border-slate-200"
-                        }`}
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : "bg-slate-100 text-slate-700 border-slate-200"
+                          }`}
                       >
                         {inv.status}
                       </Badge>
@@ -853,39 +665,55 @@ export default function AdminClientConfigPage() {
       )}
 
       {/* ========================================================================= */}
-      {/* DASHBOARD PREVIEW MODAL                                                   */}
+      {/* CLIENT PORTAL PREVIEW MODAL                                               */}
       {/* ========================================================================= */}
       <Dialog open={isPreviewModalOpen} onOpenChange={setIsPreviewModalOpen}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto rounded-[28px] p-6 bg-slate-50/90 border-slate-200">
+        <DialogContent className="max-w-2xl rounded-[24px] p-6 bg-slate-50 border-slate-200">
           <DialogHeader className="border-b border-slate-200 pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <DialogTitle className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                  <Eye className="h-4 w-4 text-blue-700" />
-                  <span>Client Dashboard Preview — {client.client_name}</span>
-                </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
-                  This preview renders the client's view with all currently enabled graph slots ({allEnabledSlotsPreview.length} active).
-                </DialogDescription>
-              </div>
-            </div>
+            <DialogTitle className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <Eye className="h-4 w-4 text-blue-700" />
+              <span>Client Portal Preview — {client.client_name}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Menu sections visible to this client ({enabledModulesCount} of 5 enabled).
+            </DialogDescription>
           </DialogHeader>
 
-          {allEnabledSlotsPreview.length === 0 ? (
-            <div className="py-16 text-center space-y-2">
-              <BarChart3 className="h-10 w-10 text-slate-300 mx-auto" />
-              <p className="font-extrabold text-slate-700 text-sm">No Graph Slots Currently Enabled</p>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Toggle "Enabled" on any of the 10 graph slots above to display analytical metrics on this client's portal.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4">
-              {allEnabledSlotsPreview.map((result, idx) => (
-                <ClientGraphRenderer key={idx} graphResult={result} height={280} />
-              ))}
-            </div>
-          )}
+          <div className="space-y-2.5 pt-2">
+            {CLIENT_PORTAL_MODULES.map((mod) => {
+              const Icon = MODULE_ICONS[mod.key];
+              const level = modulesConfig[mod.key];
+              const isVisible = level !== "hidden";
+              return (
+                <div
+                  key={mod.key}
+                  className={`flex items-center justify-between p-3.5 rounded-xl border ${
+                    isVisible
+                      ? "bg-white border-slate-200"
+                      : "bg-slate-100/70 border-dashed border-slate-200 opacity-60"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className={`h-4 w-4 ${isVisible ? "text-indigo-700" : "text-slate-400"}`} />
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{mod.label}</p>
+                      <p className="text-[11px] text-slate-500">{mod.description}</p>
+                    </div>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] font-bold capitalize ${
+                      isVisible
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-slate-100 text-slate-500 border-slate-200"
+                    }`}
+                  >
+                    {isVisible ? level : "Hidden"}
+                  </Badge>
+                </div>
+              );
+            })}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -1084,18 +1084,9 @@ export default function VaultPage() {
       {/* Top Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="h-10 w-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
-              <span className="sr-only">Vault</span>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-                  Credential Vault
-                </h1>
-              </div>
-            </div>
-          </div>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+            Credential Vault
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1535,35 +1526,28 @@ export default function VaultPage() {
                           setSelectedCategoryId(cat.id);
                           setSelectedClientKey(null);
                         }}
-                        className={`rounded-2xl border-[1.5px] border-slate-200 bg-white p-5 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between group ${theme.border}`}
+                        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:bg-[#17154a] hover:border-[#2d2c80] hover:shadow-[0_14px_30px_rgba(23,21,74,0.3)] transition-all duration-500 ease-out cursor-pointer flex flex-col justify-between group"
                       >
                         <div>
-                          {/* Top Row: Icon, Code Badge, Actions */}
+                          {/* Top Row: Code Badge & Actions */}
                           <div className="flex items-start justify-between gap-2 mb-3">
-                            <div className="flex items-center gap-2.5">
-                              <div className={`h-10 w-10 rounded-2xl flex items-center justify-center font-bold ${theme.iconBg}`}>
-                                <IconComponent className="h-5 w-5" />
-                              </div>
-                              <div>
-                                <Badge variant="outline" className={`text-[10px] font-mono font-bold ${theme.badge}`}>
-                                  {cat.code}
-                                </Badge>
-                              </div>
-                            </div>
+                            <Badge variant="outline" className={`text-[10px] font-mono font-bold transition-colors duration-300 ${theme.badge}`}>
+                              {cat.code}
+                            </Badge>
 
                             {/* Category Edit / Delete Actions (Admins can edit/delete ANY category) */}
                             {isAdmin && (
                               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <button
                                   onClick={(e) => handleOpenEditCategoryModal(cat, e)}
-                                  className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                                  className="p-1 rounded-md text-white/70 hover:text-white hover:bg-white/10"
                                   title="Edit category"
                                 >
                                   <Pencil className="h-3 w-3" />
                                 </button>
                                 <button
                                   onClick={(e) => handleDeleteCategory(cat, e)}
-                                  className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                  className="p-1 rounded-md text-rose-300 hover:text-rose-200 hover:bg-rose-500/20"
                                   title="Delete category"
                                 >
                                   <Trash2 className="h-3 w-3" />
@@ -1573,22 +1557,22 @@ export default function VaultPage() {
                           </div>
 
                           {/* Category Title & Description */}
-                          <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                          <h3 className="text-[15px] font-bold text-[#111827] group-hover:text-white transition-colors duration-300">
                             {cat.name}
                           </h3>
-                          <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-slate-500 group-hover:text-[#C7D2FE] transition-colors duration-300 mt-1.5 line-clamp-2 leading-relaxed">
                             {cat.description || "Secure portals and client logins"}
                           </p>
                         </div>
 
                         {/* Bottom Stats Footer */}
-                        <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <div className="pt-4 mt-4 border-t border-slate-100 group-hover:border-white/15 transition-colors duration-300 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-3">
-                            <span className="font-semibold text-slate-700">
+                            <span className="font-semibold text-slate-700 group-hover:text-white transition-colors duration-300">
                               {clientCount} {clientCount === 1 ? "Client" : "Clients"}
                             </span>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-slate-500 font-medium">
+                            <span className="text-slate-300 group-hover:text-white/40">•</span>
+                            <span className="text-slate-500 group-hover:text-[#C7D2FE] font-medium transition-colors duration-300">
                               {credsInCat.length} {credsInCat.length === 1 ? "Login" : "Logins"}
                             </span>
                           </div>

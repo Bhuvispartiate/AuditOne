@@ -872,61 +872,57 @@ export default function Client360ProfilePage() {
     <div className="space-y-8 pb-20">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-slate-500">
-        <Link to="/clients" className="hover:text-[#14131A] font-medium transition-colors">
+        <Link to="/clients" className="hover:text-indigo-700 font-medium transition-colors">
           Clients
         </Link>
         <span>›</span>
-        <span className="font-semibold text-[#14131A]">{client.client_name}</span>
+        <span className="font-semibold text-slate-900">{client.client_name}</span>
       </div>
 
       {/* Dark Ink Hero Panel */}
-      <div className="rounded-2xl bg-[#14131A] text-[#FBFAF7] p-6 sm:p-8 space-y-6">
+      <div className="rounded-2xl bg-gradient-to-br from-[#211f63] via-[#17154a] to-[#0f173a] text-white p-6 sm:p-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex items-start gap-4">
             <Link
               to="/clients"
-              className="h-9 w-9 rounded-full border border-white/20 bg-white/5 text-[#FBFAF7] hover:bg-white/15 flex items-center justify-center shrink-0 mt-1 transition-colors"
+              className="h-9 w-9 rounded-full border border-white/20 bg-white/5 text-white hover:bg-white/15 flex items-center justify-center shrink-0 mt-1 transition-colors"
               title="Back to Clients"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="text-[11px] font-mono font-bold text-[#1F1A12] bg-[#D4AF37] px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-mono font-bold text-white bg-[#4338ca] px-2.5 py-0.5 rounded-full">
                   {client.client_code}
                 </span>
-                <span className="text-[11px] font-semibold text-[#FBFAF7]/85 bg-white/10 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-white/85 bg-white/10 px-2.5 py-0.5 rounded-full">
                   {client.folder_name || (client.nick_name ? `${client.nick_name} ${client.client_code}` : client.client_code)}
                 </span>
-                <span className="text-[11px] font-semibold text-[#FBFAF7]/80 bg-white/10 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-white/80 bg-white/10 px-2.5 py-0.5 rounded-full">
                   {client.constitution}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  {client.status}
-                </span>
               </div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#FBFAF7]">
+              <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white">
                 {client.client_name}
               </h1>
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#FBFAF7]/75">
+              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/75">
                 <div>
-                  <span className="text-[#E6C98B] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Legal</span>
-                  <span className="text-[#FBFAF7] font-medium">{client.legal_name}</span>
+                  <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Legal</span>
+                  <span className="text-white font-medium">{client.legal_name}</span>
                 </div>
                 {client.reference_name && (
                   <div>
-                    <span className="text-[#E6C98B] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Reference</span>
-                    <span className="text-[#FBFAF7] font-medium">{client.reference_name}</span>
+                    <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Reference</span>
+                    <span className="text-white font-medium">{client.reference_name}</span>
                   </div>
                 )}
                 <div>
-                  <span className="text-[#E6C98B] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Relationship manager</span>
-                  <span className="text-[#FBFAF7] font-medium">{client.relationship_manager_name || "Unassigned"}</span>
+                  <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Relationship manager</span>
+                  <span className="text-white font-medium">{client.relationship_manager_name || "Unassigned"}</span>
                 </div>
                 <div>
-                  <span className="text-[#E6C98B] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Onboarded</span>
-                  <span className="text-[#FBFAF7] font-medium">{formatDate(client.created_at)}</span>
+                  <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Onboarded</span>
+                  <span className="text-white font-medium">{formatDate(client.created_at)}</span>
                 </div>
               </div>
             </div>
@@ -945,7 +941,7 @@ export default function Client360ProfilePage() {
               type="button"
               size="sm"
               onClick={() => handleOpenEditModal("basic")}
-              className="w-full rounded-full bg-[#D4AF37] text-[#1F1A12] hover:bg-[#c5a02e] border-0 gap-1.5 shadow-xs font-bold"
+              className="w-full rounded-full bg-[#4338ca] text-white hover:bg-[#3730a3] border-0 gap-1.5 shadow-xs font-bold"
             >
               <Pencil className="h-4 w-4" />
               <span>Edit Profile</span>
@@ -955,7 +951,7 @@ export default function Client360ProfilePage() {
               size="sm"
               variant="outline"
               onClick={handleDownloadClientStatement}
-              className="w-full rounded-full border-white/25 bg-transparent text-[#FBFAF7] hover:bg-white/10 hover:text-white gap-1.5 font-semibold"
+              className="w-full rounded-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white gap-1.5 font-semibold"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Download Statement</span>
@@ -992,21 +988,21 @@ export default function Client360ProfilePage() {
 
       {/* Summary Cards Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="flex items-center justify-between rounded-2xl border border-[#E6DFCF] bg-white px-5 py-4 shadow-2xs">
-          <span className="text-xs font-medium text-[#5C5445]">Subscribed services</span>
-          <span className="font-serif text-2xl font-bold text-[#1F1A12] tabular-nums">{clientEngagementsAll.length}</span>
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500">Subscribed services</span>
+          <span className="font-serif text-2xl font-bold text-slate-900 tabular-nums">{clientEngagementsAll.length}</span>
         </div>
-        <div className="flex items-center justify-between rounded-2xl border border-[#E6DFCF] bg-white px-5 py-4 shadow-2xs">
-          <span className="text-xs font-medium text-[#5C5445]">Deliverable tasks</span>
-          <span className="font-serif text-2xl font-bold text-[#1F1A12] tabular-nums">{clientTasks.length}</span>
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500">Deliverable tasks</span>
+          <span className="font-serif text-2xl font-bold text-slate-900 tabular-nums">{clientTasks.length}</span>
         </div>
-        <div className="flex items-center justify-between rounded-2xl border border-[#E6DFCF] bg-white px-5 py-4 shadow-2xs">
-          <span className="text-xs font-medium text-[#5C5445]">Invoices</span>
-          <span className="font-serif text-2xl font-bold text-[#1F1A12] tabular-nums">{clientInvoices.length}</span>
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500">Invoices</span>
+          <span className="font-serif text-2xl font-bold text-slate-900 tabular-nums">{clientInvoices.length}</span>
         </div>
-        <div className="flex items-center justify-between rounded-2xl border border-[#E6DFCF] bg-white px-5 py-4 shadow-2xs">
-          <span className="text-xs font-medium text-[#5C5445]">Documents</span>
-          <span className="font-serif text-2xl font-bold text-[#1F1A12] tabular-nums">{clientDocuments.length}</span>
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500">Documents</span>
+          <span className="font-serif text-2xl font-bold text-slate-900 tabular-nums">{clientDocuments.length}</span>
         </div>
       </div>
 
@@ -1048,14 +1044,14 @@ export default function Client360ProfilePage() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+            <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
               <CardContent className="p-5">
-                <span className="text-xs font-semibold text-[#5C5445]">
+                <span className="text-xs font-semibold text-slate-500">
                   Deliverable Tasks
                 </span>
-                <div className="text-2xl font-bold text-[#1F1A12] mt-1">
+                <div className="text-2xl font-bold text-slate-900 mt-1">
                   {clientTasks.length}
-                  <span className="text-xs font-normal text-[#5C5445] ml-2">
+                  <span className="text-xs font-normal text-slate-500 ml-2">
                     ({clientTasks.filter(t => t.status === "Completed").length} done)
                   </span>
                 </div>
@@ -1064,23 +1060,23 @@ export default function Client360ProfilePage() {
             </Card>
 
             {!isEmployee && (
-              <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+              <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
                 <CardContent className="p-5">
-                  <span className="text-xs font-semibold text-[#5C5445]">Outstanding balance</span>
-                  <div className="text-2xl font-bold text-[#7A5C14] mt-1">{formatCurrency(client.outstanding_amount || 0)}</div>
-                  <span className="text-xs text-[#7A5C14] font-medium">Pending collection</span>
+                  <span className="text-xs font-semibold text-slate-500">Outstanding balance</span>
+                  <div className="text-2xl font-bold text-indigo-700 mt-1">{formatCurrency(client.outstanding_amount || 0)}</div>
+                  <span className="text-xs text-indigo-700 font-medium">Pending collection</span>
                 </CardContent>
               </Card>
             )}
           </div>
 
-          <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
-            <CardHeader className="pb-4 border-b border-[#E6DFCF] flex flex-row items-center justify-between">
+          <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <CardHeader className="pb-4 border-b border-slate-200 flex flex-row items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#7A5C14] block mb-1">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 block mb-1">
                   Overview
                 </span>
-                <CardTitle className="text-2xl font-bold text-[#1F1A12]">
+                <CardTitle className="text-2xl font-bold text-slate-900">
                   Client Profile Snapshot
                 </CardTitle>
               </div>
@@ -1090,61 +1086,61 @@ export default function Client360ProfilePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => handleOpenEditModal("basic")}
-                  className="h-9 px-3.5 rounded-full border-[#E6DFCF] text-xs font-semibold text-[#1F1A12] hover:bg-[#F7F3EA] gap-1.5"
+                  className="h-9 px-3.5 rounded-full border-slate-200 text-xs font-semibold text-slate-900 hover:bg-slate-50 gap-1.5"
                 >
-                  <Pencil className="h-3.5 w-3.5 text-[#5C5445]" />
+                  <Pencil className="h-3.5 w-3.5 text-slate-500" />
                   <span>Edit</span>
                 </Button>
               )}
             </CardHeader>
             <CardContent className="p-6 space-y-6 text-sm">
               <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#7A5C14] shrink-0">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
                   Profile Highlights
                 </span>
-                <div className="h-px flex-1 bg-gradient-to-r from-[#D4AF37]/60 to-transparent" />
+                <div className="h-px flex-1 bg-gradient-to-r from-indigo-300/70 to-transparent" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-5">
-                <div className="pb-3 border-b border-[#E6DFCF]/70">
-                  <span className="text-[11px] font-medium text-[#5C5445] block">Category / Sector</span>
-                  <p className="text-[#1F1A12] text-[15px] font-medium mt-1">{client.category || "General Services"}</p>
+                <div className="pb-3 border-b border-slate-100">
+                  <span className="text-[11px] font-medium text-slate-500 block">Category / Sector</span>
+                  <p className="text-slate-900 text-[15px] font-medium mt-1">{client.category || "General Services"}</p>
                 </div>
-                <div className="pb-3 border-b border-[#E6DFCF]/70">
-                  <span className="text-[11px] font-medium text-[#5C5445] block">Reference Name</span>
-                  <p className="text-[#7A5C14] text-[15px] font-semibold mt-1">{client.reference_name || "—"}</p>
+                <div className="pb-3 border-b border-slate-100">
+                  <span className="text-[11px] font-medium text-slate-500 block">Reference Name</span>
+                  <p className="text-indigo-700 text-[15px] font-semibold mt-1">{client.reference_name || "—"}</p>
                 </div>
-                <div className="pb-3 border-b border-[#E6DFCF]/70">
-                  <span className="text-[11px] font-medium text-[#5C5445] block">Nature of Income</span>
-                  <p className="text-[#1F1A12] text-[15px] font-medium mt-1">{client.nature_of_income || "Business Income"}</p>
+                <div className="pb-3 border-b border-slate-100">
+                  <span className="text-[11px] font-medium text-slate-500 block">Nature of Income</span>
+                  <p className="text-slate-900 text-[15px] font-medium mt-1">{client.nature_of_income || "Business Income"}</p>
                 </div>
-                <div className="pb-3 border-b border-[#E6DFCF]/70">
-                  <span className="text-[11px] font-medium text-[#5C5445] block">Permanent Account Number (PAN)</span>
-                  <p className="font-mono text-[#1F1A12] text-[15px] font-semibold mt-1">{client.registration?.pan || "—"}</p>
+                <div className="pb-3 border-b border-slate-100">
+                  <span className="text-[11px] font-medium text-slate-500 block">Permanent Account Number (PAN)</span>
+                  <p className="font-mono text-slate-900 text-[15px] font-semibold mt-1">{client.registration?.pan || "—"}</p>
                 </div>
-                <div className="pb-3 border-b border-[#E6DFCF]/70">
-                  <span className="text-[11px] font-medium text-[#5C5445] block">DOB / DOI</span>
-                  <p className="text-[#1F1A12] text-[15px] font-medium mt-1">
+                <div className="pb-3 border-b border-slate-100">
+                  <span className="text-[11px] font-medium text-slate-500 block">DOB / DOI</span>
+                  <p className="text-slate-900 text-[15px] font-medium mt-1">
                     {client.registration?.dob_or_doi ? formatDate(client.registration.dob_or_doi) : "—"}
                   </p>
                 </div>
                 {(client as any).father_name && (
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Father's Name</span>
-                    <p className="text-[#1F1A12] text-[15px] font-medium mt-1">{(client as any).father_name}</p>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Father's Name</span>
+                    <p className="text-slate-900 text-[15px] font-medium mt-1">{(client as any).father_name}</p>
                   </div>
                 )}
                 {((client as any).aadhaar_no || (client as any).aadhar_no || client.registration?.additional_registrations?.find((r) => r.type === "Aadhaar")?.value) && (
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Aadhaar Number</span>
-                    <p className="font-mono text-[#1F1A12] text-[15px] font-semibold mt-1">
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Aadhaar Number</span>
+                    <p className="font-mono text-slate-900 text-[15px] font-semibold mt-1">
                       {(client as any).aadhaar_no || (client as any).aadhar_no || client.registration?.additional_registrations?.find((r) => r.type === "Aadhaar")?.value}
                       {(client as any).name_as_per_aadhar ? ` (${(client as any).name_as_per_aadhar})` : ""}
                     </p>
                   </div>
                 )}
                 <div className="sm:col-span-2 md:col-span-3 pt-2">
-                  <span className="text-[11px] font-medium text-[#5C5445] block">Internal Instructions & Remarks</span>
-                  <p className="text-[#1F1A12] text-[15px] mt-1 leading-relaxed">{client.remarks || "No specific instructions recorded."}</p>
+                  <span className="text-[11px] font-medium text-slate-500 block">Internal Instructions & Remarks</span>
+                  <p className="text-slate-900 text-[15px] mt-1 leading-relaxed">{client.remarks || "No specific instructions recorded."}</p>
                 </div>
               </div>
             </CardContent>
@@ -1153,13 +1149,13 @@ export default function Client360ProfilePage() {
 
         {/* 2. CLIENT DETAILS TAB */}
         <TabsContent value="client-details">
-          <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
-            <CardHeader className="pb-4 border-b border-[#E6DFCF] flex flex-row items-center justify-between">
+          <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <CardHeader className="pb-4 border-b border-slate-200 flex flex-row items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#7A5C14] block mb-1">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 block mb-1">
                   Section A
                 </span>
-                <CardTitle className="text-2xl font-bold text-[#1F1A12]">
+                <CardTitle className="text-2xl font-bold text-slate-900">
                   Basic master information
                 </CardTitle>
               </div>
@@ -1169,9 +1165,9 @@ export default function Client360ProfilePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => handleOpenEditModal("basic")}
-                  className="h-9 px-3.5 rounded-full border-[#E6DFCF] text-xs font-semibold text-[#1F1A12] hover:bg-[#F7F3EA] gap-1.5"
+                  className="h-9 px-3.5 rounded-full border-slate-200 text-xs font-semibold text-slate-900 hover:bg-slate-50 gap-1.5"
                 >
-                  <Pencil className="h-3.5 w-3.5 text-[#5C5445]" />
+                  <Pencil className="h-3.5 w-3.5 text-slate-500" />
                   <span>Edit Basic Info</span>
                 </Button>
               )}
@@ -1180,27 +1176,27 @@ export default function Client360ProfilePage() {
               {/* Identity */}
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#7A5C14] shrink-0">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
                     Identity
                   </span>
-                  <div className="h-px flex-1 bg-gradient-to-r from-[#D4AF37]/60 to-transparent" />
+                  <div className="h-px flex-1 bg-gradient-to-r from-indigo-300/70 to-transparent" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-5">
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Client ID</span>
-                    <span className="font-mono font-semibold text-[#7A5C14] text-[15px] font-medium mt-1 block">{client.client_code}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Client ID</span>
+                    <span className="font-mono font-semibold text-indigo-700 text-[15px] font-medium mt-1 block">{client.client_code}</span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Trade / Client Name</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{client.client_name}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Trade / Client Name</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{client.client_name}</span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Legal Registered Name</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{client.legal_name}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Legal Registered Name</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{client.legal_name}</span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Nick Name</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{client.nick_name || "—"}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Nick Name</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{client.nick_name || "—"}</span>
                   </div>
                 </div>
               </div>
@@ -1208,33 +1204,33 @@ export default function Client360ProfilePage() {
               {/* Classification */}
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#7A5C14] shrink-0">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
                     Classification
                   </span>
-                  <div className="h-px flex-1 bg-gradient-to-r from-[#D4AF37]/60 to-transparent" />
+                  <div className="h-px flex-1 bg-gradient-to-r from-indigo-300/70 to-transparent" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-5">
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Folder Name</span>
-                    <span className="font-semibold text-[#1F1A12] text-[15px] font-medium mt-1 block">
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Folder Name</span>
+                    <span className="font-semibold text-slate-900 text-[15px] font-medium mt-1 block">
                       {client.folder_name || (client.nick_name ? `${client.nick_name} ${client.client_code}` : "—")}
                     </span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Reference Name</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{client.reference_name || "—"}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Reference Name</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{client.reference_name || "—"}</span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Constitution</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{client.constitution}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Constitution</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{client.constitution}</span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Category / Sector</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{client.category || "—"}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Category / Sector</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{client.category || "—"}</span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Nature of Income</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{client.nature_of_income || "—"}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Nature of Income</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{client.nature_of_income || "—"}</span>
                   </div>
                 </div>
               </div>
@@ -1242,21 +1238,21 @@ export default function Client360ProfilePage() {
               {/* Relationship */}
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#7A5C14] shrink-0">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
                     Relationship
                   </span>
-                  <div className="h-px flex-1 bg-gradient-to-r from-[#D4AF37]/60 to-transparent" />
+                  <div className="h-px flex-1 bg-gradient-to-r from-indigo-300/70 to-transparent" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-5">
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Relationship Manager</span>
-                    <span className={`text-[15px] font-medium mt-1 block ${client.relationship_manager_name ? "text-[#1F1A12]" : "text-[#5C5445] italic"}`}>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Relationship Manager</span>
+                    <span className={`text-[15px] font-medium mt-1 block ${client.relationship_manager_name ? "text-slate-900" : "text-slate-500 italic"}`}>
                       {client.relationship_manager_name || "Unassigned"}
                     </span>
                   </div>
-                  <div className="pb-3 border-b border-[#E6DFCF]/70">
-                    <span className="text-[11px] font-medium text-[#5C5445] block">Onboarding Date</span>
-                    <span className="text-[#1F1A12] text-[15px] font-medium mt-1 block">{formatDate(client.created_at)}</span>
+                  <div className="pb-3 border-b border-slate-100">
+                    <span className="text-[11px] font-medium text-slate-500 block">Onboarding Date</span>
+                    <span className="text-slate-900 text-[15px] font-medium mt-1 block">{formatDate(client.created_at)}</span>
                   </div>
                 </div>
               </div>
@@ -1267,9 +1263,9 @@ export default function Client360ProfilePage() {
         {/* 3. CONTACT INFORMATION TAB */}
         <TabsContent value="contact-info">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
-              <CardHeader className="pb-4 border-b border-[#E6DFCF] flex flex-row items-center justify-between">
-                <CardTitle className="text-xl font-bold text-[#1F1A12]">
+            <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+              <CardHeader className="pb-4 border-b border-slate-200 flex flex-row items-center justify-between">
+                <CardTitle className="text-xl font-bold text-slate-900">
                   Contact Persons
                 </CardTitle>
                 {!isEmployee && (
@@ -1337,9 +1333,9 @@ export default function Client360ProfilePage() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
-              <CardHeader className="pb-4 border-b border-[#E6DFCF] flex flex-row items-center justify-between">
-                <CardTitle className="text-xl font-bold text-[#1F1A12]">
+            <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+              <CardHeader className="pb-4 border-b border-slate-200 flex flex-row items-center justify-between">
+                <CardTitle className="text-xl font-bold text-slate-900">
                   Registered & Communication Addresses
                 </CardTitle>
                 {!isEmployee && (
@@ -1372,9 +1368,9 @@ export default function Client360ProfilePage() {
 
         {/* 4. REGISTRATIONS TAB */}
         <TabsContent value="registrations">
-          <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
-            <CardHeader className="pb-4 border-b border-[#E6DFCF] flex flex-row items-center justify-between">
-              <CardTitle className="text-xl font-bold text-[#1F1A12]">
+          <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <CardHeader className="pb-4 border-b border-slate-200 flex flex-row items-center justify-between">
+              <CardTitle className="text-xl font-bold text-slate-900">
                 Section C — Statutory Registration Identifiers & Banking
               </CardTitle>
               {!isEmployee && (
@@ -1574,7 +1570,7 @@ export default function Client360ProfilePage() {
           )}
 
           {/* Box Grid of Contracted Services */}
-          <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+          <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
             <CardContent className="p-5">
               {engagements.length === 0 ? (
                 <p className="text-center py-8 text-xs text-slate-500">No services contracted for this client yet.</p>
@@ -1652,7 +1648,7 @@ export default function Client360ProfilePage() {
             />
           )}
 
-          <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+          <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
             <CardContent className="p-5">
               {clientTasks.length === 0 ? (
                 <p className="text-center py-8 text-xs text-slate-500">No tasks created yet for this client.</p>
@@ -1762,9 +1758,9 @@ export default function Client360ProfilePage() {
 
         {/* 8. WORKFLOW TAB */}
         <TabsContent value="workflow">
-          <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
-            <CardHeader className="pb-4 border-b border-[#E6DFCF]">
-              <CardTitle className="text-xl font-bold text-[#1F1A12]">
+          <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <CardHeader className="pb-4 border-b border-slate-200">
+              <CardTitle className="text-xl font-bold text-slate-900">
                 Attached Compliance Workflows
               </CardTitle>
               <CardDescription className="text-xs">
@@ -1870,7 +1866,7 @@ export default function Client360ProfilePage() {
               </Card>
             </div>
 
-            <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+            <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
               <CardHeader className="p-4 border-b border-slate-200 flex flex-row items-center justify-between">
                 <CardTitle className="text-base font-semibold">Payment Receipts & Remittances ({clientPayments.length})</CardTitle>
                 <Link to={`/finance?action=record&clientId=${client.id}`}>
@@ -1919,7 +1915,7 @@ export default function Client360ProfilePage() {
         {/* 10. INVOICES TAB (Admin Only) */}
         {!isEmployee && (
           <TabsContent value="invoices">
-            <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+            <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
               <CardHeader className="p-4 border-b border-slate-200 flex flex-row items-center justify-between">
                 <CardTitle className="text-base font-semibold">Client Tax Invoices ({clientInvoices.length})</CardTitle>
                 <Link to={`/invoices/new?clientId=${client.id}`}>
@@ -1972,7 +1968,7 @@ export default function Client360ProfilePage() {
 
         {/* 11. DOCUMENTS TAB (Cloudflare R2) */}
         <TabsContent value="documents" className="space-y-4">
-          <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+          <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
             <CardHeader className="p-4 border-b border-slate-200 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-base font-semibold">Client Cloudflare R2 Documents</CardTitle>
@@ -2023,10 +2019,10 @@ export default function Client360ProfilePage() {
         {/* 12. ACTIVITY HISTORY TAB (Admin Only) */}
         {!isEmployee && (
           <TabsContent value="activity">
-            <Card className="rounded-2xl border border-[#E6DFCF] bg-white shadow-2xs">
+            <Card className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
               <CardHeader className="pb-3 border-b border-slate-200 flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-xl font-bold text-[#1F1A12]">
+                  <CardTitle className="text-xl font-bold text-slate-900">
                     Audit Trail & Historic Activity
                   </CardTitle>
                   <CardDescription className="text-xs text-slate-500 mt-0.5">
