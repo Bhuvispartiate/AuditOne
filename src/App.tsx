@@ -4,7 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { pmsStore } from "@/lib/data/store";
 import { isEmployeeRestricted, isSuperAdmin, isClientUser, verifyUserAuthorization } from "@/lib/access";
 import { createClient } from "@/lib/supabase/client";
-import { LoadingScreen } from "@/components/ui/loading-screen";
+import { SplashRevealProvider } from "@/context/SplashRevealContext";
 
 import LoginPage from "@/pages/login/page";
 import AuthCallbackPage from "@/pages/auth/callback/page";
@@ -148,7 +148,7 @@ function EmployeeRouteGuard({
   return <>{children}</>;
 }
 
-function SupabaseAuthListener() {
+function SupabaseAuthListener({ onAuthInitialized }: { onAuthInitialized: () => void }) {
   useEffect(() => {
     const supabase = createClient();
 
@@ -169,6 +169,8 @@ function SupabaseAuthListener() {
           pmsStore.signOut();
         }
       }
+    }).catch(() => {}).finally(() => {
+      onAuthInitialized();
     });
 
     // 2. Auth state changes
@@ -214,8 +216,9 @@ function RootRedirect() {
 }
 
 export default function App() {
-  const [timerDone, setTimerDone] = useState(false);
+  const [authInitialized, setAuthInitialized] = useState(false);
   const [storeLoaded, setStoreLoaded] = useState(() => pmsStore.isLoaded());
+  const [splashSettled, setSplashSettled] = useState(false);
 
   useEffect(() => {
     return pmsStore.subscribe(() => {
@@ -223,21 +226,86 @@ export default function App() {
     });
   }, []);
 
-  // Only transition out of the loading screen when:
-  // 1. The 4-second logo animation has completed
-  // 2. AND the store data is ready in memory (or user is not authenticated)
-  const isInitializing = !timerDone || (!storeLoaded && pmsStore.isAuthenticated());
+  const isInitializing = !authInitialized || (!storeLoaded && pmsStore.isAuthenticated());
+
+  useEffect(() => {
+    if (isInitializing || splashSettled) return;
+
+    const splashEl = document.getElementById("splash");
+    const rootEl = document.getElementById("root");
+    if (!splashEl) {
+      rootEl?.classList.add("app-revealed");
+      setSplashSettled(true);
+      return;
+    }
+
+    const start = (window as unknown as { __NEXUS_SPLASH_START__?: number }).__NEXUS_SPLASH_START__ || Date.now();
+    const minRemaining = Math.max(0, 2500 - (Date.now() - start));
+
+    const timers: number[] = [];
+    const mainTimer = window.setTimeout(() => {
+      const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-splash-logo-target="true"]'));
+      const visibleTarget = targets.find((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
+      const logoMark = document.getElementById("splash-logo-mark");
+
+      if (visibleTarget && logoMark) {
+        const targetRect = visibleTarget.getBoundingClientRect();
+        const svgRect = logoMark.getBoundingClientRect();
+        const dx = targetRect.left + targetRect.width / 2 - (svgRect.left + svgRect.width / 2);
+        const dy = targetRect.top + targetRect.height / 2 - (svgRect.top + svgRect.height / 2);
+        const scale = svgRect.width > 0 ? targetRect.width / svgRect.width : 1;
+
+        visibleTarget.style.opacity = "0";
+        logoMark.classList.add("splash-logo-flying");
+        splashEl.classList.add("splash-morphing");
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            logoMark.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+          });
+        });
+
+        timers.push(
+          window.setTimeout(() => {
+            splashEl.classList.add("splash-reveal-bg");
+            rootEl?.classList.add("app-revealed");
+            setSplashSettled(true);
+          }, 1000)
+        );
+
+        timers.push(
+          window.setTimeout(() => {
+            visibleTarget.style.opacity = "1";
+            splashEl.remove();
+          }, 1480)
+        );
+      } else {
+        rootEl?.classList.add("app-revealed");
+        splashEl.classList.add("splash-hide");
+        setSplashSettled(true);
+        timers.push(
+          window.setTimeout(() => {
+            splashEl.remove();
+          }, 480)
+        );
+      }
+    }, minRemaining);
+
+    return () => {
+      window.clearTimeout(mainTimer);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [isInitializing, splashSettled]);
 
   return (
     <BrowserRouter>
-      <SupabaseAuthListener />
-      {isInitializing && (
-        <LoadingScreen
-          duration={4000}
-          onComplete={() => setTimerDone(true)}
-        />
-      )}
-      <AppShell>
+      <SupabaseAuthListener onAuthInitialized={() => setAuthInitialized(true)} />
+      <SplashRevealProvider revealed={splashSettled}>
+        {authInitialized && (
+          <AppShell>
         <EmployeeRouteGuard isInitializing={isInitializing}>
           <Routes>
           <Route path="/" element={<RootRedirect />} />
@@ -309,6 +377,8 @@ export default function App() {
           </Routes>
         </EmployeeRouteGuard>
       </AppShell>
+      )}
+      </SplashRevealProvider>
     </BrowserRouter>
   );
 }

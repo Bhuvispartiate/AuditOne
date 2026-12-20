@@ -336,8 +336,11 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
           onClick={() => { if (isMobile) onClose?.(); }}
           className="flex items-center gap-3 overflow-hidden"
         >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md text-white shadow-xs">
-            <Zap className="h-5 w-5 fill-white text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.65)]" />
+          <div
+            data-splash-logo-target="true"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md text-white shadow-xs"
+          >
+            <Layers className="h-5 w-5 text-white" />
           </div>
           {!effectiveCollapsed && (
             <div className="flex flex-col truncate">

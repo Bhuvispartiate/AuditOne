@@ -11,9 +11,312 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+    <style>
+      #root {
+        opacity: 0;
+        transition: opacity 0.35s ease-out;
+      }
+      #root.app-revealed {
+        opacity: 1;
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #ffffff;
+        overflow: hidden;
+        opacity: 1;
+        transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .splash-bg {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.24) 0%, rgba(11, 25, 59, 0) 56%),
+          radial-gradient(circle at 62% 58%, rgba(220, 30, 46, 0.14) 0%, rgba(6, 15, 38, 0) 50%),
+          linear-gradient(155deg, #122657 0%, #0b193b 54%, #060f26 100%);
+        opacity: 1;
+        transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #splash.splash-hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash.splash-morphing {
+        pointer-events: none;
+      }
+      #splash.splash-reveal-bg .splash-bg {
+        opacity: 0;
+      }
+      #splash.splash-morphing .splash-title,
+      #splash.splash-morphing .splash-subtitle,
+      #splash.splash-morphing .splash-powered {
+        opacity: 0;
+        transform: translateY(10px);
+        transition:
+          opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .splash-logo-mark.splash-logo-flying {
+        animation: none !important;
+        opacity: 1 !important;
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        will-change: transform;
+        transition:
+          transform 1s cubic-bezier(0.16, 1, 0.3, 1),
+          background 0.55s ease-in-out,
+          border-color 0.55s ease-in-out,
+          box-shadow 0.55s ease-in-out;
+      }
+      .splash-logo-mark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 72px;
+        height: 72px;
+        border-radius: 18px;
+        background: linear-gradient(145deg, rgba(29, 86, 224, 0.28) 0%, rgba(11, 25, 59, 0.86) 100%);
+        border: 1px solid rgba(147, 197, 253, 0.34);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.3),
+          0 14px 32px -10px rgba(37, 99, 235, 0.55),
+          0 0 24px rgba(220, 30, 46, 0.22);
+        opacity: 0;
+        animation:
+          splash-fade-slide-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards,
+          splash-pulse 2.2s ease-in-out 0.7s infinite;
+      }
+      .splash-title {
+        margin-top: 18px;
+        font-size: 2.15rem;
+        font-weight: 700;
+        line-height: 1.25em;
+        color: #ffffff;
+        text-align: center;
+        text-shadow: 0 4px 20px rgba(6, 15, 38, 0.65);
+        white-space: nowrap;
+      }
+      .splash-title .accent {
+        color: #60a5fa;
+        text-shadow: 0 0 20px rgba(59, 123, 255, 0.55);
+      }
+      .splash-subtitle {
+        margin-top: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.18em;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #93c5fd;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .splash-subtitle .odo-space {
+        width: 0.42em;
+      }
+      .splash-powered {
+        margin-top: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 28px;
+        font-size: 0.85rem;
+        letter-spacing: 0.02em;
+      }
+      .powered-text {
+        display: inline-block;
+        max-width: 0;
+        margin-right: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        color: #93c5fd;
+        font-weight: 500;
+        opacity: 0;
+        animation: splash-powered-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) 2.55s forwards;
+      }
+      .splash-flare {
+        display: inline-block;
+        white-space: nowrap;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #ffffff;
+        opacity: 0;
+        animation: flare-hero 3s cubic-bezier(0.22, 1, 0.36, 1) 0s forwards;
+      }
+      .splash-flare .accent {
+        color: #60a5fa;
+      }
+      .odo-char {
+        display: inline-block;
+        overflow: hidden;
+        height: 1.25em;
+        line-height: 1.25em;
+        vertical-align: top;
+        opacity: 0;
+        animation: odo-fade 0.18s ease-out var(--odo-delay, 0s) forwards;
+      }
+      .odo-space {
+        display: inline-block;
+        width: 0.32em;
+        height: 1.25em;
+        vertical-align: top;
+      }
+      .odo-reel {
+        display: flex;
+        flex-direction: column;
+        will-change: transform;
+        animation: odo-roll 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--odo-delay, 0s) forwards;
+      }
+      .odo-glyph {
+        display: block;
+        height: 1.25em;
+        line-height: 1.25em;
+        letter-spacing: 0;
+        text-align: center;
+      }
+      @keyframes odo-fade {
+        0% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      @keyframes odo-roll {
+        0% { transform: translateY(0); filter: blur(1.5px); }
+        35% { filter: blur(0.4px); }
+        100% { transform: translateY(-6.25em); filter: blur(0); }
+      }
+      @keyframes splash-fade-slide-up {
+        0% { opacity: 0; transform: translateY(18px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes splash-powered-reveal {
+        0% { max-width: 0; margin-right: 0; opacity: 0; }
+        100% { max-width: 140px; margin-right: 7px; opacity: 1; }
+      }
+      @keyframes splash-pulse {
+        0%, 100% {
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.3),
+            0 18px 42px -10px rgba(37, 99, 235, 0.58),
+            0 0 28px rgba(220, 30, 46, 0.24);
+        }
+        50% {
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.42),
+            0 20px 48px -8px rgba(59, 123, 255, 0.85),
+            0 0 40px rgba(220, 30, 46, 0.4);
+        }
+      }
+      @keyframes flare-hero {
+        0% { opacity: 0; transform: translateY(-92px) scale(2.65); filter: blur(8px); }
+        14%, 76% {
+          opacity: 1;
+          transform: translateY(-92px) scale(2.65);
+          filter: blur(0px) drop-shadow(0 0 24px rgba(59, 123, 255, 0.85))
+            drop-shadow(0 0 12px rgba(220, 30, 46, 0.45));
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+          filter: blur(0px);
+          text-shadow: 0 0 12px rgba(59, 123, 255, 0.55);
+        }
+      }
+      @keyframes flare-hero-mobile {
+        0% { opacity: 0; transform: translateY(-76px) scale(1.85); filter: blur(8px); }
+        14%, 76% {
+          opacity: 1;
+          transform: translateY(-76px) scale(1.85);
+          filter: blur(0px) drop-shadow(0 0 18px rgba(59, 123, 255, 0.85))
+            drop-shadow(0 0 9px rgba(220, 30, 46, 0.45));
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+          filter: blur(0px);
+          text-shadow: 0 0 10px rgba(59, 123, 255, 0.55);
+        }
+      }
+      @media (max-width: 640px) {
+        .splash-logo-mark { width: 58px; height: 58px; border-radius: 15px; }
+        .splash-logo-mark svg { width: 36px; height: 36px; }
+        .splash-title { margin-top: 14px; font-size: 1.75rem; }
+        .splash-subtitle { margin-top: 3px; font-size: 0.68rem; gap: 0.14em; }
+        .splash-powered { margin-top: 20px; font-size: 0.78rem; }
+        .splash-flare { animation-name: flare-hero-mobile; }
+      }
+    </style>
   </head>
   <body class="font-sans antialiased bg-[#F6F5FB] text-[#1E1E4F]">
+    <div id="splash" aria-hidden="true">
+      <div class="splash-bg"></div>
+      <div id="splash-logo-mark" class="splash-logo-mark">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+        </svg>
+      </div>
+      <div id="splash-title" class="splash-title"></div>
+      <div id="splash-subtitle" class="splash-subtitle"></div>
+    </div>
     <div id="root"></div>
+    <script>
+      (function () {
+        window.__NEXUS_SPLASH_START__ = Date.now();
+        var UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        var LOWER = 'abcdefghijklmnopqrstuvwxyz';
+        function buildOdometer(el, segments, baseDelaySec, stepSec) {
+          if (!el) return;
+          el.textContent = '';
+          var charIndex = 0;
+          for (var s = 0; s < segments.length; s++) {
+            var seg = segments[s];
+            for (var i = 0; i < seg.text.length; i++) {
+              var ch = seg.text[i];
+              if (ch === ' ') {
+                var sp = document.createElement('span');
+                sp.className = 'odo-space';
+                el.appendChild(sp);
+                continue;
+              }
+              var wrap = document.createElement('span');
+              wrap.className = seg.className ? 'odo-char ' + seg.className : 'odo-char';
+              wrap.style.setProperty('--odo-delay', (baseDelaySec + charIndex * stepSec).toFixed(3) + 's');
+              var reel = document.createElement('span');
+              reel.className = 'odo-reel';
+              var alphabet = ch >= 'A' && ch <= 'Z' ? UPPER : LOWER;
+              var targetIdx = alphabet.indexOf(ch);
+              var baseIdx = targetIdx >= 0 ? targetIdx : 0;
+              for (var k = 5; k >= 1; k--) {
+                var decoy = document.createElement('span');
+                decoy.className = 'odo-glyph';
+                decoy.textContent = alphabet[(baseIdx - k + 26) % 26];
+                reel.appendChild(decoy);
+              }
+              var finalGlyph = document.createElement('span');
+              finalGlyph.className = 'odo-glyph';
+              finalGlyph.textContent = ch;
+              reel.appendChild(finalGlyph);
+              wrap.appendChild(reel);
+              el.appendChild(wrap);
+              charIndex++;
+            }
+          }
+        }
+        buildOdometer(document.getElementById('splash-title'), [{ text: 'Linear ' }, { text: 'Audit', className: 'accent' }], 0.25, 0.045);
+        buildOdometer(document.getElementById('splash-subtitle'), [{ text: 'PRACTICE OS' }], 0.5, 0.032);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

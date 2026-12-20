@@ -32,40 +32,62 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-[#f4f5f7]">
-      <div className="w-full max-w-md">
-        {/* Brand Header — Linear Audit PMS */}
-        <div className="text-center mb-8">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-900 text-white font-black text-base tracking-tight shadow-md mb-3">
-            LA
+    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-[#F6F5FB]">
+      <div className="w-full max-w-[820px] rounded-[28px] overflow-hidden bg-white border border-[#E6E4F0] shadow-[0_20px_50px_rgba(20,16,74,0.12)] grid grid-cols-1 md:grid-cols-12">
+        {/* Left Navy Brand Panel */}
+        <div
+          className="md:col-span-5 p-8 sm:p-9 flex flex-col justify-between relative overflow-hidden text-white min-h-[260px] md:min-h-[400px]"
+          style={{
+            background: "linear-gradient(155deg, #14104A 0%, #27177A 100%)",
+          }}
+        >
+          {/* Subtle decorative rounded corners */}
+          <div className="pointer-events-none absolute -bottom-16 -right-16 w-64 h-64 rounded-[48px] border border-white/10" />
+          <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-[64px] border border-white/5" />
+
+          {/* Top Logo Badge */}
+          <div>
+            <div
+              data-splash-logo-target="true"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md text-white font-black text-base tracking-tight shadow-xs"
+            >
+              LA
+            </div>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-[#111827]">
-            Linear Audit PMS
-          </h1>
-          <p className="text-xs font-semibold text-[#6b7280] uppercase tracking-widest mt-1">
-            Enterprise Professional Services Suite
-          </p>
+
+          {/* Bottom Brand Info */}
+          <div className="relative z-10 mt-10 md:mt-0">
+            <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-3" />
+            <h1 className="text-2xl font-extrabold tracking-tight text-white">
+              Linear Audit PMS
+            </h1>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#C7D2FE] mt-1.5">
+              Enterprise Professional Services Suite
+            </p>
+          </div>
         </div>
 
-        <Card className="border-[#e5e7eb] shadow-xl bg-white rounded-[24px]">
-          <CardHeader className="space-y-1 text-center pb-4">
-            <CardTitle className="text-lg font-bold text-[#111827]">
-              Authorized Employee Sign In
-            </CardTitle>
-            <CardDescription className="text-xs text-[#6b7280]">
-              Restricted to verified organization personnel. No public registration.
-            </CardDescription>
-          </CardHeader>
+        {/* Right Sign-In Panel */}
+        <div className="md:col-span-7 p-8 sm:p-11 flex flex-col justify-center bg-white">
+          <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-3" />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-800">
+            Sign In
+          </span>
+          <h2 className="text-2xl font-extrabold tracking-tight text-[#14104A] mt-1">
+            Authorized employee sign in
+          </h2>
+          <p className="text-xs text-slate-500 mt-1.5">
+            Restricted to verified organization personnel. No public registration.
+          </p>
 
-          <CardContent className="space-y-4 pt-2">
-            {/* Google OAuth Button */}
+          <div className="mt-7">
             <Button
               type="button"
               variant="outline"
               onClick={handleGoogleLogin}
               disabled={loading}
-              style={{ color: "#1E1E4F" }}
-              className="w-full h-12 bg-white hover:bg-[#F6F5FB] !text-[#1E1E4F] border-2 border-[#E6E4F0] rounded-2xl font-bold shadow-sm flex items-center justify-center gap-3 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+              style={{ color: "#14104A" }}
+              className="w-full h-12 bg-white hover:bg-[#F6F5FB] !text-[#14104A] border border-[#E6E4F0] rounded-full font-bold shadow-xs flex items-center justify-center gap-3 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
             >
               <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -85,19 +107,18 @@ export default function LoginPage() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                 />
               </svg>
-              <span style={{ color: "#1E1E4F" }} className="!text-[#1E1E4F] font-bold text-sm select-none">
+              <span style={{ color: "#14104A" }} className="!text-[#14104A] font-bold text-sm select-none">
                 {loading ? "Authenticating with Google..." : "Continue with Google"}
               </span>
             </Button>
+          </div>
 
-          </CardContent>
-
-          <CardFooter className="flex flex-col gap-2 pt-0 pb-6 text-center">
-            <span className="text-[10px] font-medium text-[#9ca3af]">
-              Linear Audit PMS &bull; Supabase RLS &bull; Cloudflare R2 Vault
+          <div className="mt-5 text-center">
+            <span className="text-[11px] font-medium text-slate-400">
+              Linear Audit PMS
             </span>
-          </CardFooter>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );
