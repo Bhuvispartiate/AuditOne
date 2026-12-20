@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BusinessPulseReportTab } from "@/components/reports/business-pulse-report-tab";
 import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -148,7 +149,13 @@ export default function ReportsPage() {
           <TabsTrigger value="clients" className="rounded-xl font-bold text-xs">Client Master Reports</TabsTrigger>
           <TabsTrigger value="tasks" className="rounded-xl font-bold text-xs">Deliverable Tasks Reports</TabsTrigger>
           <TabsTrigger value="employees" className="rounded-xl font-bold text-xs">Employee Workload Reports</TabsTrigger>
+          <TabsTrigger value="business-pulse" className="rounded-xl font-bold text-xs">Business Pulse Report</TabsTrigger>
         </TabsList>
+
+        {/* BUSINESS PULSE REPORT */}
+        <TabsContent value="business-pulse">
+          <BusinessPulseReportTab />
+        </TabsContent>
 
         {/* FINANCE REPORTS */}
         <TabsContent value="finance" className="space-y-6">
