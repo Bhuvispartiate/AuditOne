@@ -537,135 +537,21 @@ export default function AttendancePage() {
               </Badge>
             </div>
 
-            {/* Radar Circle Illustration Graphic */}
-            <div className="rounded-2xl bg-[#EBEFFA]/60 p-6 flex flex-col items-center justify-center relative overflow-hidden min-h-[170px] border border-indigo-100/60">
-              {/* Outer Dashed Radius Circle */}
-              <div className="relative w-36 h-36 rounded-full border-2 border-dashed border-indigo-400/70 flex items-center justify-center animate-in fade-in">
-                {/* 60 m badge label on circle perimeter */}
-                <div className="absolute top-1/2 -right-3 -translate-y-1/2 bg-white/90 backdrop-blur-xs text-indigo-900 text-[10px] font-black px-1.5 py-0.5 rounded shadow-2xs border border-indigo-100">
-                  {geoConfig?.radius_meters || 60} m
-                </div>
-
-                {/* Inner Filled Concentric Circle */}
-                <div className="w-24 h-24 rounded-full bg-indigo-200/50 flex items-center justify-center">
-                  {/* Center Dot Target */}
-                  <div className="w-6 h-6 rounded-full bg-[#16172d] flex items-center justify-center text-white shadow-xs">
-                    <div className="w-2 h-2 rounded-full bg-white" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Location Details Info */}
-            <div className="space-y-1.5 pt-1">
-              <div className="font-bold text-xs text-slate-900">
-                {locationName}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded font-medium">
-                  {Number(latitude).toFixed(6)}, {Number(longitude).toFixed(6)}
-                </span>
-                <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                  Radius: ±{geoConfig?.radius_meters || 60} Meters
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-400">
-                Updated {geoConfig?.updated_at ? formatDateTime(geoConfig.updated_at) : "recently"} by {geoConfig?.updated_by_name || "System Administrator"}
-              </p>
-            </div>
-
-            {/* Form to update Office Location */}
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                OFFICE / BRANCH NAME *
-              </label>
-              <Input
-                value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
-                placeholder="Linear Management Advisory — Chennai HQ"
-                className="h-9 rounded-xl border-slate-200 text-xs font-semibold text-slate-800"
-              />
-
-              <Button
-                type="button"
-                onClick={handleUseCurrentLocationAndSave}
-                disabled={capturingLocation}
-                className="w-full h-10 rounded-xl bg-[#1E1E4F] hover:bg-[#272769] text-white text-xs font-bold shadow-xs gap-2 transition-all mt-2"
-              >
-                {capturingLocation ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
-                ) : (
-                  <Crosshair className="h-4 w-4 text-amber-300" />
-                )}
-                <span>
-                  {capturingLocation ? "Detecting GPS Position..." : "Use My Current Location & Save"}
-                </span>
-              </Button>
-
-              {/* Advanced Collapsible */}
-              <button
-                type="button"
-                onClick={() => setShowAdvancedGeo(!showAdvancedGeo)}
-                className="flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 pt-2 transition-colors cursor-pointer"
-              >
-                {showAdvancedGeo ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                <span>Advanced: Manual Coordinates &amp; Paste Option</span>
-              </button>
-
-              {showAdvancedGeo && (
-                <form onSubmit={handleManualSaveCoords} className="pt-2 space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500">Latitude</label>
-                      <Input
-                        value={latitude}
-                        onChange={(e) => setLatitude(e.target.value)}
-                        placeholder="13.082680"
-                        className="h-8 text-xs font-mono bg-white mt-1"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500">Longitude</label>
-                      <Input
-                        value={longitude}
-                        onChange={(e) => setLongitude(e.target.value)}
-                        placeholder="80.270718"
-                        className="h-8 text-xs font-mono bg-white mt-1"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500">Paste from Google Maps (Lat, Lng)</label>
-                    <div className="flex items-center gap-1.5">
-                      <Input
-                        value={coordPaste}
-                        onChange={(e) => setCoordPaste(e.target.value)}
-                        placeholder="13.082680, 80.270718"
-                        className="h-8 text-xs font-mono bg-white flex-1"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={handleParseAndApplyCoordinates}
-                        className="h-8 text-[11px] font-bold px-2.5"
-                      >
-                        Parse
-                      </Button>
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    size="sm"
-                    className="w-full h-8 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-bold"
-                  >
-                    Save Coordinates
-                  </Button>
-                </form>
+            <Button
+              type="button"
+              onClick={handleUseCurrentLocationAndSave}
+              disabled={capturingLocation}
+              className="w-full h-10 rounded-xl bg-[#1E1E4F] hover:bg-[#272769] text-white text-xs font-bold shadow-xs gap-2 transition-all"
+            >
+              {capturingLocation ? (
+                <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
+              ) : (
+                <Crosshair className="h-4 w-4 text-amber-300" />
               )}
-            </div>
+              <span>
+                {capturingLocation ? "Detecting GPS Position..." : "Use My Current Location & Save"}
+              </span>
+            </Button>
           </div>
 
           {/* Bottom Card: Geo-Verification Log */}

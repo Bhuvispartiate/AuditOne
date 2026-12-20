@@ -315,11 +315,11 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
           "inset 0 1px 0 rgba(255,255,255,0.20), 0 24px 48px -12px rgba(23,21,74,0.45)",
       }}
       className={cn(
-        "relative flex flex-col text-white select-none overflow-hidden shrink-0 border border-white/15 backdrop-blur-xl",
+        "relative flex flex-col text-white select-none overflow-hidden shrink-0 border border-white/15 backdrop-blur-xl transform-gpu",
         isMobile
           ? "w-full h-full rounded-r-[28px] shadow-2xl"
           : cn(
-            "rounded-[28px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] z-30",
+            "rounded-[28px] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] z-30",
             effectiveCollapsed ? "w-[80px]" : "w-[264px]"
           )
       )}
@@ -413,10 +413,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
               <div
                 key={item.href}
                 className={cn(
-                  "group flex items-center rounded-[15px] transition-all duration-150 relative min-h-[44px]",
+                  "group flex items-center rounded-[15px] relative min-h-[44px]",
                   isActive
                     ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-white font-bold border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
-                    : "!text-white hover:bg-white/[0.08] hover:text-white font-medium"
+                    : "!text-white border border-transparent hover:bg-white/[0.08] hover:text-white font-medium"
                 )}
               >
                 <Link
@@ -425,7 +425,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                     if (isMobile) onClose?.();
                   }}
                   className={cn(
-                    "flex flex-1 min-w-0 items-center gap-3 px-3 py-2 text-[13px]",
+                    "flex flex-1 min-w-0 items-center gap-3 px-3 py-2 text-[13px] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 rounded-[15px]",
                     isActive ? "text-white" : "!text-white"
                   )}
                   style={{ color: "#FFFFFF" }}
@@ -466,10 +466,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 onClick={() => toggleGroup(group.id)}
                 title={effectiveCollapsed ? group.title : undefined}
                 className={cn(
-                  "w-full group relative flex items-center justify-between rounded-[15px] px-3 min-h-[44px] text-[13px] font-semibold transition-all duration-150",
+                  "w-full group relative flex items-center justify-between rounded-[15px] px-3 min-h-[44px] text-[13px] font-semibold outline-none focus:outline-none focus-visible:outline-none",
                   isGroupActive
                     ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-[#C7D2FE] border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
-                    : "!text-white hover:bg-white/[0.08] hover:text-white"
+                    : "!text-white border border-transparent hover:bg-white/[0.08] hover:text-white"
                 )}
                 style={isGroupActive ? { color: "#C7D2FE" } : { color: "#FFFFFF" }}
               >
@@ -519,7 +519,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                               }))
                             }
                             className={cn(
-                              "w-full group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition-all duration-150",
+                              "w-full group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition-colors duration-200 ease-out outline-none focus:outline-none",
                               isAnyChildActive
                                 ? "bg-[#32327D]/80 text-[#C7D2FE] font-bold"
                                 : "text-slate-100 hover:text-white hover:bg-[#32327D]/60"
@@ -560,7 +560,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                                       if (isMobile) onClose?.();
                                     }}
                                     className={cn(
-                                      "group flex items-center gap-2 rounded-md px-2 py-1 text-[11px] transition-all duration-150",
+                                      "group flex items-center gap-2 rounded-md px-2 py-1 text-[11px] transition-colors duration-200 ease-out outline-none focus:outline-none",
                                       isChildActive
                                         ? "bg-[#32327D] text-white font-black shadow-2xs border border-[#555EDB]/40"
                                         : "text-slate-200 hover:text-white hover:bg-[#32327D]/50"
@@ -608,10 +608,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                             if (isMobile) onClose?.();
                           }}
                           className={cn(
-                            "group flex items-center gap-2.5 rounded-[14px] px-3 py-2 text-[12.5px] transition-all duration-150",
+                            "group flex items-center gap-2.5 rounded-[14px] px-3 py-2 text-[12.5px] outline-none focus:outline-none",
                             isSubActive
                               ? "bg-gradient-to-br from-white/[0.14] to-white/[0.04] text-white font-bold border border-white/15 shadow-[0_8px_20px_rgba(0,0,0,0.25)]"
-                              : "text-slate-100 hover:text-white hover:bg-white/[0.07]"
+                              : "text-slate-100 border border-transparent hover:text-white hover:bg-white/[0.07]"
                           )}
                           style={{ color: "#FFFFFF" }}
                         >
@@ -662,10 +662,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 to={item.href}
                 onClick={() => { if (isMobile) onClose?.(); }}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-[15px] px-3.5 min-h-[44px] text-[13px] font-medium transition-all duration-150",
+                  "group relative flex items-center gap-3 rounded-[15px] px-3.5 min-h-[44px] text-[13px] font-medium outline-none focus:outline-none",
                   isActive
                     ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-white font-bold border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
-                    : "!text-white hover:bg-white/[0.08] hover:text-white"
+                    : "!text-white border border-transparent hover:bg-white/[0.08] hover:text-white"
                 )}
                 style={{ color: "#FFFFFF" }}
                 title={effectiveCollapsed ? item.title : undefined}

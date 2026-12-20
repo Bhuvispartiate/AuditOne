@@ -1517,60 +1517,55 @@ export default function VaultPage() {
                           setSelectedCategoryId(cat.id);
                           setSelectedClientKey(null);
                         }}
-                        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:bg-[#17154a] hover:border-[#2d2c80] hover:shadow-[0_14px_30px_rgba(23,21,74,0.3)] transition-all duration-500 ease-out cursor-pointer flex flex-col justify-between group"
+                        className="group relative cursor-pointer bento-card-navy rounded-[20px] p-6 transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between gap-5 min-h-[180px]"
                       >
                         <div>
-                          {/* Top Row: Code Badge & Actions */}
-                          <div className="flex items-start justify-between gap-2 mb-3">
-                            <Badge variant="outline" className={`text-[10px] font-mono font-bold transition-colors duration-300 ${theme.badge}`}>
-                              {cat.code}
-                            </Badge>
+                          {/* Top Row: Code Label, Count Pill & Actions */}
+                          <div className="flex items-center justify-between gap-2 mb-3">
+                            <span className="bento-label text-[#F5C13A]">
+                              {cat.code || "Category"}
+                            </span>
 
-                            {/* Category Edit / Delete Actions (Admins can edit/delete ANY category) */}
-                            {isAdmin && (
-                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button
-                                  onClick={(e) => handleOpenEditCategoryModal(cat, e)}
-                                  className="p-1 rounded-md text-white/70 hover:text-white hover:bg-white/10"
-                                  title="Edit category"
-                                >
-                                  <Pencil className="h-3 w-3" />
-                                </button>
-                                <button
-                                  onClick={(e) => handleDeleteCategory(cat, e)}
-                                  className="p-1 rounded-md text-rose-300 hover:text-rose-200 hover:bg-rose-500/20"
-                                  title="Delete category"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </button>
-                              </div>
-                            )}
+                            <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                              <Badge
+                                variant="outline"
+                                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-white border-white/20"
+                              >
+                                {credsInCat.length} {credsInCat.length === 1 ? "Login" : "Logins"}
+                              </Badge>
+
+                              {/* Category Edit / Delete Actions (Admins can edit/delete ANY category) */}
+                              {isAdmin && (
+                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <button
+                                    onClick={(e) => handleOpenEditCategoryModal(cat, e)}
+                                    className="p-1 rounded-md text-white/70 hover:text-white hover:bg-white/10"
+                                    title="Edit category"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    onClick={(e) => handleDeleteCategory(cat, e)}
+                                    className="p-1 rounded-md text-rose-300 hover:text-rose-200 hover:bg-rose-500/20"
+                                    title="Delete category"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
 
-                          {/* Category Title & Description */}
-                          <h3 className="text-[15px] font-bold text-[#111827] group-hover:text-white transition-colors duration-300">
+                          {/* Category Title */}
+                          <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-2 text-white">
                             {cat.name}
                           </h3>
-                          <p className="text-xs text-slate-500 group-hover:text-[#C7D2FE] transition-colors duration-300 mt-1.5 line-clamp-2 leading-relaxed">
-                            {cat.description || "Secure portals and client logins"}
-                          </p>
                         </div>
 
-                        {/* Bottom Stats Footer */}
-                        <div className="pt-4 mt-4 border-t border-slate-100 group-hover:border-white/15 transition-colors duration-300 flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-3">
-                            <span className="font-semibold text-slate-700 group-hover:text-white transition-colors duration-300">
-                              {clientCount} {clientCount === 1 ? "Client" : "Clients"}
-                            </span>
-                            <span className="text-slate-300 group-hover:text-white/40">•</span>
-                            <span className="text-slate-500 group-hover:text-[#C7D2FE] font-medium transition-colors duration-300">
-                              {credsInCat.length} {credsInCat.length === 1 ? "Login" : "Logins"}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition-all">
-                            <ChevronRight className="h-4 w-4" />
-                          </div>
+                        {/* Bottom Action */}
+                        <div className="text-xs font-bold text-white/90 group-hover:text-white inline-flex items-center gap-1.5">
+                          <span>Open category</span>
+                          <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
                         </div>
                       </div>
                     );
@@ -2234,22 +2229,7 @@ export default function VaultPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">Color Theme</label>
-              <div className="flex flex-wrap gap-2">
-                {["violet", "sky", "emerald", "amber", "rose", "indigo", "slate"].map((col) => (
-                  <button
-                    key={col}
-                    type="button"
-                    onClick={() => setCatColor(col)}
-                    className={`h-7 px-3 rounded-lg text-xs font-bold capitalize transition-all border ${catColor === col ? "border-slate-900 shadow-xs ring-1 ring-slate-900" : "border-slate-200"
-                      }`}
-                  >
-                    {col}
-                  </button>
-                ))}
-              </div>
-            </div>
+
 
             {/* Define Required / Extra Fields for this Category */}
             <div className="space-y-2 pt-2 border-t border-slate-200">

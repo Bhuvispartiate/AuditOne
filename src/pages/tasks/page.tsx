@@ -879,22 +879,20 @@ function TasksContent() {
               {task.task_code}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                task.priority === "Urgent"
-                  ? "bg-rose-100 text-rose-800"
-                  : task.priority === "High"
-                    ? "bg-orange-100 text-orange-800"
-                    : "bg-amber-100/90 text-amber-800"
-              }`}
+              className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${task.priority === "Urgent"
+                ? "bg-rose-100 text-rose-800"
+                : task.priority === "High"
+                  ? "bg-orange-100 text-orange-800"
+                  : "bg-amber-100/90 text-amber-800"
+                }`}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  task.priority === "Urgent"
-                    ? "bg-rose-600"
-                    : task.priority === "High"
-                      ? "bg-orange-600"
-                      : "bg-amber-500"
-                }`}
+                className={`h-1.5 w-1.5 rounded-full ${task.priority === "Urgent"
+                  ? "bg-rose-600"
+                  : task.priority === "High"
+                    ? "bg-orange-600"
+                    : "bg-amber-500"
+                  }`}
               />
               <span>{task.priority}</span>
             </span>
@@ -1010,22 +1008,20 @@ function TasksContent() {
 
             {task.is_billable && (
               <span
-                className={`px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1.5 border ${
-                  task.billing_status === "Billed"
-                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                    : task.billing_status === "Partially Billed"
-                      ? "bg-sky-50 text-sky-800 border-sky-200"
-                      : "bg-amber-50 text-amber-900 border-amber-200"
-                }`}
+                className={`px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1.5 border ${task.billing_status === "Billed"
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                  : task.billing_status === "Partially Billed"
+                    ? "bg-sky-50 text-sky-800 border-sky-200"
+                    : "bg-amber-50 text-amber-900 border-amber-200"
+                  }`}
               >
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    task.billing_status === "Billed"
-                      ? "bg-emerald-600"
-                      : task.billing_status === "Partially Billed"
-                        ? "bg-sky-600"
-                        : "bg-amber-500"
-                  }`}
+                  className={`h-1.5 w-1.5 rounded-full ${task.billing_status === "Billed"
+                    ? "bg-emerald-600"
+                    : task.billing_status === "Partially Billed"
+                      ? "bg-sky-600"
+                      : "bg-amber-500"
+                    }`}
                 />
                 <span>₹{(task.billing_amount || 0).toLocaleString("en-IN")} · {task.billing_status || "To Be Billed"}</span>
               </span>
@@ -1118,7 +1114,7 @@ function TasksContent() {
             type="button"
             size="sm"
             onClick={() => handleOpenDetail(task.id)}
-            className="h-11 px-6 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-bold"
+            className="h-11 px-6 rounded-full bg-[#14104A] hover:bg-[#1E1968] text-white text-xs font-bold"
           >
             Overview
           </Button>
@@ -1180,7 +1176,7 @@ function TasksContent() {
 
         {/* Overall View Mode Filter Dropdown (Hidden when inside a category) */}
         <div className="flex flex-wrap items-center gap-2">
-          {!selectedCategoryId && (
+          {!selectedCategoryId && viewMode !== "category" && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1192,7 +1188,7 @@ function TasksContent() {
                   <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
                   <span>
                     Filter:{" "}
-                    {viewMode === "category"
+                    {(viewMode as string) === "category"
                       ? "1. Category Wise"
                       : viewMode === "employee"
                         ? "2. Employee Wise"
@@ -1207,12 +1203,12 @@ function TasksContent() {
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={() => updateViewMode("category")}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${viewMode === "category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${(viewMode as string) === "category" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100"
                     }`}
                 >
                   <FolderTree className="h-4 w-4 text-violet-600" />
                   <span>1. Category Wise</span>
-                  {viewMode === "category" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
+                  {(viewMode as string) === "category" && <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />}
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
@@ -1237,19 +1233,6 @@ function TasksContent() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-
-          {viewMode === "category" && selectedCategoryId && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => updateSelectedCategory(null)}
-              className="h-8 rounded-xl border-slate-300 text-xs font-bold gap-1.5 text-slate-700 bg-white hover:bg-slate-50 shadow-xs"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Categories</span>
-            </Button>
-          )}
         </div>
       </div>
 
@@ -1257,232 +1240,333 @@ function TasksContent() {
       {/* LEVEL 1: CATEGORY SELECTION VIEW                                          */}
       {/* ========================================================================= */}
       {viewMode === "category" && !selectedCategoryId && (
-        <div className="space-y-6">
+        <div className="rounded-[28px] border border-[#E6E4F0] bg-white p-6 sm:p-8 shadow-[0_12px_36px_rgba(30,30,79,0.06)] space-y-6">
           {/* Top Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
-                Task Management Categories
+              <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-2" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-800 block mb-1">
+                Tasks
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14104A]">
+                Task management categories
               </h1>
             </div>
 
-            {!isEmployee && (
-              <Button
-                type="button"
-                onClick={() => {
-                  setEditingCategory(null);
-                  setCatName("");
-                  setCatCode("");
-                  setCatDesc("");
-                  setCatColor("violet");
-                  setIsCategoryModalOpen(true);
-                }}
-                size="sm"
-                className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-2xl shadow-xs font-bold self-start sm:self-auto"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add Category</span>
-              </Button>
-            )}
+            <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-3.5 rounded-full border-[#E6E4F0] bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 gap-2 shadow-2xs"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#4F46E5]" />
+                    <span>Filter: 1. Category Wise</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 p-1.5 rounded-2xl border border-slate-200 bg-white shadow-xl z-50">
+                  <DropdownMenuLabel className="text-[11px] font-semibold text-slate-400 px-2 py-1">
+                    Select Filter Mode
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onClick={() => updateViewMode("category")}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer bg-blue-50 text-blue-700"
+                  >
+                    <FolderTree className="h-4 w-4 text-violet-600" />
+                    <span>1. Category Wise</span>
+                    <Check className="h-3.5 w-3.5 ml-auto text-blue-700" />
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => updateViewMode("employee")}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer text-slate-700 hover:bg-slate-100"
+                  >
+                    <Users className="h-4 w-4 text-emerald-600" />
+                    <span>2. Employee Wise</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => updateViewMode("status")}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer text-slate-700 hover:bg-slate-100"
+                  >
+                    <ListChecks className="h-4 w-4 text-amber-600" />
+                    <span>3. Status Wise</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {!isEmployee && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setEditingCategory(null);
+                    setCatName("");
+                    setCatCode("");
+                    setCatDesc("");
+                    setCatColor("violet");
+                    setIsCategoryModalOpen(true);
+                  }}
+                  size="sm"
+                  className="bg-[#14104A] hover:bg-[#27177A] text-white gap-1.5 rounded-full px-4 h-9 shadow-xs font-bold"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Category</span>
+                </Button>
+              )}
+            </div>
           </div>
 
-          {/* Category Summary KPI Bar */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-1 items-center">
-            <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                Total Categories
+          {/* Section: SUMMARY */}
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+                Summary
               </span>
-              <span className="text-lg font-extrabold text-[#111827]">
-                {categories.length}
-              </span>
+              <div className="h-px flex-1 bg-[#E6E4F0]" />
             </div>
-            <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                Total Sub-groups
-              </span>
-              <span className="text-lg font-extrabold text-[#111827]">
-                {totalSubGroups}
-              </span>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bento-card-navy">
+                <span className="bento-label text-[#F5C13A] block">
+                  Total Categories
+                </span>
+                <span className="bento-value text-white block">
+                  {categories.length}
+                </span>
+              </div>
+              <div className="bento-card">
+                <span className="bento-label text-indigo-700 block">
+                  Total Sub-groups
+                </span>
+                <span className="bento-value text-[#14104A] block">
+                  {totalSubGroups}
+                </span>
+              </div>
+              <div className="bento-card-amber">
+                <span className="bento-label text-[#7A3B00] block">
+                  Active Deliverables
+                </span>
+                <span className="bento-value text-[#7A3B00] block">
+                  {totalActiveTasks}
+                </span>
+              </div>
+              <div className="rounded-[20px] border border-emerald-200/80 bg-[#E8F8F0] px-5 py-5 text-emerald-900">
+                <span className="bento-label text-emerald-800 block">
+                  Completed
+                </span>
+                <span className="bento-value text-emerald-900 block">
+                  {totalCompletedTasks}
+                </span>
+              </div>
             </div>
-            <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                Active Deliverables
+          </div>
+
+          {/* Section: CATEGORIES */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-700 shrink-0">
+                Categories
               </span>
-              <span className="text-lg font-extrabold text-amber-700">
-                {totalActiveTasks}
-              </span>
+              <div className="h-px flex-1 bg-[#E6E4F0]" />
             </div>
-            <div className="rounded-2xl border border-slate-300 bg-slate-50/70 p-3.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                Completed
-              </span>
-              <span className="text-lg font-extrabold text-emerald-700">
-                {totalCompletedTasks}
-              </span>
-            </div>
-            <div className="col-span-2 lg:col-span-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
                 type="search"
                 placeholder="Search categories..."
                 value={categorySearch}
                 onChange={(e) => setCategorySearch(e.target.value)}
-                className="pl-8 h-10 rounded-2xl border-[1.5px] border-slate-300 text-xs bg-white"
+                className="pl-10 h-10 rounded-full border-[#E6E4F0] text-xs bg-[#FAF9FD]"
               />
             </div>
-          </div>
 
-          {/* Category Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {categories
-              .filter(
-                (c) =>
-                  !categorySearch.trim() ||
-                  c.name.toLowerCase().includes(categorySearch.toLowerCase()) ||
-                  c.code.toLowerCase().includes(categorySearch.toLowerCase()) ||
-                  (c.description && c.description.toLowerCase().includes(categorySearch.toLowerCase()))
-              )
-              .map((cat) => {
-                const IconComp = getCategoryIcon(cat.icon);
-                const theme = getCategoryColorTheme(cat.color);
-                const catTasks = tasks.filter((t) => t.category_id === cat.id);
-                const activeCount = catTasks.filter((t) => t.status !== "Completed").length;
-                const completedCount = catTasks.filter((t) => t.status === "Completed").length;
-                const progressPct =
-                  catTasks.length > 0
-                    ? Math.round((completedCount / catTasks.length) * 100)
-                    : 0;
+            {/* Category Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {categories
+                .filter(
+                  (c) =>
+                    !categorySearch.trim() ||
+                    c.name.toLowerCase().includes(categorySearch.toLowerCase()) ||
+                    c.code.toLowerCase().includes(categorySearch.toLowerCase()) ||
+                    (c.description && c.description.toLowerCase().includes(categorySearch.toLowerCase()))
+                )
+                .map((cat, idx) => {
+                  const catTasks = tasks.filter((t) => t.category_id === cat.id);
+                  const activeCount = catTasks.filter((t) => t.status !== "Completed").length;
+                  const completedCount = catTasks.filter((t) => t.status === "Completed").length;
+                  const progressPct =
+                    catTasks.length > 0
+                      ? Math.round((completedCount / catTasks.length) * 100)
+                      : 0;
+                  const isHero = idx === 0;
 
-                return (
-                  <Card
-                    key={cat.id}
-                    onClick={() => updateSelectedCategory(cat.id)}
-                    className={`rounded-[24px] border-[1.5px] border-slate-300 bg-white cursor-pointer transition-all hover:shadow-md ${theme.border} group relative overflow-hidden flex flex-col justify-between`}
-                  >
-                    <div className="p-5 space-y-4">
-                      {/* Top Header Row */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <h3 className="text-base font-extrabold text-[#111827] group-hover:text-violet-800 transition-colors">
-                            {cat.name}
-                          </h3>
+                  return (
+                    <div
+                      key={cat.id}
+                      onClick={() => updateSelectedCategory(cat.id)}
+                      className={`rounded-[20px] p-6 cursor-pointer transition-all hover:-translate-y-0.5 group relative flex flex-col justify-between gap-5 min-h-[200px] ${isHero ? "bento-card-navy" : "bento-card"
+                        }`}
+                    >
+                      <div className="space-y-3">
+                        {/* Top Header Row */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`bento-label ${isHero ? "text-[#F5C13A]" : "text-indigo-700"}`}>
+                            Category
+                          </span>
+
+                          {!isEmployee && (
+                            <div
+                              className="flex items-center gap-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setWhatsAppContext({
+                                    open: true,
+                                    contextType: "category",
+                                    category: cat,
+                                  });
+                                }}
+                                className={`h-7 w-7 rounded-full ${isHero
+                                  ? "bg-white/10 text-emerald-300 hover:bg-white/20"
+                                  : "bg-slate-100 text-emerald-600 hover:bg-emerald-50"
+                                  }`}
+                                title="Send WhatsApp Update for this Category"
+                              >
+                                <MessageSquare className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingCategory(cat);
+                                  setCatName(cat.name);
+                                  setCatCode(cat.code);
+                                  setCatDesc(cat.description || "");
+                                  setCatColor(cat.color || "violet");
+                                  setCatWhatsAppEnabled(cat.whatsapp_enabled ?? true);
+                                  setIsCategoryModalOpen(true);
+                                }}
+                                className={`h-7 w-7 rounded-full ${isHero
+                                  ? "bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
+                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                  }`}
+                                title="Edit Category"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteCategory(cat);
+                                }}
+                                className={`h-7 w-7 rounded-full ${isHero
+                                  ? "bg-white/10 text-rose-300 hover:bg-rose-500/30"
+                                  : "bg-slate-100 text-rose-500 hover:bg-rose-50"
+                                  }`}
+                                title="Delete Category"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
 
-                        {!isEmployee && (
+                        <h3 className={`text-2xl font-extrabold tracking-tight ${isHero ? "text-white" : "text-[#14104A]"}`}>
+                          {cat.name}
+                        </h3>
+                      </div>
+
+                      {/* Bottom Progress & Action Row */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between text-[11px] font-bold">
+                          <span className={isHero ? "text-indigo-100" : "text-slate-600"}>
+                            {catTasks.length} Task{catTasks.length === 1 ? "" : "s"} · {activeCount} active
+                          </span>
+                          <span className={isHero ? "text-white" : "text-slate-900"}>{progressPct}% complete</span>
+                        </div>
+                        <div className={`h-1.5 w-full rounded-full overflow-hidden ${isHero ? "bg-white/15" : "bg-slate-200"}`}>
                           <div
-                            className="flex items-center gap-1 opacity-80 group-hover:opacity-100"
-                            onClick={(e) => e.stopPropagation()}
+                            className={`h-full transition-all duration-500 ${isHero ? "bg-[#F5C13A]" : "bg-[#4F46E5]"}`}
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-end pt-1">
+                          <span
+                            className={`text-xs font-bold group-hover:translate-x-1 transition-all inline-flex items-center gap-1 ${isHero ? "text-white" : "text-[#14104A] group-hover:text-[#4F46E5]"
+                              }`}
                           >
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setWhatsAppContext({
-                                  open: true,
-                                  contextType: "category",
-                                  category: cat,
-                                });
-                              }}
-                              className="h-7 w-7 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                              title="Send WhatsApp Update for this Category"
-                            >
-                              <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingCategory(cat);
-                                setCatName(cat.name);
-                                setCatCode(cat.code);
-                                setCatDesc(cat.description || "");
-                                setCatColor(cat.color || "violet");
-                                setCatWhatsAppEnabled(cat.whatsapp_enabled ?? true);
-                                setIsCategoryModalOpen(true);
-                              }}
-                              className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100"
-                              title="Edit Category"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteCategory(cat);
-                              }}
-                              className="h-7 w-7 rounded-lg text-rose-400 hover:text-rose-700 hover:bg-rose-50"
-                              title="Delete Category"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        )}
+                            <span>Open Sub-groups Kanban</span>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
                       </div>
                     </div>
+                  );
+                })}
 
-                    {/* Bottom Progress & Action Row */}
-                    <div className="p-4 bg-slate-50 border-t border-slate-200 rounded-b-[22px] space-y-2">
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span className="text-slate-600">
-                          {catTasks.length} Task{catTasks.length === 1 ? "" : "s"} · {activeCount} active
-                        </span>
-                        <span className="text-slate-800">{progressPct}% complete</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full ${theme.bar} transition-all duration-500`}
-                          style={{ width: `${progressPct}%` }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-end pt-1">
-                        <span className="text-xs font-extrabold text-[#111827] group-hover:text-violet-700 group-hover:translate-x-1 transition-all inline-flex items-center gap-1">
-                          <span>Open Sub-groups Kanban</span>
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                    </div>
-                  </Card>
-                );
-              })}
+              {!isEmployee && (
+                <div
+                  onClick={() => {
+                    setEditingCategory(null);
+                    setCatName("");
+                    setCatCode("");
+                    setCatDesc("");
+                    setCatColor("violet");
+                    setIsCategoryModalOpen(true);
+                  }}
+                  className="cursor-pointer rounded-[20px] border-2 border-dashed border-[#D9D6F5] hover:border-[#4F46E5] p-6 text-center bg-[#FAF9FD] hover:bg-[#EEEDFB]/50 transition-all flex flex-col items-center justify-center gap-2 min-h-[200px]"
+                >
+                  <div className="h-10 w-10 rounded-full bg-[#EEEDFB] text-[#4F46E5] flex items-center justify-center">
+                    <Plus className="h-5 w-5" />
+                  </div>
+                  <span className="text-sm font-bold text-[#14104A]">Add Category</span>
+                </div>
+              )}
 
-            {categories.length === 0 && (
-              <div className="col-span-full rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50/50 p-12 text-center space-y-4">
-                <div className="h-12 w-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto text-slate-400 shadow-xs">
-                  <FolderTree className="h-6 w-6 text-violet-600" />
+              {categories.length === 0 && (
+                <div className="col-span-full rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50/50 p-12 text-center space-y-4">
+                  <div className="h-12 w-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto text-slate-400 shadow-xs">
+                    <FolderTree className="h-6 w-6 text-violet-600" />
+                  </div>
+                  <div className="max-w-md mx-auto space-y-1">
+                    <h3 className="text-base font-extrabold text-slate-900">No Categories Created Yet</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Get started by creating your practice categories (e.g. Taxation, Audit, Corporate). Each category can have dedicated sub-groups and Kanban task boards.
+                    </p>
+                  </div>
+                  {!isEmployee && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setEditingCategory(null);
+                        setCatName("");
+                        setCatCode("");
+                        setCatDesc("");
+                        setCatColor("violet");
+                        setIsCategoryModalOpen(true);
+                      }}
+                      size="sm"
+                      className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-xl shadow-xs font-bold"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Create First Category</span>
+                    </Button>
+                  )}
                 </div>
-                <div className="max-w-md mx-auto space-y-1">
-                  <h3 className="text-base font-extrabold text-slate-900">No Categories Created Yet</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    Get started by creating your practice categories (e.g. Taxation, Audit, Corporate). Each category can have dedicated sub-groups and Kanban task boards.
-                  </p>
-                </div>
-                {!isEmployee && (
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setEditingCategory(null);
-                      setCatName("");
-                      setCatCode("");
-                      setCatDesc("");
-                      setCatColor("violet");
-                      setIsCategoryModalOpen(true);
-                    }}
-                    size="sm"
-                    className="bg-neutral-900 hover:bg-black text-white gap-1.5 rounded-xl shadow-xs font-bold"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>Create First Category</span>
-                  </Button>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1491,11 +1575,17 @@ function TasksContent() {
       {/* LEVEL 2: KANBAN BOARD VIEW (EACH SUB-GROUP = ONE KANBAN COLUMN)            */}
       {/* ========================================================================= */}
       {viewMode === "category" && selectedCategory && (
-        <div className="space-y-6">
+        <div className="rounded-[28px] border border-[#E6E4F0] bg-white p-6 sm:p-8 shadow-[0_12px_36px_rgba(30,30,79,0.06)] space-y-6">
           {/* Header */}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
+              <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-2" />
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-indigo-800">
+                <span>Tasks</span>
+                <span>&rsaquo;</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#EEEDFB] text-[#2B2A8F]">{selectedCategory.code}</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14104A]">
                 {selectedCategory.name}
               </h1>
             </div>
@@ -1508,7 +1598,7 @@ function TasksContent() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-9 px-3 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 gap-2 shadow-xs"
+                    className="h-9 px-4 rounded-full border-[#E6E4F0] bg-white hover:bg-slate-50 text-xs font-bold text-[#14104A] gap-2 shadow-xs"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
                     <span>
@@ -1562,7 +1652,6 @@ function TasksContent() {
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
-                    variant="outline"
                     onClick={() => {
                       setEditingSubCategory(null);
                       setSubName("");
@@ -1571,13 +1660,24 @@ function TasksContent() {
                       setIsSubCategoryModalOpen(true);
                     }}
                     size="sm"
-                    className="h-9 rounded-xl border-slate-300 bg-white text-xs font-bold gap-1.5 shadow-xs"
+                    className="h-9 px-4 rounded-full bg-[#14104A] hover:bg-[#1E1968] text-white text-xs font-bold gap-1.5 shadow-xs"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add Sub-group</span>
                   </Button>
                 </div>
               )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => updateSelectedCategory(null)}
+                className="h-9 px-4 rounded-full border-[#E6E4F0] bg-white hover:bg-slate-50 text-xs font-bold text-[#14104A] gap-1.5 shadow-xs"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Categories</span>
+              </Button>
             </div>
           </div>
 
@@ -1623,6 +1723,14 @@ function TasksContent() {
               </div>
             </div>
           )}
+
+          {/* FIND & FILTER Section */}
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-800 shrink-0">
+              Find &amp; Filter
+            </span>
+            <div className="h-px flex-1 bg-[#E6E4F0]" />
+          </div>
 
           {/* Filter and Search Bar */}
           <Card className="shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-[24px]">
@@ -1696,6 +1804,14 @@ function TasksContent() {
             </CardContent>
           </Card>
 
+          {/* SUB-GROUPS Section */}
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-800 shrink-0">
+              Sub-groups
+            </span>
+            <div className="h-px flex-1 bg-[#E6E4F0]" />
+          </div>
+
           {/* ===================================================================== */}
           {/* VIEW 1: SUB-GROUPS KANBAN BOARD (CATEGORY WISE)                        */}
           {/* ===================================================================== */}
@@ -1761,6 +1877,7 @@ function TasksContent() {
                         });
 
                         const isDropOver = dragOverSubGroupId === sub.id;
+                        const isNavyCol = sIdx % 2 === 0;
 
                         return (
                           <div
@@ -1785,11 +1902,18 @@ function TasksContent() {
                             }}
                             className={`rounded-[24px] border-[1.5px] transition-all flex flex-col max-h-[82vh] ${isDropOver
                               ? "border-neutral-900 bg-slate-100/90 shadow-md ring-2 ring-violet-500/20"
-                              : "border-slate-300 bg-slate-50/70"
+                              : isNavyCol
+                                ? "border-[#D9D6F5] bg-[#EEEDFB]/35"
+                                : "border-[#F3DFA6] bg-[#FDF1D6]/35"
                               }`}
                           >
                             {/* Column Header */}
-                            <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-1.5">
+                            <div
+                              className={`p-4 border-b rounded-t-[22px] space-y-1.5 ${isNavyCol
+                                ? "bg-gradient-to-br from-[#14104A] to-[#27177A] text-white border-[#14104A]/20"
+                                : "bg-[#FDF1D6] text-[#7A3B00] border-[#F3DFA6]"
+                                }`}
+                            >
                               <div className="flex items-center justify-between gap-2">
                                 {inlineEditingSubId === sub.id ? (
                                   <div className="flex items-center gap-1.5 w-full">

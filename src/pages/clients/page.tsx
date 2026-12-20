@@ -249,33 +249,33 @@ export default function ClientsListPage() {
                 className="block group h-full"
               >
                 <Card
-                  className="h-full min-h-[210px] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] group-hover:bg-[#17154a] group-hover:border-[#2d2c80] group-hover:shadow-[0_14px_30px_rgba(23,21,74,0.3)] transition-all duration-500 ease-out cursor-pointer"
+                  className="h-full min-h-[210px] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] group-hover:bg-[#17154a] group-hover:border-[#2d2c80] group-hover:shadow-[0_14px_30px_rgba(23,21,74,0.3)] group-active:bg-[#17154a] group-active:border-[#2d2c80] group-active:shadow-[0_14px_30px_rgba(23,21,74,0.3)] group-active:scale-[0.99] transition-all duration-1000 ease-in-out cursor-pointer touch-manipulation"
                 >
                   <CardContent className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                     {/* Top Row: Name/Code & Status Pill */}
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="min-w-0 flex-1">
-                        <span className="text-[15px] font-bold text-[#111827] group-hover:text-white transition-colors duration-300 leading-snug block">
+                        <span className="text-[15px] font-bold text-[#111827] group-hover:text-white group-active:text-white transition-colors duration-700 leading-snug block">
                           {client.client_name}
                         </span>
                         <div className="mt-2.5 space-y-2 text-[12px] leading-relaxed">
-                          <div className="font-mono text-[#6b7280] group-hover:text-[#C7D2FE] transition-colors duration-300">
+                          <div className="font-mono text-[#6b7280] group-hover:text-[#C7D2FE] group-active:text-[#C7D2FE] transition-colors duration-700">
                             {client.client_code}
                           </div>
                           {client.constitution && (
                             <span
-                              className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold transition-colors duration-300 ${getConstitutionBadgeClass(client.constitution)}`}
+                              className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold transition-colors duration-700 ${getConstitutionBadgeClass(client.constitution)}`}
                             >
                               {client.constitution}
                             </span>
                           )}
                           {folderName && (
-                            <div className="font-mono text-slate-700 group-hover:text-white/90 transition-colors duration-300 font-semibold truncate">
+                            <div className="font-mono text-slate-700 group-hover:text-white/90 group-active:text-white/90 transition-colors duration-700 font-semibold truncate">
                               {folderName}
                             </div>
                           )}
                           {client.reference_name && (
-                            <div className="font-sans text-[#9A7B3A] group-hover:text-[#E6C98B] group-hover:border-white/15 transition-colors duration-300 font-semibold truncate pt-2.5 mt-2.5 border-t border-black/5">
+                            <div className="font-sans text-[#9A7B3A] group-hover:text-[#E6C98B] group-hover:border-white/15 group-active:text-[#E6C98B] group-active:border-white/15 transition-colors duration-700 font-semibold truncate pt-2.5 mt-2.5 border-t border-black/5">
                               Ref: {client.reference_name}
                             </div>
                           )}
