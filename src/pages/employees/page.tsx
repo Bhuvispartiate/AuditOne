@@ -15,6 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { pmsStore } from "@/lib/data/store";
 import { formatDate } from "@/lib/utils";
+import { isSuperAdmin } from "@/lib/access";
 import { OnboardEmployeeModal } from "@/components/employees/onboard-employee-modal";
 import { EmployeeProfileModal } from "@/components/employees/employee-profile-modal";
 import { Employee } from "@/types";
@@ -108,89 +109,144 @@ export default function EmployeesListPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filteredEmployees.map((emp) => (
-            <Card
-              key={emp.id}
-              className="group rounded-[24px] border-[1.5px] border-slate-300 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_28px_rgba(17,24,39,0.07)] hover:border-neutral-900 transition-all duration-200 flex flex-col justify-between"
-            >
-              <CardContent className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                {/* Top Badges */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[11px] font-bold text-[#111827] bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-xl">
-                      {emp.employee_code}
-                    </span>
-                    <Badge variant="outline" className="text-[10px] rounded-full bg-blue-50 text-blue-700 border-blue-200">
-                      {emp.role_code || "EMPLOYEE"}
-                    </Badge>
-                    {emp.team_name && (
-                      <Badge variant="outline" className="text-[10px] rounded-full bg-indigo-50 text-indigo-700 border-indigo-200">
-                        {emp.team_name}
-                      </Badge>
-                    )}
-                  </div>
-                  <Badge
-                    variant={emp.employment_status === "Active" ? "success" : "secondary"}
-                    className="text-[10px] rounded-full shrink-0"
-                  >
-                    {emp.employment_status}
-                  </Badge>
-                </div>
+          {filteredEmployees.map((emp) => {
+            const desig = (emp.designation_name || emp.role_code || "").toLowerCase();
+            const isLevel2 = desig.includes("practice head");
+            const isLevel3 = !isLevel2 && (desig.includes("senior manager") || desig.includes("supervisor"));
+            const isLevel4 = !isLevel2 && !isLevel3 && desig.includes("senior consultant");
+            const isLevel5 = !isLevel2 && !isLevel3 && !isLevel4 && desig.includes("associate");
+            const isLevel6 = !isLevel2 && !isLevel3 && !isLevel4 && !isLevel5 && (desig.includes("articled") || desig.includes("trainee"));
+            const isDark =
+              !isLevel2 &&
+              !isLevel3 &&
+              !isLevel4 &&
+              !isLevel5 &&
+              !isLevel6 &&
+              (isSuperAdmin(emp) ||
+                desig.includes("admin") ||
+                desig.includes("managing partner") ||
+                desig.includes("director"));
 
-                {/* Employee Avatar & Name */}
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-11 w-11 border border-slate-300">
-                    <AvatarFallback className="bg-blue-100 text-blue-700 text-sm font-bold">
-                      {(emp.first_name?.[0] || "E") + (emp.last_name?.[0] || "")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProfileEmp(emp)}
-                      className="text-base font-extrabold text-[#111827] hover:text-[#1E1E56] transition-colors block truncate text-left cursor-pointer"
+            const cardClass = isDark
+              ? "bento-card-navy"
+              : isLevel2
+              ? "rounded-[20px] bg-gradient-to-br from-[#064E3B] to-[#047857] p-6 text-white shadow-md"
+              : isLevel3
+              ? "bento-card-lavender"
+              : isLevel4
+              ? "bento-card-amber"
+              : isLevel5
+              ? "rounded-[20px] border border-[#BAE6FD] bg-[#E0F2FE] p-6 text-[#0C4A6E] shadow-[0_4px_16px_rgba(30,30,79,0.04)]"
+              : "bento-card";
+
+            const darkBg = isDark || isLevel2;
+
+            return (
+              <div
+                key={emp.id}
+                className={`${cardClass} rounded-[24px] p-6 space-y-5 flex flex-col justify-between transition-all hover:-translate-y-0.5`}
+              >
+                <div className="space-y-4">
+                  {/* Employee Avatar & Name */}
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      className={`h-12 w-12 rounded-full text-sm font-extrabold flex items-center justify-center shrink-0 ${
+                        darkBg
+                          ? "bg-[#F5C13A] text-[#14104A]"
+                          : isLevel4
+                          ? "bg-[#7A3B00] text-white"
+                          : isLevel5
+                          ? "bg-[#0369A1] text-white"
+                          : "bg-[#14104A] text-[#F5C13A]"
+                      }`}
                     >
-                      {emp.full_name}
-                    </button>
-                    <p className="text-xs font-semibold text-[#6b7280] truncate">
-                      {emp.designation_name || emp.role_code || "Staff Member"}
-                    </p>
+                      {(emp.first_name?.[0] || "E") + (emp.last_name?.[0] || "")}
+                    </div>
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProfileEmp(emp)}
+                        className={`text-lg font-extrabold transition-colors block truncate text-left cursor-pointer ${
+                          darkBg
+                            ? "text-white hover:text-[#F5C13A]"
+                            : isLevel4
+                            ? "text-[#7A3B00] hover:opacity-80"
+                            : isLevel5
+                            ? "text-[#0C4A6E] hover:opacity-80"
+                            : "text-[#14104A] hover:text-[#4F46E5]"
+                        }`}
+                      >
+                        {emp.full_name}
+                      </button>
+                      <p
+                        className={`text-xs font-bold uppercase tracking-wider truncate ${
+                          darkBg
+                            ? "text-white/75"
+                            : isLevel4
+                            ? "text-[#7A3B00]/80"
+                            : isLevel5
+                            ? "text-[#0369A1]"
+                            : "text-[#2B2A8F]"
+                        }`}
+                      >
+                        {emp.designation_name || emp.role_code || "Staff Member"}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                {/* Contact & Joining Box */}
-                <div className="grid grid-cols-1 gap-2 rounded-2xl bg-slate-50/80 border border-slate-300 p-3 text-xs">
-                  <div className="flex items-center gap-2 text-[#111827] truncate">
-                    <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                    <span className="truncate font-medium">{emp.email}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[#6b7280]">
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      {emp.mobile_number}
-                    </span>
-                    <span className="font-mono text-[10px]">
-                      Joined {formatDate(emp.joining_date)}
-                    </span>
+                  {/* Contact Box */}
+                  <div
+                    className={`grid grid-cols-1 gap-2 rounded-2xl px-4 py-3.5 text-xs ${
+                      darkBg
+                        ? "bg-white/10 border border-white/15 text-white/90"
+                        : "bg-white/70 border border-black/5 text-slate-800"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <Mail className={`h-3.5 w-3.5 shrink-0 ${darkBg ? "text-white/70" : "text-slate-500"}`} />
+                      <span className="truncate font-medium">{emp.email}</span>
+                    </div>
+                    <div className={`flex items-center justify-between gap-2 ${darkBg ? "text-white/80" : "text-slate-600"}`}>
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <Phone className={`h-3.5 w-3.5 shrink-0 ${darkBg ? "text-white/70" : "text-slate-500"}`} />
+                        {emp.mobile_number || "—"}
+                      </span>
+                      <span className={`text-[11px] ${darkBg ? "text-white/70" : "text-slate-500"}`}>
+                        Joined {formatDate(emp.joining_date)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
                 {/* Footer Action */}
-                <div className="flex items-center justify-end pt-3 border-t border-[#f3f4f6]">
+                <div className="flex items-center justify-between pt-2">
+                  <span className={`text-xs truncate ${darkBg ? "text-white/75" : "text-slate-600"}`}>
+                    Reports to:{" "}
+                    <strong className={darkBg ? "text-white" : "text-slate-950"}>
+                      {emp.supervisor_name || "Managing Partner"}
+                    </strong>
+                  </span>
                   <Button
                     type="button"
-                    variant="secondary"
                     size="sm"
                     onClick={() => setSelectedProfileEmp(emp)}
-                    className="h-8 px-3.5 rounded-xl bg-[#E5E9F6] hover:bg-[#1E1E56] text-[#1E1E56] hover:text-white border border-[#CAD4ED] text-xs font-bold gap-1.5 transition-colors shadow-none cursor-pointer"
+                    style={{ color: darkBg ? "#14104A" : "#FFFFFF" }}
+                    className={`h-9 px-5 rounded-full text-xs font-bold transition-colors shadow-xs cursor-pointer ${
+                      darkBg
+                        ? "bg-white hover:bg-indigo-50 !text-[#14104A]"
+                        : isLevel4
+                        ? "bg-[#7A3B00] hover:bg-[#5E2D00] !text-white"
+                        : isLevel5
+                        ? "bg-[#0369A1] hover:bg-[#075985] !text-white"
+                        : "bg-[#4F46E5] hover:bg-[#4338CA] !text-white"
+                    }`}
                   >
-                    <Eye className="h-3.5 w-3.5" />
-                    <span>Profile</span>
+                    <span style={{ color: darkBg ? "#14104A" : "#FFFFFF" }}>Profile</span>
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+              </div>
+            );
+          })}
         </div>
       )}
 

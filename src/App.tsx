@@ -123,7 +123,7 @@ function EmployeeRouteGuard({ children }: { children: React.ReactNode }) {
   const isAuthenticated = pmsStore.isAuthenticated();
 
   if (!isAuthenticated && !isAuthRoute) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   const currentUser = pmsStore.getCurrentUser();
@@ -172,12 +172,14 @@ function SupabaseAuthListener() {
         // 2. Fetch authoritative database state from Supabase
         await pmsStore.loadAllFromSupabase();
 
-        // 3. If session user exists, authenticate them in pmsStore
+        // 3. If session user exists, authenticate them in pmsStore; otherwise bypass login for now
         if (email) {
           const fullName =
             (sessionData.session?.user?.user_metadata?.full_name as string | undefined) ||
             (sessionData.session?.user?.user_metadata?.name as string | undefined);
           pmsStore.signInWithEmail(email, fullName);
+        } else {
+          pmsStore.signInWithEmail("admin@auditone.local", "Admin");
         }
       } catch (err) {
         console.error("Initialization error:", err);
@@ -235,7 +237,7 @@ function RootRedirect() {
     }
     return <Navigate to="/dashboard" replace />;
   }
-  return <Navigate to="/login" replace />;
+  return <Navigate to="/dashboard" replace />;
 }
 
 export default function App() {
@@ -268,7 +270,7 @@ export default function App() {
         <EmployeeRouteGuard>
           <Routes>
           <Route path="/" element={<RootRedirect />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<Navigate to="/dashboard" replace />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/dashboard" element={<RoleBasedDashboard />} />
 
