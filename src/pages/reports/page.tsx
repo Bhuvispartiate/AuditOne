@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import {
   BarChart3,
   Download,
@@ -22,6 +23,15 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { toast } from "sonner";
 
 export default function ReportsPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("reports")) {
+    return <FeatureLockdown feature="reports" />;
+  }
+  return <ReportsPageInner />;
+}
+
+function ReportsPageInner() {
   const [reportType, setReportType] = useState("finance");
   const clients = pmsStore.getClients();
   const invoices = pmsStore.getInvoices();

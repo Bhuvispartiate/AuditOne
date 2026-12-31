@@ -91,7 +91,7 @@ export function ClientInvoiceDetailPage() {
               <div className="h-8 w-8 rounded-lg bg-[#19196F] text-white flex items-center justify-center font-bold text-xs">
                 LA
               </div>
-              <h2 className="text-lg font-extrabold text-[#19196F] tracking-tight">LINEAR AUDIT PRACTICE OS</h2>
+              <h2 className="text-lg font-extrabold text-[#19196F] tracking-tight">Audit One PRACTICE OS</h2>
             </div>
             <p className="text-xs text-slate-500">Chartered Accountants & Advisory Practice</p>
             <p className="text-[11px] text-slate-400">GSTIN: 27AABCL1234F1Z5 &bull; PAN: AABCL1234F</p>
@@ -224,7 +224,7 @@ export function ClientInvoiceDetailPage() {
             </span>
             <div className="text-slate-600 space-y-1 font-mono text-[11px] pt-1">
               <p>Bank: <span className="font-bold text-slate-800">HDFC Bank Ltd.</span></p>
-              <p>A/C Name: <span className="font-bold text-slate-800">Linear Audit & Practice OS</span></p>
+              <p>A/C Name: <span className="font-bold text-slate-800">Audit One & Practice OS</span></p>
               <p>A/C No: <span className="font-bold text-slate-800">50200088992211</span></p>
               <p>IFSC: <span className="font-bold text-slate-800">HDFC0001234</span></p>
               <p>Branch: <span className="text-slate-700">Nariman Point, Mumbai</span></p>

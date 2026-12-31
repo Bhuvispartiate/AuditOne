@@ -46,8 +46,8 @@ export function InvoiceScreenNav() {
   }, [pathname]);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-      <div className="relative inline-flex flex-wrap items-center gap-1 rounded-[18px] bg-[#13124A] p-1.5 shadow-[0_10px_28px_rgba(19,18,74,0.22)]">
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div className="relative inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#ECEBF6]/80 border border-[#E2E0F0] p-1">
         {/* Smoothly gliding white active pill */}
         <div
           aria-hidden="true"
@@ -56,7 +56,7 @@ export function InvoiceScreenNav() {
             width: `${indicator.width}px`,
             opacity: indicator.opacity,
           }}
-          className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-xl bg-white shadow-[0_4px_14px_rgba(255,255,255,0.22)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-white border border-[#E6E4F0] shadow-xs transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         />
 
         {tabs.map((tab) => {
@@ -72,13 +72,13 @@ export function InvoiceScreenNav() {
               ref={(node) => {
                 tabRefs.current[tab.href] = node;
               }}
-              className={`relative z-10 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${isActive
-                  ? "text-slate-950 font-bold"
-                  : "text-indigo-100/85 hover:text-white font-medium"
+              className={`relative z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${isActive
+                  ? "text-[#1E1E4F] font-extrabold"
+                  : "text-[#55557A] hover:text-[#1E1E4F] font-semibold"
                 }`}
             >
               <Icon
-                className={`h-3.5 w-3.5 transition-colors duration-200 ${isActive ? "text-[#4F46E5]" : "text-indigo-200"
+                className={`h-3.5 w-3.5 transition-colors duration-200 ${isActive ? "text-[#272769]" : "text-[#55557A]"
                   }`}
               />
               <span>{tab.label}</span>
@@ -91,9 +91,9 @@ export function InvoiceScreenNav() {
         <Link to="/invoices/new">
           <Button
             size="sm"
-            className="rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold gap-1.5 shadow-xs"
+            className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-xs"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5 text-[#E0A95C]" />
             <span>Generate Invoice</span>
           </Button>
         </Link>

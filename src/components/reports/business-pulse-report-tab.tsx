@@ -144,7 +144,7 @@ export function BusinessPulseReportTab() {
     }
   };
 
-  // Build PDF matching the existing Linear Audit Statement design
+  // Build PDF matching the existing Audit One Statement design
   const buildPdfDoc = () => {
     const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -163,7 +163,7 @@ export function BusinessPulseReportTab() {
 
     doc.setFontSize(9);
     doc.setTextColor(199, 210, 254);
-    doc.text("LINEAR AUDIT PRACTICE OS  •  CLIENT ENGAGEMENT STATEMENT", 40, 62);
+    doc.text("Audit One PRACTICE OS  •  CLIENT ENGAGEMENT STATEMENT", 40, 62);
 
     // 1. Reporting Overview & 2. Client Information
     doc.setFontSize(10);
@@ -336,7 +336,7 @@ export function BusinessPulseReportTab() {
         <div>
           <h2 className="text-lg font-extrabold text-[#14104A]">Business Pulse Report Generator</h2>
           <p className="text-xs text-slate-500">
-            Generate, preview, and distribute client Business Pulse statements using the Linear Audit design.
+            Generate, preview, and distribute client Business Pulse statements using the Audit One design.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

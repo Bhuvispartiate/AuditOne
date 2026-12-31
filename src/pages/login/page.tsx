@@ -51,7 +51,7 @@ export default function LoginPage() {
               data-splash-logo-target="true"
               className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md text-white font-black text-base tracking-tight shadow-xs"
             >
-              LA
+              AO
             </div>
           </div>
 
@@ -59,7 +59,7 @@ export default function LoginPage() {
           <div className="relative z-10 mt-10 md:mt-0">
             <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-3" />
             <h1 className="text-2xl font-extrabold tracking-tight text-white">
-              Linear Audit PMS
+              Audit One
             </h1>
             <p className="text-[10px] font-bold uppercase tracking-widest text-[#C7D2FE] mt-1.5">
               Enterprise Professional Services Suite
@@ -115,7 +115,7 @@ export default function LoginPage() {
 
           <div className="mt-5 text-center">
             <span className="text-[11px] font-medium text-slate-400">
-              Linear Audit PMS
+              Audit One
             </span>
           </div>
         </div>

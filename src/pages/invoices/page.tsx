@@ -21,9 +21,19 @@ import { pmsStore } from "@/lib/data/store";
 import { getInvoiceNetPayable } from "@/lib/invoice-template";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { InvoiceScreenNav } from "@/components/invoices/invoice-screen-nav";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { toast } from "sonner";
 
 export default function InvoicesListPage() {
+  const [, setVersion] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setVersion((v) => v + 1)), []);
+  if (pmsStore.isFeatureLocked("billing")) {
+    return <FeatureLockdown feature="billing" />;
+  }
+  return <InvoicesListPageInner />;
+}
+
+function InvoicesListPageInner() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [, setVersion] = useState(0);

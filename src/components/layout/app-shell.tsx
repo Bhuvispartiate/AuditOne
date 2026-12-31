@@ -6,6 +6,68 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { pmsStore } from "@/lib/data/store";
 import { ClientLayout } from "@/components/client-portal/client-layout";
+import { TrialBanner } from "@/components/subscription/trial-banner";
+import { TrialExpiredScreen } from "@/components/subscription/trial-expired-screen";
+import {
+  ClientHubNav,
+  TaskHubNav,
+  BillingHubNav,
+  AdminHubNav,
+} from "@/components/layout/hub-tabs-nav";
+import { isSuperAdmin } from "@/lib/access";
+
+function ActiveHubNav({ pathname }: { pathname: string }) {
+  if (isSuperAdmin(pmsStore.getCurrentUser())) return null;
+
+  if (
+    pathname === "/clients" ||
+    pathname.startsWith("/clients/") ||
+    pathname === "/vault" ||
+    pathname.startsWith("/vault/") ||
+    pathname === "/admin/client-directory" ||
+    pathname.startsWith("/admin/client-directory/")
+  ) {
+    return <ClientHubNav />;
+  }
+  if (
+    pathname === "/tasks" ||
+    pathname.startsWith("/tasks/") ||
+    pathname === "/services" ||
+    pathname.startsWith("/services/") ||
+    pathname === "/workflows" ||
+    pathname.startsWith("/workflows/")
+  ) {
+    return <TaskHubNav />;
+  }
+  if (
+    pathname === "/invoices" ||
+    pathname.startsWith("/invoices/") ||
+    pathname === "/receipts" ||
+    pathname.startsWith("/receipts/") ||
+    pathname === "/accounts-receivable" ||
+    pathname.startsWith("/accounts-receivable/") ||
+    pathname === "/finance" ||
+    pathname.startsWith("/finance/")
+  ) {
+    return <BillingHubNav />;
+  }
+  if (
+    pathname === "/employees" ||
+    pathname.startsWith("/employees/") ||
+    pathname === "/management" ||
+    pathname === "/attendance" ||
+    pathname.startsWith("/attendance/") ||
+    pathname === "/trackers" ||
+    pathname.startsWith("/trackers/") ||
+    pathname === "/documents" ||
+    pathname.startsWith("/documents/") ||
+    pathname === "/reports" ||
+    pathname.startsWith("/reports/")
+  ) {
+    return <AdminHubNav />;
+  }
+  return null;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,6 +115,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isAuthPage = pathname ? (pathname.startsWith("/login") || pathname.startsWith("/auth")) : false;
   const isClientPortal = pathname ? (pathname === "/client" || pathname.startsWith("/client/")) : false;
+
+  if (!isAuthPage && pmsStore.isAuthenticated() && pmsStore.isTrialExpired()) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TrialExpiredScreen />
+        <Toaster position="top-right" richColors />
+      </QueryClientProvider>
+    );
+  }
 
   if (isAuthPage) {
     return (
@@ -111,6 +182,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <main className="flex-1 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6 bg-[#F6F5FB] print:overflow-visible print:p-0 print:bg-white">
             <div className="mx-auto max-w-[1680px]">
+              <TrialBanner />
+              <ActiveHubNav pathname={pathname || ""} />
               {children}
             </div>
           </main>

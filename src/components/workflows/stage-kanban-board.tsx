@@ -813,13 +813,25 @@ export function StageKanbanBoard({
                         (ss.tasks || []).forEach((t) => stageTasks.push(t));
                       });
 
+                      const isNavyCol = sIdx % 2 === 0;
+
                       return (
                         <div
                           key={stage.id}
-                          className="rounded-[24px] border-[1.5px] border-slate-300 bg-slate-50/70 flex flex-col max-h-[75vh]"
+                          className={`rounded-[24px] border-[1.5px] flex flex-col max-h-[75vh] ${
+                            isNavyCol
+                              ? "border-[#D9D6F5] bg-[#EEEDFB]/35"
+                              : "border-[#F3DFA6] bg-[#FDF1D6]/35"
+                          }`}
                         >
                           {/* Stage Kanban Column Header */}
-                          <div className="p-4 border-b border-slate-200 bg-white rounded-t-[22px] space-y-2">
+                          <div
+                            className={`p-4 border-b rounded-t-[22px] space-y-2 ${
+                              isNavyCol
+                                ? "bg-gradient-to-br from-[#14104A] to-[#27177A] text-white border-[#14104A]/20"
+                                : "bg-[#FDF1D6] text-[#7A3B00] border-[#F3DFA6]"
+                            }`}
+                          >
                             <div className="flex items-center justify-between gap-2">
                               {!isEmployee && editingStageId === stage.id ? (
                                 <div className="flex items-center gap-1.5 w-full">

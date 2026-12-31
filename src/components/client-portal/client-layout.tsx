@@ -150,7 +150,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
                   className="font-extrabold !text-white tracking-tight text-[15px] leading-tight"
                   style={{ color: "#FFFFFF" }}
                 >
-                  Linear Audit
+                  Audit One
                 </span>
                 <span
                   className="text-[10px] font-bold text-[#C7D2FE] uppercase tracking-widest mt-0.5"

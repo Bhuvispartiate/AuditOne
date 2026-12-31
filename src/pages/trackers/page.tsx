@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { pmsStore } from "@/lib/data/store";
 import { isEmployeeRestricted } from "@/lib/access";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { TrackerCategory, TrackerItem } from "@/types";
 import { toast } from "sonner";
 
@@ -73,6 +74,15 @@ function getDomainFromUrl(url: string): string {
 }
 
 export default function TrackersPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("trackers")) {
+    return <FeatureLockdown feature="trackers" />;
+  }
+  return <TrackersPageInner />;
+}
+
+function TrackersPageInner() {
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);

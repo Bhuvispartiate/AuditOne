@@ -78,9 +78,23 @@ import {
   EmployeeDashboardConfig,
   WorkpaperItem,
   ReconciliationItem,
+  TrialSettings,
+  TrialClientAccount,
+  TrialFeatureKey,
+  UpgradeRequest,
+  UpgradeRequestStatus,
 } from "@/types";
 import {
+  createDefaultTrialSettings,
+  findMatchingTrialAccount,
+  isFeatureLockedForUser,
+  isTrialExpiredForUser,
+  checkTrialLimit,
+  TrialLimitResource,
+} from "@/lib/subscription";
+import {
   isAdminUser,
+  isSuperAdmin,
   isEmployeeRestricted,
   isClientUser,
   getEffectiveEmployeeTier,
@@ -206,6 +220,13 @@ import {
   saveWorkpapersToDb,
   fetchReconciliationsFromDb,
   saveReconciliationsToDb,
+  fetchTrialSettingsFromDb,
+  upsertTrialSettingsInDb,
+  fetchTrialAccountsFromDb,
+  upsertTrialAccountInDb,
+  deleteTrialAccountInDb,
+  fetchUpgradeRequestsFromDb,
+  upsertUpgradeRequestInDb,
   ensureUuid,
   isUuid,
 } from "@/lib/supabase/db";
@@ -296,7 +317,7 @@ const DEFAULT_SYSTEM_ADMIN: Employee = {
   first_name: "Super",
   last_name: "Admin",
   full_name: "System Administrator",
-  email: SUPERADMIN_EMAIL,
+  email: SUPERADMIN_EMAIL.split(",")[0]?.trim() || SUPERADMIN_EMAIL,
   mobile_number: "+91 98000 00000",
   designation_id: "desig-dir",
   designation_name: "Managing Partner / Director",
@@ -396,6 +417,10 @@ class PMSDataStore {
   private employeeTierConfigs: Map<string, EmployeeDashboardConfig> = new Map();
   private workpapers: WorkpaperItem[] = [];
   private reconciliations: ReconciliationItem[] = [];
+  private trialSettings: TrialSettings = createDefaultTrialSettings();
+  private trialAccounts: TrialClientAccount[] = [];
+  private upgradeRequests: UpgradeRequest[] = [];
+  private activeIsolatedTrialId: string | null = null;
   private currentUser: Employee = DEFAULT_SYSTEM_ADMIN;
   private authenticated: boolean = false;
   private listeners: Set<() => void> = new Set();
@@ -509,6 +534,39 @@ class PMSDataStore {
       return;
     }
     try {
+      // 1. Always fetch trial settings & trial accounts first to check workspace isolation
+      const [dbTrialSettings, dbTrialAccounts, dbUpgradeRequests] = await Promise.all([
+        fetchTrialSettingsFromDb().catch((e) => { console.warn("Direct Supabase fetch trial_settings failed:", e); return null; }),
+        fetchTrialAccountsFromDb().catch((e) => { console.warn("Direct Supabase fetch trial_accounts failed:", e); return null; }),
+        fetchUpgradeRequestsFromDb().catch((e) => { console.warn("Direct Supabase fetch upgrade_requests failed:", e); return null; }),
+      ]);
+      if (dbTrialSettings !== null) {
+        this.trialSettings = dbTrialSettings;
+        this.saveTrialSettingsToStorage();
+      }
+      if (dbTrialAccounts !== null) {
+        this.trialAccounts = dbTrialAccounts;
+        this.saveTrialAccountsToStorage();
+      }
+      if (dbUpgradeRequests !== null) {
+        this.upgradeRequests = dbUpgradeRequests;
+        this.saveUpgradeRequestsToStorage();
+      }
+
+      const activeTrialAcc = !isSuperAdmin(this.currentUser)
+        ? findMatchingTrialAccount(this.currentUser, this.getTrialAccounts())
+        : null;
+
+      // If this user is a provisioned Trial Firm, isolate their workspace completely:
+      // never show shared/mock/other-firm data from Supabase.
+      if (activeTrialAcc && activeTrialAcc.status !== "converted") {
+        this.loadIsolatedTrialWorkspace(activeTrialAcc);
+        this.isStoreLoaded = true;
+        this.notify();
+        return;
+      }
+      this.activeIsolatedTrialId = null;
+
       const isAdmin = isAdminUser(this.currentUser);
       const [
         clients,
@@ -723,7 +781,97 @@ class PMSDataStore {
     };
   }
 
+  private loadIsolatedTrialWorkspace(account: TrialClientAccount): void {
+    this.activeIsolatedTrialId = account.id;
+    // Reset all shared/mock data to clean empty state
+    this.clients = [];
+    this.services = [];
+    this.engagements = [];
+    this.projects = [];
+    this.tasks = [];
+    this.workflows = [];
+    this.invoices = [];
+    this.payments = [];
+    this.documents = [];
+    this.documentFolders = [];
+    this.notifications = [];
+    this.activityLogs = [];
+    this.universalRecycleBin = [];
+    this.attendanceRecords = [];
+    this.taskCategories = [];
+    this.vaultCredentials = [];
+    this.vaultCategories = [];
+    this.vaultAuditLogs = [];
+    this.invoiceRequests = [];
+    this.recurringInvoices = [];
+    this.bulkBatches = [];
+    this.approvalLogs = [];
+    this.clientPortalSettings = [];
+    this.clientDashboardGraphs = [];
+    this.clientTaskActivities = [];
+    this.trackerCategories = [];
+    this.trackerItems = [];
+    this.taskBillingPayloads = [];
+    this.receipts = [];
+    this.clientAdvanceLedger = [];
+    this.bulkInvoiceTemplates = [];
+    this.workpapers = [];
+    this.reconciliations = [];
+    this.teams = [];
+    this.taskComments = [];
+    this.employees = this.currentUser ? [this.currentUser] : [];
+
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        const raw = window.localStorage.getItem(`pms_trial_workspace_${account.id}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (Array.isArray(parsed.clients)) this.clients = parsed.clients;
+            if (Array.isArray(parsed.services)) this.services = parsed.services;
+            if (Array.isArray(parsed.engagements)) this.engagements = parsed.engagements;
+            if (Array.isArray(parsed.projects)) this.projects = parsed.projects;
+            if (Array.isArray(parsed.tasks)) this.tasks = parsed.tasks;
+            if (Array.isArray(parsed.workflows)) this.workflows = parsed.workflows;
+            if (Array.isArray(parsed.invoices)) this.invoices = parsed.invoices;
+            if (Array.isArray(parsed.payments)) this.payments = parsed.payments;
+            if (Array.isArray(parsed.employees) && parsed.employees.length > 0) {
+              this.employees = parsed.employees;
+            }
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+  }
+
+  private saveIsolatedTrialWorkspace(): void {
+    if (!this.activeIsolatedTrialId) return;
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        window.localStorage.setItem(
+          `pms_trial_workspace_${this.activeIsolatedTrialId}`,
+          JSON.stringify({
+            clients: this.clients,
+            services: this.services,
+            engagements: this.engagements,
+            projects: this.projects,
+            tasks: this.tasks,
+            workflows: this.workflows,
+            invoices: this.invoices,
+            payments: this.payments,
+            employees: this.employees,
+          })
+        );
+      } catch {
+        // ignore quota errors
+      }
+    }
+  }
+
   private notify() {
+    this.saveIsolatedTrialWorkspace();
     this.listeners.forEach((listener) => {
       try {
         listener();
@@ -1095,6 +1243,12 @@ class PMSDataStore {
     newClient: Omit<Client, "id" | "client_code" | "created_at" | "updated_at">,
     options?: { skipDefaultProject?: boolean }
   ): Promise<Client> {
+    const limitCheck = this.checkTrialResourceLimit("clients");
+    if (!limitCheck.allowed) {
+      throw new Error(
+        `Free Trial limit reached: maximum ${limitCheck.limit} clients allowed. Upgrade to AuditOne Pro to add more clients.`
+      );
+    }
     const client_code = (newClient as any).client_code?.trim() || this.getNextClientCode();
     const id = ensureUuid();
     const trimmedNick = newClient.nick_name?.trim() || "";
@@ -2332,6 +2486,14 @@ class PMSDataStore {
   async addTask(
     taskData: Omit<Task, "id" | "task_code" | "created_at" | "comments_count" | "attachments_count">
   ): Promise<Task> {
+    if (!taskData.workflow_id && taskData.category_id !== "cat-workflow") {
+      const limitCheck = this.checkTrialResourceLimit("tasks");
+      if (!limitCheck.allowed) {
+        throw new Error(
+          `Free Trial limit reached: maximum ${limitCheck.limit} tasks allowed. Upgrade to AuditOne Pro to create more tasks.`
+        );
+      }
+    }
     const existingCodes = new Set(this.tasks.map((t) => t.task_code));
     let topCount = this.tasks.filter((t) => !t.parent_task_id).length + 1;
     let task_code = `TSK-${String(topCount).padStart(3, "0")}`;
@@ -5050,6 +5212,14 @@ class PMSDataStore {
     const existingIndex = this.employees.findIndex(
       (e) => (e.email || "").trim().toLowerCase() === normalizedEmail
     );
+    if (existingIndex === -1) {
+      const limitCheck = this.checkTrialResourceLimit("employees");
+      if (!limitCheck.allowed) {
+        throw new Error(
+          `Free Trial limit reached: maximum ${limitCheck.limit} employees allowed. Upgrade to AuditOne Pro to onboard more staff.`
+        );
+      }
+    }
 
     // Compute max existing employee numeric code to guarantee zero code collisions
     let maxNum = 0;
@@ -5168,17 +5338,17 @@ class PMSDataStore {
         full_name: fullName,
         email: normalizedEmail,
         mobile_number: input.mobile_number?.trim() || "—",
-        designation_name: input.designation_name?.trim() || "Practice Admin",
+        designation_name: input.designation_name?.trim() || "Super Admin",
         joining_date: new Date().toISOString().slice(0, 10),
         employment_status: "Active",
         is_active: true,
-        role_code: "ADMIN",
+        role_code: "SUPER_ADMIN",
         assigned_projects_count: 0,
         assigned_tasks_count: 0,
         completed_tasks_count: 0,
       });
       this.addActivityLog(
-        `Created Admin account: ${created.full_name} (${created.email})`,
+        `Created Super Admin account: ${created.full_name} (${created.email})`,
         "admin",
         created.id
       );
@@ -5202,16 +5372,15 @@ class PMSDataStore {
       return { ok: false, error: "Employee not found." };
     }
     const target = this.employees[idx];
-    if (isSuperAdminEmail(target.email) || target.role_code === "SUPER_ADMIN") {
-      return { ok: false, error: "Primary Super Admin role cannot be modified." };
-    }
-    if (roleCode === "SUPER_ADMIN") {
-      return { ok: false, error: "Only the configured Super Admin holds SUPER_ADMIN." };
+    if (isSuperAdminEmail(target.email)) {
+      return { ok: false, error: "Root configured Super Admin role cannot be modified." };
     }
 
     const previousRole = target.role_code || "EMPLOYEE";
     const designationName =
-      roleCode === "ADMIN" && !target.designation_name
+      roleCode === "SUPER_ADMIN" && !target.designation_name
+        ? "Super Admin"
+        : roleCode === "ADMIN" && !target.designation_name
         ? "Practice Admin"
         : target.designation_name;
 
@@ -8013,6 +8182,240 @@ class PMSDataStore {
       totalReceived,
       totalOutstanding,
     };
+  }
+
+  // ==========================================================================
+  // TRIAL & FEATURE LOCKDOWN MANAGEMENT
+  // ==========================================================================
+
+  private saveTrialSettingsToStorage(): void {
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        window.localStorage.setItem("pms_trial_settings_v1", JSON.stringify(this.trialSettings));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }
+
+  private saveTrialAccountsToStorage(): void {
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        window.localStorage.setItem("pms_trial_accounts_v1", JSON.stringify(this.trialAccounts));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }
+
+  getTrialSettings(): TrialSettings {
+    if (typeof window !== "undefined" && window.localStorage && !this.isStoreLoaded) {
+      try {
+        const raw = window.localStorage.getItem("pms_trial_settings_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            this.trialSettings = { ...createDefaultTrialSettings(), ...parsed };
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    return this.trialSettings;
+  }
+
+  getTrialAccounts(): TrialClientAccount[] {
+    if (typeof window !== "undefined" && window.localStorage && !this.isStoreLoaded && this.trialAccounts.length === 0) {
+      try {
+        const raw = window.localStorage.getItem("pms_trial_accounts_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            this.trialAccounts = parsed;
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    return this.trialAccounts;
+  }
+
+  getActiveUserTrialAccount(): TrialClientAccount | null {
+    return findMatchingTrialAccount(this.currentUser, this.getTrialAccounts());
+  }
+
+  isFeatureLocked(feature: TrialFeatureKey): boolean {
+    const settings = this.getTrialSettings();
+    const account = this.getActiveUserTrialAccount();
+    return isFeatureLockedForUser(settings, this.currentUser, feature, account);
+  }
+
+  isTrialExpired(): boolean {
+    const settings = this.getTrialSettings();
+    const account = this.getActiveUserTrialAccount();
+    return isTrialExpiredForUser(settings, this.currentUser, account);
+  }
+
+  checkTrialResourceLimit(
+    resource: TrialLimitResource
+  ): { allowed: boolean; limit: number | null; current: number } {
+    const settings = this.getTrialSettings();
+    const account = this.getActiveUserTrialAccount();
+    const current =
+      resource === "clients"
+        ? this.clients.length
+        : resource === "employees"
+        ? this.employees.length
+        : this.tasks.filter((t) => !t.workflow_id && t.category_id !== "cat-workflow").length;
+
+    return checkTrialLimit(settings, this.currentUser, resource, current, account);
+  }
+
+  async updateTrialSettings(patch: Partial<TrialSettings>): Promise<TrialSettings> {
+    const next: TrialSettings = {
+      ...this.getTrialSettings(),
+      ...patch,
+      locked_features: {
+        ...this.getTrialSettings().locked_features,
+        ...(patch.locked_features || {}),
+      },
+      updated_at: new Date().toISOString(),
+      updated_by: this.currentUser?.email || this.currentUser?.full_name,
+    };
+    this.trialSettings = next;
+    this.saveTrialSettingsToStorage();
+    this.notify();
+
+    if (isSupabaseConfigured()) {
+      await upsertTrialSettingsInDb(next);
+    }
+    return next;
+  }
+
+  async upsertTrialAccount(
+    input: Omit<TrialClientAccount, "id" | "created_at" | "updated_at"> & {
+      id?: string;
+      created_at?: string;
+    }
+  ): Promise<TrialClientAccount> {
+    const now = new Date().toISOString();
+    const id = input.id || ensureUuid();
+    const existing = this.trialAccounts.find((a) => a.id === id);
+
+    const record: TrialClientAccount = {
+      ...input,
+      id,
+      created_at: existing?.created_at || input.created_at || now,
+      updated_at: now,
+      created_by: existing?.created_by || this.currentUser?.email,
+    };
+
+    const idx = this.trialAccounts.findIndex((a) => a.id === id);
+    if (idx !== -1) {
+      this.trialAccounts = this.trialAccounts.map((a, i) => (i === idx ? record : a));
+    } else {
+      this.trialAccounts = [record, ...this.trialAccounts];
+    }
+
+    this.saveTrialAccountsToStorage();
+    this.notify();
+
+    if (isSupabaseConfigured()) {
+      await upsertTrialAccountInDb(record);
+    }
+    return record;
+  }
+
+  async deleteTrialAccount(id: string): Promise<void> {
+    this.trialAccounts = this.trialAccounts.filter((a) => a.id !== id);
+    this.saveTrialAccountsToStorage();
+    this.notify();
+
+    if (isSupabaseConfigured()) {
+      await deleteTrialAccountInDb(id);
+    }
+  }
+
+  private saveUpgradeRequestsToStorage(): void {
+    if (typeof window !== "undefined" && window.localStorage) {
+      try {
+        window.localStorage.setItem("pms_upgrade_requests_v1", JSON.stringify(this.upgradeRequests));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }
+
+  getUpgradeRequests(): UpgradeRequest[] {
+    if (typeof window !== "undefined" && window.localStorage && !this.isStoreLoaded && this.upgradeRequests.length === 0) {
+      try {
+        const raw = window.localStorage.getItem("pms_upgrade_requests_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            this.upgradeRequests = parsed;
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    return this.upgradeRequests;
+  }
+
+  async submitUpgradeRequest(params?: {
+    requestedFeature?: string;
+    notes?: string;
+  }): Promise<UpgradeRequest> {
+    const activeAcc = this.getActiveUserTrialAccount();
+    const settings = this.getTrialSettings();
+    const user = this.currentUser;
+
+    const req: UpgradeRequest = {
+      id: ensureUuid(),
+      firm_name:
+        activeAcc?.firm_name ||
+        settings.firm_name ||
+        user?.designation_name ||
+        "Trial Firm",
+      requester_name: user?.full_name || activeAcc?.contact_name || "Trial User",
+      requester_email: user?.email || activeAcc?.login_email || "",
+      requester_phone: user?.mobile_number || activeAcc?.contact_phone || undefined,
+      requested_feature: params?.requestedFeature || "general",
+      trial_account_id: activeAcc?.id,
+      status: "pending",
+      notes: params?.notes,
+      created_at: new Date().toISOString(),
+    };
+
+    this.upgradeRequests = [req, ...this.upgradeRequests];
+    this.saveUpgradeRequestsToStorage();
+    this.notify();
+
+    if (isSupabaseConfigured()) {
+      await upsertUpgradeRequestInDb(req);
+    }
+    return req;
+  }
+
+  async updateUpgradeRequestStatus(
+    id: string,
+    status: UpgradeRequestStatus
+  ): Promise<void> {
+    const target = this.upgradeRequests.find((r) => r.id === id);
+    if (!target) return;
+    const updated: UpgradeRequest = { ...target, status };
+    this.upgradeRequests = this.upgradeRequests.map((r) =>
+      r.id === id ? updated : r
+    );
+    this.saveUpgradeRequestsToStorage();
+    this.notify();
+
+    if (isSupabaseConfigured()) {
+      await upsertUpgradeRequestInDb(updated);
+    }
   }
 }
 

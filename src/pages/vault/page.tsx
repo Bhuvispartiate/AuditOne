@@ -60,6 +60,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import {
   isEmployeeRestricted,
   isSuperAdmin,
@@ -180,6 +181,15 @@ const PORTAL_PRESETS = [
 ];
 
 export default function VaultPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("vault")) {
+    return <FeatureLockdown feature="vault" />;
+  }
+  return <VaultPageInner />;
+}
+
+function VaultPageInner() {
   const [, setTick] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
 

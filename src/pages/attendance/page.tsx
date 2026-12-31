@@ -32,6 +32,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { isEmployeeRestricted } from "@/lib/access";
 import { formatDistance, getBrowserCoordinates } from "@/lib/geo";
 import { formatDate, formatDateTime } from "@/lib/utils";
@@ -40,6 +41,15 @@ import { toast } from "sonner";
 import { FaceCaptchaDialog } from "./face-captcha-dialog";
 
 export default function AttendancePage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("attendance")) {
+    return <FeatureLockdown feature="attendance" />;
+  }
+  return <AttendancePageInner />;
+}
+
+function AttendancePageInner() {
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));

@@ -20,11 +20,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { formatDate } from "@/lib/utils";
 import { getEffectiveEmployeeTier } from "@/lib/access";
 import { ManagementScreenNav } from "@/components/management/management-screen-nav";
 
 export default function EmployeesListPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("employees")) {
+    return <FeatureLockdown feature="employees" />;
+  }
+  return <EmployeesListPageInner />;
+}
+
+function EmployeesListPageInner() {
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [, setTick] = useState(0);

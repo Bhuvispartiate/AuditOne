@@ -15,6 +15,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { WhatsAppSettingsTab } from "@/components/settings/whatsapp-settings-tab";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -28,6 +29,15 @@ import { getStyleForColor, TASK_STATUS_COLOR_OPTIONS } from "@/lib/task-status-s
 import { toast } from "sonner";
 
 export default function SettingsPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("settings")) {
+    return <FeatureLockdown feature="settings" />;
+  }
+  return <SettingsPageInner />;
+}
+
+function SettingsPageInner() {
   const [, setTick] = useState(0);
   useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
 
@@ -120,25 +130,30 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-5xl mx-auto">
-      {/* Top Header */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
-          Organization Settings &amp; Access Control
-        </h1>
-      </div>
+    <div className="pb-12 max-w-6xl mx-auto">
+      <div className="rounded-[28px] border border-[#E6E4F0] bg-white p-6 sm:p-8 shadow-[0_12px_36px_rgba(30,30,79,0.06)] space-y-6">
+        {/* Top Header */}
+        <div>
+          <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-2" />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-800 block">
+            Administration
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14104A] mt-0.5">
+            Organization settings &amp; access control
+          </h1>
+        </div>
 
-      <Tabs defaultValue="statuses" className="w-full">
-        <TabsList className="bg-white border border-[#e5e7eb] p-1 rounded-2xl mb-4 shadow-xs flex-wrap h-auto">
-          <TabsTrigger value="statuses" className="rounded-xl font-bold text-xs">Task Statuses</TabsTrigger>
-          <TabsTrigger value="whatsapp" className="rounded-xl font-bold text-xs gap-1.5 text-emerald-700 data-[state=active]:text-emerald-900">
-            <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
-            WhatsApp Automation
-          </TabsTrigger>
-          <TabsTrigger value="rbac" className="rounded-xl font-bold text-xs">Role-Based Access Control (RBAC)</TabsTrigger>
-          <TabsTrigger value="cloud" className="rounded-xl font-bold text-xs">Cloud Storage & Database</TabsTrigger>
-          <TabsTrigger value="firm" className="rounded-xl font-bold text-xs">Firm Master Configuration</TabsTrigger>
-        </TabsList>
+        <Tabs defaultValue="statuses" className="w-full">
+          <TabsList className="bg-[#EEEDFB]/70 border border-[#D9D6F5] p-1.5 rounded-full mb-6 shadow-xs flex-wrap h-auto gap-1">
+            <TabsTrigger value="statuses" className="rounded-full px-4 py-1.5 font-bold text-xs data-[state=active]:bg-[#14104A] data-[state=active]:text-white">Task Statuses</TabsTrigger>
+            <TabsTrigger value="whatsapp" className="rounded-full px-4 py-1.5 font-bold text-xs gap-1.5 data-[state=active]:bg-[#14104A] data-[state=active]:text-white">
+              <MessageSquare className="h-3.5 w-3.5" />
+              WhatsApp Automation
+            </TabsTrigger>
+            <TabsTrigger value="rbac" className="rounded-full px-4 py-1.5 font-bold text-xs data-[state=active]:bg-[#14104A] data-[state=active]:text-white">Role-Based Access Control (RBAC)</TabsTrigger>
+            <TabsTrigger value="cloud" className="rounded-full px-4 py-1.5 font-bold text-xs data-[state=active]:bg-[#14104A] data-[state=active]:text-white">Cloud Storage &amp; Database</TabsTrigger>
+            <TabsTrigger value="firm" className="rounded-full px-4 py-1.5 font-bold text-xs data-[state=active]:bg-[#14104A] data-[state=active]:text-white">Firm Master Configuration</TabsTrigger>
+          </TabsList>
 
         {/* TASK STATUS CUSTOMIZATION (ADMIN ONLY EDIT) */}
         <TabsContent value="statuses" className="space-y-6">
@@ -391,7 +406,11 @@ export default function SettingsPage() {
 
         {/* WHATSAPP AUTOMATION INTEGRATION */}
         <TabsContent value="whatsapp" className="space-y-6">
-          <WhatsAppSettingsTab />
+          {pmsStore.isFeatureLocked("whatsapp") ? (
+            <FeatureLockdown feature="whatsapp" />
+          ) : (
+            <WhatsAppSettingsTab />
+          )}
         </TabsContent>
 
         {/* RBAC MATRIX */}
@@ -510,6 +529,7 @@ export default function SettingsPage() {
           <SuperAdminDatabaseResetCard />
         </div>
       )}
+      </div>
     </div>
   );
 }

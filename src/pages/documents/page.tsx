@@ -45,6 +45,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import {
   isEmployeeRestricted,
   isTaskAssignedToEmployee,
@@ -471,14 +472,18 @@ function DocumentsContent() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* ========================================================================= */}
-      {/* HEADER & CENTRALIZED RECOVERY NAVIGATION                                  */}
-      {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827]">
+    <div className="pb-12">
+      <div className="rounded-[28px] border border-[#E6E4F0] bg-white p-6 sm:p-8 shadow-[0_12px_36px_rgba(30,30,79,0.06)] space-y-6">
+        {/* ========================================================================= */}
+        {/* HEADER & CENTRALIZED RECOVERY NAVIGATION                                  */}
+        {/* ========================================================================= */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+          <div>
+            <div className="w-6 h-0.5 bg-[#F5C13A] rounded-full mb-2" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-800 block">
+              {currentTab === "recycle-bin" ? "Recycle Bin" : "Documents"}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14104A] mt-0.5">
               Cloud Document Storage &amp; Recovery
             </h1>
           </div>
@@ -864,45 +869,41 @@ function DocumentsContent() {
 
           {/* Quick Metrics */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="rounded-2xl border border-slate-300 bg-white p-4 space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <div className="rounded-[20px] border border-[#14104A]/20 bg-gradient-to-br from-[#14104A] to-[#27177A] p-4 space-y-1 text-white shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#F5C13A] block">
                 Recoverable Items
               </span>
-              <span className="text-2xl font-extrabold text-slate-900">
+              <span className="text-2xl font-extrabold text-white">
                 {universalRecycleBin.length}
               </span>
-              <span className="text-[11px] text-slate-500 block">
+              <span className="text-[11px] text-[#C7D2FE] block">
                 {clientCount} clients · {taskCount} tasks · {categoryCount} categories
               </span>
             </div>
 
-            <div className="rounded-2xl border border-slate-300 bg-white p-4 space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <div className="rounded-[20px] border border-[#D9D6F5] bg-[#EEEDFB] p-4 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#2B2A8F] block">
                 Retention Window
               </span>
-              <span className="text-2xl font-extrabold text-blue-700">25 Days</span>
-              <span className="text-[11px] text-slate-500 block">Auto-purge upon expiry</span>
+              <span className="text-2xl font-extrabold text-[#2B2A8F]">25 Days</span>
+              <span className="text-[11px] text-[#4A4F6E] block">Auto-purge upon expiry</span>
             </div>
 
-            <div className="rounded-2xl border border-slate-300 bg-white p-4 space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <div className="rounded-[20px] border border-[#F3DFA6] bg-[#FDF1D6] p-4 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#7A3B00] block">
                 Expiring Soon (&le; 5 Days)
               </span>
-              <span
-                className={`text-2xl font-extrabold ${
-                  expiringSoonCount > 0 ? "text-amber-600" : "text-emerald-700"
-                }`}
-              >
+              <span className="text-2xl font-extrabold text-[#7A3B00]">
                 {expiringSoonCount}
               </span>
-              <span className="text-[11px] text-slate-500 block">Action recommended</span>
+              <span className="text-[11px] text-[#7A3B00]/80 block">Action recommended</span>
             </div>
 
-            <div className="rounded-2xl border border-slate-300 bg-white p-4 space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <div className="rounded-[20px] border border-[#BDEBDA] bg-[#E6F7F0] p-4 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B6B4E] block">
                 Audit Trail Status
               </span>
-              <span className="text-2xl font-extrabold text-emerald-700">100% Tracked</span>
+              <span className="text-2xl font-extrabold text-[#0B6B4E]">100% Tracked</span>
               <span className="text-[11px] text-slate-500 block">Logged to security ledger</span>
             </div>
           </div>
@@ -1524,6 +1525,18 @@ function DocumentsContent() {
 }
 
 export default function DocumentsPage() {
+  const location = useLocation();
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+
+  const isRecycleBin = location.pathname.startsWith("/recycle-bin");
+  if (isRecycleBin && pmsStore.isFeatureLocked("recycle_bin")) {
+    return <FeatureLockdown feature="recycle_bin" />;
+  }
+  if (!isRecycleBin && pmsStore.isFeatureLocked("documents")) {
+    return <FeatureLockdown feature="documents" />;
+  }
+
   return (
     <React.Suspense
       fallback={<div className="p-8 text-center text-slate-500">Loading documents &amp; recovery bin...</div>}

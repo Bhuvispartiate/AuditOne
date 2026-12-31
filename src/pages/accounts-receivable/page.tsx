@@ -37,12 +37,22 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Invoice, Receipt as ReceiptType, Client } from "@/types";
 import { WhatsAppChatDialog } from "@/components/whatsapp/whatsapp-chat-dialog";
 import { toast } from "sonner";
 
 export default function AccountsReceivablePage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("billing")) {
+    return <FeatureLockdown feature="billing" />;
+  }
+  return <AccountsReceivablePageInner />;
+}
+
+function AccountsReceivablePageInner() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<
     "overview" | "client-wise" | "invoice-wise" | "advances" | "history" | "overdue"

@@ -3,7 +3,7 @@ import { Invoice } from "@/types";
 export const LMA_SUPPLIER = {
   legalName: "Linear Management Advisory Private Limited",
   shortName: "Linear Management Advisory Pvt. Ltd.",
-  brandName: "Linear Audit",
+  brandName: "Audit One",
   cin: "U74999TN2018PTC126079",
   gstin: "33AADCL7790C1ZK",
   pan: "AADCL7790C",

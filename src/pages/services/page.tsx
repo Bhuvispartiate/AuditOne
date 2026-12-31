@@ -17,11 +17,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Service } from "@/types";
 import { toast } from "sonner";
 
 export default function ServicesPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("services")) {
+    return <FeatureLockdown feature="services" />;
+  }
+  return <ServicesPageInner />;
+}
+
+function ServicesPageInner() {
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");

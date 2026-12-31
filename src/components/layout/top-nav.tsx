@@ -55,7 +55,7 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps = {}) {
           </div>
           <div className="flex flex-col">
             <span className="font-extrabold text-[#1E1E4F] tracking-tight text-xs sm:text-sm leading-tight">
-              Linear Audit
+              Audit One
             </span>
             <span className="text-[9px] font-bold text-[#3B44C4] tracking-wider uppercase">
               PMS

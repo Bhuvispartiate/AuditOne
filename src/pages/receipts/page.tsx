@@ -36,11 +36,21 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Receipt as ReceiptType, ReceiptAllocation, ReceiptType as RType, Task } from "@/types";
 import { toast } from "sonner";
 
 export default function ReceiptsPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("billing")) {
+    return <FeatureLockdown feature="billing" />;
+  }
+  return <ReceiptsPageInner />;
+}
+
+function ReceiptsPageInner() {
   const [, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");

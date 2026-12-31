@@ -55,6 +55,9 @@ import {
   EmployeeDashboardConfig,
   WorkpaperItem,
   ReconciliationItem,
+  TrialSettings,
+  TrialClientAccount,
+  UpgradeRequest,
 } from "@/types";
 
 export function isUuid(id?: string | null): boolean {
@@ -3880,5 +3883,233 @@ export async function saveBulkInvoiceTemplatesToDb(
     console.warn("saveBulkInvoiceTemplatesToDb error:", err);
   }
 }
+
+// ----------------------------------------------------------------------------
+// TRIAL & FEATURE LOCKDOWN PERSISTENCE
+// ----------------------------------------------------------------------------
+
+export async function fetchTrialSettingsFromDb(): Promise<TrialSettings | null> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("trial_settings")
+      .select("*")
+      .eq("id", "default")
+      .maybeSingle();
+
+    if (error || !data) {
+      return null;
+    }
+
+    return {
+      id: data.id,
+      is_trial_enabled: Boolean(data.is_trial_enabled),
+      plan_name: data.plan_name || "Free Trial Version",
+      firm_name: data.firm_name || "Trial Practice",
+      contact_email: data.contact_email || "support@auditone.com",
+      contact_phone: data.contact_phone || "",
+      trial_started_at: data.trial_started_at || new Date().toISOString(),
+      trial_expires_at: data.trial_expires_at || new Date().toISOString(),
+      locked_features: data.locked_features || {},
+      max_clients: data.max_clients ?? 10,
+      max_employees: data.max_employees ?? 5,
+      max_tasks: data.max_tasks ?? 25,
+      updated_at: data.updated_at || new Date().toISOString(),
+      updated_by: data.updated_by || undefined,
+    };
+  } catch (err) {
+    console.warn("fetchTrialSettingsFromDb error:", err);
+    return null;
+  }
+}
+
+export async function upsertTrialSettingsInDb(
+  settings: TrialSettings
+): Promise<boolean> {
+  const supabase = createClient();
+  try {
+    const { error } = await supabase.from("trial_settings").upsert(
+      {
+        id: settings.id || "default",
+        is_trial_enabled: settings.is_trial_enabled,
+        plan_name: settings.plan_name,
+        firm_name: settings.firm_name || null,
+        contact_email: settings.contact_email,
+        contact_phone: settings.contact_phone || null,
+        trial_started_at: settings.trial_started_at,
+        trial_expires_at: settings.trial_expires_at,
+        locked_features: settings.locked_features,
+        max_clients: settings.max_clients,
+        max_employees: settings.max_employees,
+        max_tasks: settings.max_tasks,
+        updated_at: new Date().toISOString(),
+        updated_by: settings.updated_by || null,
+      },
+      { onConflict: "id" }
+    );
+    if (error) {
+      console.warn("upsertTrialSettingsInDb error:", error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("upsertTrialSettingsInDb error:", err);
+    return false;
+  }
+}
+
+export async function fetchTrialAccountsFromDb(): Promise<TrialClientAccount[]> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("trial_accounts")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error || !data) {
+      return [];
+    }
+
+    return data.map((row: any) => ({
+      id: row.id,
+      firm_name: row.firm_name,
+      contact_name: row.contact_name,
+      contact_email: row.contact_email,
+      contact_phone: row.contact_phone || undefined,
+      login_email: row.login_email,
+      employee_id: row.employee_id || undefined,
+      status: row.status || "active",
+      trial_started_at: row.trial_started_at,
+      trial_expires_at: row.trial_expires_at,
+      locked_features: row.locked_features || {},
+      max_clients: row.max_clients ?? 10,
+      max_employees: row.max_employees ?? 5,
+      max_tasks: row.max_tasks ?? 25,
+      notes: row.notes || undefined,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      created_by: row.created_by || undefined,
+    }));
+  } catch (err) {
+    console.warn("fetchTrialAccountsFromDb error:", err);
+    return [];
+  }
+}
+
+export async function upsertTrialAccountInDb(
+  account: TrialClientAccount
+): Promise<boolean> {
+  const supabase = createClient();
+  try {
+    const { error } = await supabase.from("trial_accounts").upsert(
+      {
+        id: ensureUuid(account.id),
+        firm_name: account.firm_name,
+        contact_name: account.contact_name,
+        contact_email: account.contact_email,
+        contact_phone: account.contact_phone || null,
+        login_email: account.login_email,
+        employee_id: account.employee_id || null,
+        status: account.status,
+        trial_started_at: account.trial_started_at,
+        trial_expires_at: account.trial_expires_at,
+        locked_features: account.locked_features,
+        max_clients: account.max_clients,
+        max_employees: account.max_employees,
+        max_tasks: account.max_tasks,
+        notes: account.notes || null,
+        created_at: account.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        created_by: account.created_by || null,
+      },
+      { onConflict: "id" }
+    );
+    if (error) {
+      console.warn("upsertTrialAccountInDb error:", error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("upsertTrialAccountInDb error:", err);
+    return false;
+  }
+}
+
+export async function deleteTrialAccountInDb(id: string): Promise<boolean> {
+  const supabase = createClient();
+  try {
+    const { error } = await supabase.from("trial_accounts").delete().eq("id", id);
+    if (error) {
+      console.warn("deleteTrialAccountInDb error:", error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("deleteTrialAccountInDb error:", err);
+    return false;
+  }
+}
+
+export async function fetchUpgradeRequestsFromDb(): Promise<UpgradeRequest[]> {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("upgrade_requests")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error || !data) {
+      return [];
+    }
+
+    return data.map((row: any) => ({
+      id: row.id,
+      firm_name: row.firm_name,
+      requester_name: row.requester_name,
+      requester_email: row.requester_email,
+      requester_phone: row.requester_phone || undefined,
+      requested_feature: row.requested_feature || undefined,
+      trial_account_id: row.trial_account_id || undefined,
+      status: row.status || "pending",
+      notes: row.notes || undefined,
+      created_at: row.created_at,
+    }));
+  } catch (err) {
+    console.warn("fetchUpgradeRequestsFromDb error:", err);
+    return [];
+  }
+}
+
+export async function upsertUpgradeRequestInDb(
+  req: UpgradeRequest
+): Promise<boolean> {
+  const supabase = createClient();
+  try {
+    const { error } = await supabase.from("upgrade_requests").upsert(
+      {
+        id: ensureUuid(req.id),
+        firm_name: req.firm_name,
+        requester_name: req.requester_name,
+        requester_email: req.requester_email,
+        requester_phone: req.requester_phone || null,
+        requested_feature: req.requested_feature || null,
+        trial_account_id: req.trial_account_id || null,
+        status: req.status,
+        notes: req.notes || null,
+        created_at: req.created_at || new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    );
+    if (error) {
+      console.warn("upsertUpgradeRequestInDb error:", error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn("upsertUpgradeRequestInDb error:", err);
+    return false;
+  }
+}
+
 
 

@@ -47,7 +47,7 @@ function fmtINR(n: number): string {
 }
 
 export function buildPrivateBankStatementHtml(params: ClientStatementHtmlParams): string {
-  const firmName = params.firmName || "Linear Audit • Practice OS";
+  const firmName = params.firmName || "Audit One • Practice OS";
   const openingBalance = params.openingBalance ?? 0;
   const rowsPerPage = 18;
 

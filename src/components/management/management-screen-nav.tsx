@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Users, ShieldCheck, Plus } from "lucide-react";
+import { Users, ShieldCheck, Plus, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pmsStore } from "@/lib/data/store";
 import { isSuperAdmin } from "@/lib/access";
@@ -11,12 +11,12 @@ export function ManagementScreenNav() {
   const currentUser = pmsStore.getCurrentUser();
   const canManageAdmins = isSuperAdmin(currentUser);
 
-  const tabs = [
-    { label: "Employees", href: "/employees", icon: Users, exact: true },
-    ...(canManageAdmins
-      ? [{ label: "Administrators", href: "/admins", icon: ShieldCheck, exact: false }]
-      : []),
-  ];
+  const tabs = canManageAdmins
+    ? [
+        { label: "Trial Manager", href: "/admin/trial", icon: Lock, exact: false },
+        { label: "Administrators", href: "/admins", icon: ShieldCheck, exact: false },
+      ]
+    : [{ label: "Employees", href: "/employees", icon: Users, exact: true }];
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 mb-6">
@@ -45,17 +45,19 @@ export function ManagementScreenNav() {
         })}
       </div>
 
-      <div className="flex items-center gap-2">
-        <Link to="/employees/new">
-          <Button
-            size="sm"
-            className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-xs"
-          >
-            <Plus className="h-3.5 w-3.5 text-amber-300" />
-            <span>Onboard New Employee</span>
-          </Button>
-        </Link>
-      </div>
+      {!canManageAdmins && (
+        <div className="flex items-center gap-2">
+          <Link to="/employees/new">
+            <Button
+              size="sm"
+              className="rounded-xl bg-[#272769] hover:bg-[#1E1E4F] text-white text-xs font-bold gap-1.5 shadow-xs"
+            >
+              <Plus className="h-3.5 w-3.5 text-amber-300" />
+              <span>Onboard New Employee</span>
+            </Button>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

@@ -925,7 +925,7 @@ export default function Client360ProfilePage() {
       </div>
 
       {/* Dark Ink Hero Panel */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#211f63] via-[#17154a] to-[#0f173a] text-white p-6 sm:p-8 space-y-6">
+      <div className="rounded-2xl bg-gradient-to-br from-[#211f63] via-[#17154a] to-[#0f173a] text-white p-6 sm:p-8 space-y-6 animate-pop-jump">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex items-start gap-4">
             <Link
@@ -950,24 +950,24 @@ export default function Client360ProfilePage() {
               <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-white">
                 {client.client_name}
               </h1>
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/75">
-                <div>
-                  <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Legal</span>
-                  <span className="text-white font-medium">{client.legal_name}</span>
+              <div className="mt-3 flex flex-wrap gap-3 text-xs text-white/75">
+                <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2">
+                  <div className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold">Legal</div>
+                  <div className="text-white font-bold text-xs mt-0.5">{client.legal_name}</div>
                 </div>
                 {client.reference_name && (
-                  <div>
-                    <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Reference</span>
-                    <span className="text-white font-medium">{client.reference_name}</span>
+                  <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2">
+                    <div className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold">Reference</div>
+                    <div className="text-white font-bold text-xs mt-0.5">{client.reference_name}</div>
                   </div>
                 )}
-                <div>
-                  <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Relationship manager</span>
-                  <span className="text-white font-medium">{client.relationship_manager_name || "Unassigned"}</span>
+                <div className="rounded-xl bg-white/5 border border-[#F5C13A]/40 px-3.5 py-2">
+                  <div className="text-[#F5C13A] uppercase tracking-wider text-[10px] font-semibold">Relationship manager</div>
+                  <div className="text-white font-bold text-xs mt-0.5">{client.relationship_manager_name || "Unassigned"}</div>
                 </div>
-                <div>
-                  <span className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold mr-1.5">Onboarded</span>
-                  <span className="text-white font-medium">{formatDate(client.created_at)}</span>
+                <div className="rounded-xl bg-white/5 border border-white/10 px-3.5 py-2">
+                  <div className="text-[#C7D2FE] uppercase tracking-wider text-[10px] font-semibold">Onboarded</div>
+                  <div className="text-white font-bold text-xs mt-0.5">{formatDate(client.created_at)}</div>
                 </div>
               </div>
             </div>
@@ -1032,6 +1032,89 @@ export default function Client360ProfilePage() {
             </div>
           )}
         </div>
+
+        {/* Attached Tab Bar inside Hero Box */}
+        {(() => {
+          const tabItems: { value: string; num: number; label: string }[] = [
+            { value: "overview", num: 1, label: "Overview" },
+            { value: "client-details", num: 2, label: "Client Details" },
+            { value: "registrations", num: 3, label: "Registrations" },
+            { value: "services", num: 4, label: "Subscribed Services" },
+            { value: "tasks", num: 5, label: "Deliverable Tasks" },
+            ...(!isEmployee
+              ? [{ value: "finance", num: 6, label: "Finance & Payments" }]
+              : []),
+            {
+              value: "documents",
+              num: isEmployee ? 6 : 7,
+              label: "Documents",
+            },
+            ...(!isEmployee
+              ? [{ value: "activity", num: 8, label: "Activity History" }]
+              : []),
+          ];
+
+          return (
+            <div className="pt-4 border-t border-white/10 overflow-x-auto pb-1 scrollbar-none">
+              <div
+                ref={tabListRef}
+                role="tablist"
+                aria-label="Client 360 Sections"
+                className="relative flex w-full items-center justify-between gap-1 rounded-[18px] p-1 min-w-max"
+              >
+                {/* Smoothly gliding white active pill */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    transform: `translateX(${tabIndicator.left}px)`,
+                    width: `${tabIndicator.width}px`,
+                    opacity: tabIndicator.opacity,
+                  }}
+                  className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-xl bg-white shadow-[0_4px_14px_rgba(255,255,255,0.22)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                />
+
+                {tabItems.map((tab) => {
+                  const isActive = activeTab === tab.value;
+                  return (
+                    <button
+                      key={tab.value}
+                      ref={(node) => {
+                        tabRefs.current[tab.value] = node;
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(tab.value)}
+                      style={{ color: isActive ? "#14104A" : undefined }}
+                      className={`relative z-10 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${isActive
+                        ? "!text-[#14104A] font-bold"
+                        : "text-indigo-100/85 hover:text-white font-medium"
+                        }`}
+                    >
+                      <span
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold transition-colors duration-200 ${isActive
+                          ? "bg-[#4F46E5] text-white"
+                          : "bg-white/10 text-indigo-200"
+                          }`}
+                      >
+                        {tab.num}
+                      </span>
+                      <span
+                        className={`relative z-20 ${isActive ? "!text-[#14104A]" : "!text-[#E0E7FF]"}`}
+                        style={{
+                          color: isActive ? "#14104A" : "#E0E7FF",
+                          WebkitTextFillColor: isActive ? "#14104A" : "#E0E7FF",
+                        }}
+                      >
+                        {tab.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Summary Cards Row */}
@@ -1056,78 +1139,6 @@ export default function Client360ProfilePage() {
 
       {/* ALL MANDATORY TABS (Financial / Admin-only tabs hidden in Employee View-Only Mode) */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full text-[15px]">
-        {(() => {
-          const tabItems: { value: string; num: number; label: string }[] = [
-            { value: "overview", num: 1, label: "Overview" },
-            { value: "client-details", num: 2, label: "Client Details" },
-            { value: "registrations", num: 3, label: "Registrations" },
-            { value: "services", num: 4, label: "Subscribed Services" },
-            { value: "tasks", num: 5, label: "Deliverable Tasks" },
-            ...(!isEmployee
-              ? [{ value: "finance", num: 6, label: "Finance & Payments" }]
-              : []),
-            {
-              value: "documents",
-              num: isEmployee ? 6 : 7,
-              label: "Documents",
-            },
-            ...(!isEmployee
-              ? [{ value: "activity", num: 8, label: "Activity History" }]
-              : []),
-          ];
-
-          return (
-            <div className="mb-8 overflow-x-auto pb-1 scrollbar-none">
-              <div
-                ref={tabListRef}
-                role="tablist"
-                aria-label="Client 360 Sections"
-                className="relative flex w-full items-center justify-between gap-1 rounded-[18px] bg-[#13124A] p-1.5 shadow-[0_10px_28px_rgba(19,18,74,0.22)] min-w-max"
-              >
-                {/* Smoothly gliding white active pill */}
-                <div
-                  aria-hidden="true"
-                  style={{
-                    transform: `translateX(${tabIndicator.left}px)`,
-                    width: `${tabIndicator.width}px`,
-                    opacity: tabIndicator.opacity,
-                  }}
-                  className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-xl bg-white shadow-[0_4px_14px_rgba(255,255,255,0.22)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                />
-
-                {tabItems.map((tab) => {
-                  const isActive = activeTab === tab.value;
-                  return (
-                    <button
-                      key={tab.value}
-                      ref={(node) => {
-                        tabRefs.current[tab.value] = node;
-                      }}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActiveTab(tab.value)}
-                      className={`relative z-10 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${isActive
-                          ? "text-slate-950 font-bold"
-                          : "text-indigo-100/85 hover:text-white font-medium"
-                        }`}
-                    >
-                      <span
-                        className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold transition-colors duration-200 ${isActive
-                            ? "bg-[#4F46E5] text-white"
-                            : "bg-white/10 text-indigo-200"
-                          }`}
-                      >
-                        {tab.num}
-                      </span>
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
 
         {/* 1. OVERVIEW TAB */}
         <TabsContent value="overview" className="space-y-6">
@@ -1286,8 +1297,8 @@ export default function Client360ProfilePage() {
 
                     <div
                       className={`rounded-2xl border px-5 py-4 shadow-[0_4px_16px_rgba(30,30,79,0.04)] ${client.relationship_manager_name
-                          ? "border-[#ECEAF4] bg-white"
-                          : "border-amber-200/80 bg-[#FDF2DA]"
+                        ? "border-[#ECEAF4] bg-white"
+                        : "border-amber-200/80 bg-[#FDF2DA]"
                         }`}
                     >
                       <span
@@ -1481,8 +1492,8 @@ export default function Client360ProfilePage() {
 
               <div
                 className={`rounded-2xl border px-5 py-5 shadow-[0_4px_16px_rgba(30,30,79,0.04)] ${client.relationship_manager_name
-                    ? "border-[#ECEAF4] bg-white"
-                    : "border-amber-200/80 bg-[#FDF2DA]"
+                  ? "border-[#ECEAF4] bg-white"
+                  : "border-amber-200/80 bg-[#FDF2DA]"
                   }`}
               >
                 <span
@@ -1558,8 +1569,8 @@ export default function Client360ProfilePage() {
                     <div
                       key={c.id || idx}
                       className={`rounded-2xl border px-5 py-5 shadow-[0_4px_16px_rgba(30,30,79,0.04)] space-y-3 ${isPrimary
-                          ? "border-indigo-200/60 bg-[#F0EEFD]"
-                          : "border-[#ECEAF4] bg-white"
+                        ? "border-indigo-200/60 bg-[#F0EEFD]"
+                        : "border-[#ECEAF4] bg-white"
                         }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -1574,8 +1585,8 @@ export default function Client360ProfilePage() {
                         <Badge
                           variant="outline"
                           className={`text-[10px] font-bold rounded-full ${isPrimary
-                              ? "bg-[#1C1B66] text-white border-[#1C1B66]"
-                              : "bg-white text-slate-600 border-[#E6E4F0]"
+                            ? "bg-[#1C1B66] text-white border-[#1C1B66]"
+                            : "bg-white text-slate-600 border-[#E6E4F0]"
                             }`}
                         >
                           {isPrimary ? "Primary" : `Contact ${idx + 1}`}
@@ -2200,8 +2211,8 @@ export default function Client360ProfilePage() {
               </div>
               <div
                 className={`rounded-2xl border px-6 py-5 shadow-[0_4px_16px_rgba(30,30,79,0.04)] ${(client.outstanding_amount || 0) > 0
-                    ? "border-amber-200/80 bg-[#FDF2DA]"
-                    : "border-indigo-200/60 bg-[#F0EEFD]"
+                  ? "border-amber-200/80 bg-[#FDF2DA]"
+                  : "border-indigo-200/60 bg-[#F0EEFD]"
                   }`}
               >
                 <span

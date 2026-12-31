@@ -56,7 +56,7 @@ export function WhatsAppSettingsTab() {
   const [testPhone, setTestPhone] = useState("");
   const [testTemplate, setTestTemplate] = useState("custom");
   const [testMessage, setTestMessage] = useState(
-    "👋 Hello! This is a test WhatsApp message from the Linear Audit & PMS Automation Engine."
+    "👋 Hello! This is a test WhatsApp message from the Audit One & PMS Automation Engine."
   );
   const [sending, setSending] = useState(false);
 
@@ -185,19 +185,19 @@ export function WhatsAppSettingsTab() {
       );
     } else if (tmpl === "milestone") {
       setTestMessage(
-        "🚀 *LINEAR AUDIT — MILESTONE PROGRESS UPDATE*\n\nDear *Acme Corp*,\nProgress update on your *GST Monthly Filing* service:\n• *Milestone:* Milestone 1 (GSTR-1)\n• *Stage:* Data Verification Completed\n\nOur team has initiated data filing. Track live progress anytime on your portal."
+        "🚀 *Audit One — MILESTONE PROGRESS UPDATE*\n\nDear *Acme Corp*,\nProgress update on your *GST Monthly Filing* service:\n• *Milestone:* Milestone 1 (GSTR-1)\n• *Stage:* Data Verification Completed\n\nOur team has initiated data filing. Track live progress anytime on your portal."
       );
     } else if (tmpl === "invoice") {
       setTestMessage(
-        "💼 *LINEAR AUDIT — INVOICE REMINDER*\n\nDear *Acme Corp*,\nInvoice *#INV-2026-104* for *₹25,000* is pending settlement (Due: *2026-11-25*).\n\nYou can pay online via UPI or Net Banking:\n👉 https://portal.linearaudit.example/invoices"
+        "💼 *Audit One — INVOICE REMINDER*\n\nDear *Acme Corp*,\nInvoice *#INV-2026-104* for *₹25,000* is pending settlement (Due: *2026-11-25*).\n\nYou can pay online via UPI or Net Banking:\n👉 https://portal.linearaudit.example/invoices"
       );
     } else if (tmpl === "documents") {
       setTestMessage(
-        "📂 *LINEAR AUDIT — PENDING DOCUMENTS REQUIRED*\n\nDear *Acme Corp*,\nTo proceed with your *Statutory Audit FY 2025-26*, please upload:\n• Bank Statements (April - March)\n• Fixed Asset Invoices\n• GST Reconciliation Ledger\n\nDrop files to: https://portal.linearaudit.example/documents"
+        "📂 *Audit One — PENDING DOCUMENTS REQUIRED*\n\nDear *Acme Corp*,\nTo proceed with your *Statutory Audit FY 2025-26*, please upload:\n• Bank Statements (April - March)\n• Fixed Asset Invoices\n• GST Reconciliation Ledger\n\nDrop files to: https://portal.linearaudit.example/documents"
       );
     } else {
       setTestMessage(
-        "👋 Hello! This is a test WhatsApp message from the Linear Audit & PMS Automation Engine."
+        "👋 Hello! This is a test WhatsApp message from the Audit One & PMS Automation Engine."
       );
     }
   };

@@ -60,6 +60,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import {
   isEmployeeRestricted,
   isTaskAssignedToEmployee,
@@ -3353,7 +3354,7 @@ function TasksContent() {
       {/* ========================================================================= */}
       {!isEmployee && (
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-          <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-[24px] border-[1.5px] border-slate-300 bg-[#f8f9fc] p-6 sm:p-7">
+          <DialogContent className="w-[95vw] max-w-5xl max-h-[92vh] overflow-y-auto rounded-[24px] border-[1.5px] border-slate-300 bg-[#f8f9fc] p-6 sm:p-7">
             <DialogHeader className="pb-4 border-b border-slate-300">
               <div className="flex items-center justify-between">
                 <div>
@@ -4149,6 +4150,11 @@ function TasksContent() {
 }
 
 export default function TasksPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("tasks")) {
+    return <FeatureLockdown feature="tasks" />;
+  }
   return (
     <React.Suspense
       fallback={

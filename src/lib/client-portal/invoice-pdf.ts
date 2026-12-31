@@ -16,7 +16,7 @@ export function generateClientInvoicePDF(invoice: Invoice, client?: Client | nul
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
   doc.setTextColor(255, 255, 255);
-  doc.text("LINEAR AUDIT & PRACTICE OS", 14, 18);
+  doc.text("Audit One & PRACTICE OS", 14, 18);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
@@ -176,7 +176,7 @@ export function generateClientInvoicePDF(invoice: Invoice, client?: Client | nul
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
   doc.text("Bank Name: HDFC Bank Ltd.", 14, finalY + 19);
-  doc.text("Account Name: Linear Audit & Advisory Practice", 14, finalY + 24);
+  doc.text("Account Name: Audit One & Advisory Practice", 14, finalY + 24);
   doc.text("Account No: 50200088992211", 14, finalY + 29);
   doc.text("IFSC Code: HDFC0001234", 14, finalY + 34);
   doc.text("Branch: Nariman Point, Mumbai", 14, finalY + 39);
@@ -184,7 +184,7 @@ export function generateClientInvoicePDF(invoice: Invoice, client?: Client | nul
   // Footer
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
-  doc.text("This is a computer-generated tax invoice issued via Linear Audit PMS Client Portal.", 14, 285);
+  doc.text("This is a computer-generated tax invoice issued via Audit One Client Portal.", 14, 285);
   doc.text(`Generated on ${new Date().toLocaleString("en-IN")}`, 196, 285, { align: "right" });
 
   doc.save(`${invoice.invoice_number ? invoice.invoice_number.replace(/\//g, "-") : "Tax-Invoice"}.pdf`);

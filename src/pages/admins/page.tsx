@@ -41,7 +41,7 @@ export default function AdminsManagementPage() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
-  const [designationName, setDesignationName] = useState("Practice Admin");
+  const [designationName, setDesignationName] = useState("Super Admin");
   const [promoteEmpId, setPromoteEmpId] = useState("");
 
   if (!canManageAdmins) {
@@ -113,12 +113,12 @@ export default function AdminsManagementPage() {
       toast.error(res.error || "Failed to create Admin account.");
       return;
     }
-    toast.success(`Admin ${res.employee?.full_name} created. They can now sign in with Google.`);
+    toast.success(`Super Admin ${res.employee?.full_name} created. They can now sign in with Google.`);
     setFirstName("");
     setLastName("");
     setEmail("");
     setMobileNumber("");
-    setDesignationName("Practice Admin");
+    setDesignationName("Super Admin");
     setShowCreateForm(false);
   };
 
@@ -128,12 +128,12 @@ export default function AdminsManagementPage() {
       return;
     }
     const target = allEmployees.find((e) => e.id === promoteEmpId);
-    const res = await pmsStore.updateEmployeeRole(promoteEmpId, "ADMIN");
+    const res = await pmsStore.updateEmployeeRole(promoteEmpId, "SUPER_ADMIN");
     if (!res.ok) {
       toast.error(res.error || "Could not promote employee.");
       return;
     }
-    toast.success(`${target?.full_name || "Employee"} promoted to Admin.`);
+    toast.success(`${target?.full_name || "Employee"} promoted to Super Admin.`);
     setPromoteEmpId("");
   };
 
@@ -469,7 +469,26 @@ export default function AdminsManagementPage() {
                       <span>Protected Root Account</span>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {admin.role_code !== "SUPER_ADMIN" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            const res = await pmsStore.updateEmployeeRole(admin.id, "SUPER_ADMIN");
+                            if (res.ok) {
+                              toast.success(`${admin.full_name} promoted to Super Admin.`);
+                            } else {
+                              toast.error(res.error || "Could not promote.");
+                            }
+                          }}
+                          className="h-8 rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs font-bold gap-1"
+                        >
+                          <ArrowUpCircle className="h-3.5 w-3.5" />
+                          <span>Make Super Admin</span>
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         size="sm"

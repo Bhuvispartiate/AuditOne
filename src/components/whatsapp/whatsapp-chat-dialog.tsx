@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
+import { UpgradeModal } from "@/components/subscription/upgrade-modal";
 import { whatsappClient } from "@/lib/whatsapp-client";
 import { formatDate } from "@/lib/utils";
 import { Client, Project, Task, TaskCategory, TaskSubCategory, WhatsAppTemplate, WorkflowTemplate } from "@/types";
@@ -47,7 +48,20 @@ interface WhatsAppChatDialogProps {
   customInitialMessage?: string;
 }
 
-export function WhatsAppChatDialog({
+export function WhatsAppChatDialog(props: WhatsAppChatDialogProps) {
+  if (pmsStore.isFeatureLocked("whatsapp")) {
+    return (
+      <UpgradeModal
+        open={props.open}
+        onOpenChange={props.onOpenChange}
+        feature="whatsapp"
+      />
+    );
+  }
+  return <WhatsAppChatDialogInner {...props} />;
+}
+
+function WhatsAppChatDialogInner({
   open,
   onOpenChange,
   contextType = "task",

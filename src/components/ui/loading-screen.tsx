@@ -15,7 +15,7 @@ export function LoadingScreen({ duration = 4000, onComplete }: LoadingScreenProp
     "Securing enterprise session...",
     "Synchronizing workspace records...",
     "Preparing your dashboard...",
-    "Welcome to Linear Audit"
+    "Welcome to Audit One"
   ];
 
   const onCompleteRef = React.useRef(onComplete);
@@ -68,7 +68,7 @@ export function LoadingScreen({ duration = 4000, onComplete }: LoadingScreenProp
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-tr from-[#191971]/5 via-[#272769]/8 to-amber-500/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-10 w-full flex justify-center text-center pointer-events-none">
         <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-          Linear Audit Practice Management System • Enterprise Cloud
+          Audit One Practice Management System • Enterprise Cloud
         </span>
       </div>
 
@@ -82,7 +82,7 @@ export function LoadingScreen({ duration = 4000, onComplete }: LoadingScreenProp
           <div className="relative animate-in fade-in zoom-in-95 duration-1000 ease-out">
             <img
               src="/linear-audit-logo.svg"
-              alt="Linear Audit"
+              alt="Audit One"
               className="w-72 sm:w-84 md:w-96 h-auto drop-shadow-sm select-none transition-transform duration-700 hover:scale-105"
             />
           </div>

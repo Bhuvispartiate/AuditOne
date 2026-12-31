@@ -45,6 +45,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 import {
   Invoice,
@@ -60,6 +61,15 @@ import { toast } from "sonner";
 import { WhatsAppChatDialog } from "@/components/whatsapp/whatsapp-chat-dialog";
 
 export default function FinanceCentralPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("billing")) {
+    return <FeatureLockdown feature="billing" />;
+  }
+  return <FinanceCentralPageInner />;
+}
+
+function FinanceCentralPageInner() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "overview";
   const prefillClientId = searchParams.get("clientId") || "";

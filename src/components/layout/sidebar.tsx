@@ -31,7 +31,9 @@ import {
   Layers,
   Clock,
   TrendingUp,
+  Lock,
 } from "lucide-react";
+import { TrialFeatureKey } from "@/types";
 import { cn } from "@/lib/utils";
 import { pmsStore } from "@/lib/data/store";
 import {
@@ -56,6 +58,7 @@ export interface NavItem {
   href: string;
   icon: React.ElementType;
   superAdminOnly?: boolean;
+  matchPrefixes?: string[];
   subItems?: NavItem[];
 }
 
@@ -87,55 +90,47 @@ const navSections: NavSection[] = [
     item: { title: "Dashboard", href: "/dashboard", icon: LayoutGrid },
   },
   {
-    type: "group",
-    id: "client",
-    title: "Client",
-    icon: Users2,
-    items: [
-      { title: "Client 360°", href: "/clients", icon: Users2 },
-      { title: "Vault", href: "/vault", icon: KeyRound },
-      { title: "Client Directory", href: "/admin/client-directory", icon: Building2 },
-    ],
+    type: "single",
+    item: {
+      title: "Client",
+      href: "/clients",
+      icon: Users2,
+      matchPrefixes: ["/clients", "/vault", "/admin/client-directory"],
+    },
   },
   {
-    type: "group",
-    id: "task",
-    title: "Task",
-    icon: CheckSquare,
-    items: [
-      { title: "Tasks", href: "/tasks", icon: CheckSquare },
-      { title: "Services", href: "/services", icon: Briefcase },
-      { title: "Workflows", href: "/workflows", icon: GitBranch },
-    ],
+    type: "single",
+    item: {
+      title: "Task",
+      href: "/tasks",
+      icon: CheckSquare,
+      matchPrefixes: ["/tasks", "/services", "/workflows"],
+    },
   },
   {
-    type: "group",
-    id: "finance",
-    title: "Billing Hub",
-    icon: CreditCard,
-    items: [
-      {
-        title: "Invoices",
-        href: "/invoices",
-        icon: Receipt,
-      },
-      { title: "Receipt", href: "/receipts", icon: Receipt },
-      { title: "Accounts Receivable", href: "/accounts-receivable", icon: TrendingUp },
-      { title: "Invoice Approval", href: "/invoices/approval", icon: ShieldCheck },
-    ],
+    type: "single",
+    item: {
+      title: "Billing Hub",
+      href: "/invoices",
+      icon: CreditCard,
+      matchPrefixes: ["/invoices", "/receipts", "/accounts-receivable", "/finance"],
+    },
   },
   {
-    type: "group",
-    id: "administration",
-    title: "Administration",
-    icon: ShieldCheck,
-    items: [
-      { title: "Management", href: "/employees", icon: UserCheck },
-      { title: "Attendance", href: "/attendance", icon: MapPin },
-      { title: "Tracker", href: "/trackers", icon: FileSpreadsheet },
-      { title: "Documents", href: "/documents", icon: FileText },
-      { title: "Reports", href: "/reports", icon: BarChart3 },
-    ],
+    type: "single",
+    item: {
+      title: "Administration",
+      href: "/employees",
+      icon: ShieldCheck,
+      matchPrefixes: [
+        "/employees",
+        "/management",
+        "/attendance",
+        "/trackers",
+        "/documents",
+        "/reports",
+      ],
+    },
   },
   {
     type: "single",
@@ -150,6 +145,32 @@ const footerNavItems: NavItem[] = [
 export interface AppSidebarProps {
   isMobile?: boolean;
   onClose?: () => void;
+}
+
+function getTrialFeatureForHref(href: string): TrialFeatureKey | null {
+  if (href === "/dashboard") return "dashboard";
+  if (href === "/clients" || href === "/admin/client-directory") return "clients";
+  if (href === "/vault") return "vault";
+  if (href === "/tasks") return "tasks";
+  if (href === "/services") return "services";
+  if (href === "/workflows") return "workflows";
+  if (
+    href === "/invoices" ||
+    href === "/receipts" ||
+    href === "/accounts-receivable" ||
+    href === "/invoices/approval" ||
+    href === "/finance"
+  ) {
+    return "billing";
+  }
+  if (href === "/employees" || href === "/management") return "employees";
+  if (href === "/attendance") return "attendance";
+  if (href === "/trackers") return "trackers";
+  if (href === "/documents") return "documents";
+  if (href === "/reports") return "reports";
+  if (href === "/recycle-bin") return "recycle_bin";
+  if (href === "/settings") return "settings";
+  return null;
 }
 
 function formatRoleName(role?: string, isSuper = false): string {
@@ -188,45 +209,59 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
   const notifications = pmsStore.getNotifications();
   const pendingTasksCount = visibleTasks.filter((t) => t.status !== "Completed").length;
   const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const pendingUpgradeRequestsCount = isSuperAdminUser
+    ? pmsStore.getUpgradeRequests().filter((r) => r.status === "pending").length
+    : 0;
 
-  const visibleSections = navSections
-    .map((section) => {
-      if (section.type === "single") {
-        if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(section.item.href)) {
-          return null;
-        }
-        if (section.item.superAdminOnly && !isSuperAdminUser) {
-          return null;
-        }
-        return section;
-      } else {
-        if (isEmployee && section.id === "client") {
-          // Exclude Client Directory and Client section completely for employees
-          return null;
-        }
-        const filteredItems = section.items.filter((item) => {
-          if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(item.href)) {
-            return false;
+  const visibleSections: NavSection[] = isSuperAdminUser
+    ? [
+        {
+          type: "single",
+          item: { title: "Trial Manager", href: "/admin/trial", icon: ShieldCheck },
+        },
+        {
+          type: "single",
+          item: { title: "Administrators", href: "/admins", icon: Users },
+        },
+      ]
+    : (navSections
+        .map((section) => {
+          if (section.type === "single") {
+            if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(section.item.href)) {
+              return null;
+            }
+            if (section.item.superAdminOnly && !isSuperAdminUser) {
+              return null;
+            }
+            return section;
+          } else {
+            if (isEmployee && section.id === "client") {
+              // Exclude Client Directory and Client section completely for employees
+              return null;
+            }
+            const filteredItems = section.items.filter((item) => {
+              if (isEmployee && !EMPLOYEE_ALLOWED_HREFS.has(item.href)) {
+                return false;
+              }
+              if (isEmployee && !canEmployeeAccessSidebarSection(currentUser, item.href)) {
+                return false;
+              }
+              if (item.href === "/attendance" && !canAccessAttendance(currentUser)) {
+                return false;
+              }
+              if (item.superAdminOnly && !isSuperAdminUser) {
+                return false;
+              }
+              return true;
+            });
+            if (filteredItems.length === 0) return null;
+            return {
+              ...section,
+              items: filteredItems,
+            };
           }
-          if (isEmployee && !canEmployeeAccessSidebarSection(currentUser, item.href)) {
-            return false;
-          }
-          if (item.href === "/attendance" && !canAccessAttendance(currentUser)) {
-            return false;
-          }
-          if (item.superAdminOnly && !isSuperAdminUser) {
-            return false;
-          }
-          return true;
-        });
-        if (filteredItems.length === 0) return null;
-        return {
-          ...section,
-          items: filteredItems,
-        };
-      }
-    })
-    .filter(Boolean) as NavSection[];
+        })
+        .filter(Boolean) as NavSection[]);
 
   if (isEmployee && canEmployeeAccessVault(currentUser)) {
     const hasVault = visibleSections.some(
@@ -315,11 +350,11 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
           "inset 0 1px 0 rgba(255,255,255,0.20), 0 24px 48px -12px rgba(23,21,74,0.45)",
       }}
       className={cn(
-        "relative flex flex-col text-white select-none overflow-hidden shrink-0 border border-white/15 backdrop-blur-xl transform-gpu",
+        "relative flex flex-col text-white select-none overflow-hidden shrink-0 border border-white/15 transform-gpu",
         isMobile
           ? "w-full h-full rounded-r-[28px] shadow-2xl"
           : cn(
-            "rounded-[28px] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] z-30",
+            "rounded-[28px] transition-[width] duration-300 ease-out will-change-[width] z-30",
             effectiveCollapsed ? "w-[80px]" : "w-[264px]"
           )
       )}
@@ -348,7 +383,7 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 className="font-extrabold !text-white tracking-tight text-[15px] leading-tight"
                 style={{ color: "#FFFFFF" }}
               >
-                Linear Audit
+                Audit One
               </span>
               <span
                 className="text-[10px] font-bold text-[#C7D2FE] uppercase tracking-widest mt-0.5"
@@ -409,7 +444,16 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
             const item = section.item;
             const Icon = item.icon;
             const isActive = pathname
-              ? pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
+              ? item.matchPrefixes
+                ? item.matchPrefixes.some(
+                    (p) => pathname === p || pathname.startsWith(`${p}/`)
+                  )
+                : pathname === item.href ||
+                  (item.href !== "/dashboard" && pathname.startsWith(item.href))
+              : false;
+            const singleFeatureKey = getTrialFeatureForHref(item.href);
+            const isSingleLocked = singleFeatureKey
+              ? pmsStore.isFeatureLocked(singleFeatureKey)
               : false;
 
             return (
@@ -428,7 +472,8 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                     if (isMobile) onClose?.();
                   }}
                   className={cn(
-                    "flex flex-1 min-w-0 items-center gap-3 px-3 py-2 text-[13px] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 rounded-[15px]",
+                    "flex flex-1 min-w-0 items-center py-2 text-[13px] focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 rounded-[15px]",
+                    effectiveCollapsed ? "justify-center px-0" : "gap-3 px-3",
                     isActive ? "text-white" : "!text-white"
                   )}
                   style={{ color: "#FFFFFF" }}
@@ -449,6 +494,16 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                       {item.title}
                     </span>
                   )}
+                  {!effectiveCollapsed && isSingleLocked && (
+                    <Lock className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  )}
+                  {!effectiveCollapsed &&
+                    item.href === "/admin/trial" &&
+                    pendingUpgradeRequestsCount > 0 && (
+                      <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 text-[#111827] px-1.5 text-[10px] font-black shadow-xs">
+                        {pendingUpgradeRequestsCount}
+                      </span>
+                    )}
                 </Link>
               </div>
             );
@@ -469,7 +524,8 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                 onClick={() => toggleGroup(group.id)}
                 title={effectiveCollapsed ? group.title : undefined}
                 className={cn(
-                  "w-full group relative flex items-center justify-between rounded-[15px] px-3 min-h-[44px] text-[13px] font-semibold outline-none focus:outline-none focus-visible:outline-none",
+                  "w-full group relative flex items-center rounded-[15px] min-h-[44px] text-[13px] font-semibold outline-none focus:outline-none focus-visible:outline-none",
+                  effectiveCollapsed ? "justify-center px-0" : "justify-between px-3",
                   isGroupActive
                     ? "bg-gradient-to-br from-white/[0.17] to-white/[0.05] text-[#C7D2FE] border border-white/15 before:content-[''] before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-1 before:rounded-r before:bg-gradient-to-b before:from-[#a5a7ff] before:to-[#5eead4] before:shadow-[0_0_10px_rgba(94,234,212,0.65)]"
                     : "!text-white border border-transparent hover:bg-white/[0.08] hover:text-white"
@@ -596,6 +652,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                       sub.href === "/tasks" && pendingTasksCount > 0
                         ? pendingTasksCount
                         : undefined;
+                    const trialFeatureKey = getTrialFeatureForHref(sub.href);
+                    const isSubLocked = trialFeatureKey
+                      ? pmsStore.isFeatureLocked(trialFeatureKey)
+                      : false;
 
                     return (
                       <div
@@ -626,7 +686,10 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                             style={{ color: "#FFFFFF", stroke: "#FFFFFF" }}
                           />
                           <span className="truncate flex-1 tracking-tight" style={{ color: "#FFFFFF" }}>{sub.title}</span>
-                          {isSubActive && taskBadge === undefined && (
+                          {isSubLocked && (
+                            <Lock className="h-3 w-3 text-amber-300 shrink-0" />
+                          )}
+                          {isSubActive && !isSubLocked && taskBadge === undefined && (
                             <span className="h-2 w-2 rounded-full bg-[#5eead4] shadow-[0_0_8px_#5eead4] shrink-0" />
                           )}
                           {taskBadge !== undefined && (
@@ -652,12 +715,16 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
       </div>
 
       {/* Bottom Utility Navigation */}
-      {!isEmployee && (
+      {!isEmployee && !isSuperAdminUser && (
         <div className="px-3 pt-2 pb-2 space-y-1">
           {footerNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname ? pathname.startsWith(item.href) : false;
             const badgeValue = item.href === "/notifications" && unreadCount > 0 ? unreadCount : undefined;
+            const footerFeatureKey = getTrialFeatureForHref(item.href);
+            const isFooterLocked = footerFeatureKey
+              ? pmsStore.isFeatureLocked(footerFeatureKey)
+              : false;
 
             return (
               <Link
@@ -684,6 +751,9 @@ export function AppSidebar({ isMobile = false, onClose }: AppSidebarProps = {}) 
                   >
                     {item.title}
                   </span>
+                )}
+                {!effectiveCollapsed && isFooterLocked && (
+                  <Lock className="h-3.5 w-3.5 text-amber-300 shrink-0" />
                 )}
                 {!effectiveCollapsed && badgeValue !== undefined && (
                   <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#3B44C4] border border-[#555EDB]/40 px-1.5 text-[10px] font-bold text-white">

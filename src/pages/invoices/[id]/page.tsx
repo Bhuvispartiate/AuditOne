@@ -548,7 +548,7 @@ export default function InvoiceDetailsPage() {
             <div className="flex flex-col items-start gap-2">
               <img
                 src="/linear-logo.png"
-                alt="Linear Audit Logo"
+                alt="Audit One Logo"
                 className="h-[42px] w-auto object-contain block"
               />
               <div>

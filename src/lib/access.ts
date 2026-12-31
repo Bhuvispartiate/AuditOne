@@ -483,6 +483,51 @@ export async function verifyUserAuthorization(email: string): Promise<{
     console.warn("verifyUserAuthorization employee check error:", err);
   }
 
+  // 2b. Check trial_accounts table for provisioned trial client emails
+  try {
+    const { data: trialRows, error: trialErr } = await supabase
+      .from("trial_accounts")
+      .select("*")
+      .or(`login_email.ilike.${normalized},contact_email.ilike.${normalized}`)
+      .limit(1);
+
+    const trialAcc = Array.isArray(trialRows) && trialRows.length > 0 ? trialRows[0] : null;
+    if (trialAcc && !trialErr) {
+      if (trialAcc.status === "suspended") {
+        return {
+          authorized: false,
+          reason: "Your trial account has been suspended. Contact your administrator.",
+        };
+      }
+      const nameParts = String(trialAcc.contact_name || "Trial User").trim().split(/\s+/);
+      return {
+        authorized: true,
+        roleCode: "ADMIN",
+        employeeRecord: {
+          id: trialAcc.employee_id || trialAcc.id,
+          employee_code: "TRIAL-01",
+          first_name: nameParts[0] || "Trial",
+          last_name: nameParts.slice(1).join(" ") || "Admin",
+          full_name: trialAcc.contact_name || trialAcc.firm_name,
+          email: trialAcc.login_email || normalized,
+          mobile_number: trialAcc.contact_phone || "",
+          designation_id: "desig-admin",
+          designation_name: `${trialAcc.firm_name} (Trial Admin)`,
+          joining_date: (trialAcc.created_at || new Date().toISOString()).slice(0, 10),
+          employment_status: "Active",
+          is_active: true,
+          role_code: "ADMIN",
+          assigned_projects_count: 0,
+          assigned_tasks_count: 0,
+          completed_tasks_count: 0,
+          created_at: trialAcc.created_at || new Date().toISOString(),
+        },
+      };
+    }
+  } catch (err) {
+    console.warn("verifyUserAuthorization trial_accounts check error:", err);
+  }
+
   // 3. Query ONLY the client_contacts table for this single email
   try {
     const { data: contacts, error: contactErr } = await supabase

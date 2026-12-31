@@ -1,5 +1,5 @@
 /**
- * WhatsApp Automation Client for Linear Audit / PMS App
+ * WhatsApp Automation Client for Audit One / PMS App
  * Integrates with the Go-based WhatsApp Automation Engine (port 8080).
  */
 
@@ -288,7 +288,7 @@ class WhatsAppClientService {
     workflowName: string
   ): Promise<WhatsAppMessageResult> {
     const msg = [
-      `🚀 *LINEAR AUDIT — WORKFLOW UPDATE*`,
+      `🚀 *Audit One — WORKFLOW UPDATE*`,
       ``,
       `Dear *${clientName}*,`,
       `Progress update on your service *${workflowName}*:`,
@@ -319,7 +319,7 @@ class WhatsAppClientService {
   ): Promise<WhatsAppMessageResult> {
     const docsList = documents.map((d) => `• ${d}`).join("\n");
     const msg = [
-      `📂 *LINEAR AUDIT — PENDING DOCUMENTS REQUIRED*`,
+      `📂 *Audit One — PENDING DOCUMENTS REQUIRED*`,
       ``,
       `Dear *${clientName}*,`,
       `To proceed with your *${serviceName}*, our team requires the following source documents:`,
@@ -351,7 +351,7 @@ class WhatsAppClientService {
     dueDate: string
   ): Promise<WhatsAppMessageResult> {
     const msg = [
-      `💼 *LINEAR AUDIT — INVOICE PAYMENT REMINDER*`,
+      `💼 *Audit One — INVOICE PAYMENT REMINDER*`,
       ``,
       `Dear *${clientName}*,`,
       `This is a gentle reminder regarding outstanding Invoice *#${invoiceNumber}* for *₹${amount}*, due on *${dueDate}*.`,

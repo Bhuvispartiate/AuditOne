@@ -13,12 +13,22 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { getConstitutionBadgeClass, getConstitutionCardClass } from "@/lib/constitution-colors";
 import { isEmployeeRestricted, isClientAssignedToEmployee, canEmployeeEditClients } from "@/lib/access";
 import { toast } from "sonner";
 import { ClientExcelImportDialog } from "@/components/clients/client-excel-import-dialog";
 
 export default function ClientsListPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("clients")) {
+    return <FeatureLockdown feature="clients" />;
+  }
+  return <ClientsListPageInner />;
+}
+
+function ClientsListPageInner() {
   const currentUser = pmsStore.getCurrentUser();
   const canEditClients = canEmployeeEditClients(currentUser);
   if (isEmployeeRestricted(currentUser) && !canEditClients) {

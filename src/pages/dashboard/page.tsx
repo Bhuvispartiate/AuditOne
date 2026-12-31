@@ -20,6 +20,7 @@ import {
   CheckSquare
 } from "lucide-react";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import {
   isAdminUser,
   isTaskAssignedToEmployee,
@@ -55,6 +56,15 @@ function buildSmoothPath(points: { x: number; y: number }[]) {
 }
 
 export default function DashboardPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("dashboard")) {
+    return <FeatureLockdown feature="dashboard" />;
+  }
+  return <DashboardPageInner />;
+}
+
+function DashboardPageInner() {
   const navigate = useNavigate();
   const [serviceSearch, setServiceSearch] = useState("");
   const [showMentionReceiptsModal, setShowMentionReceiptsModal] = useState(false);

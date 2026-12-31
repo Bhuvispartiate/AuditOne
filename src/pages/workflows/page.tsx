@@ -23,6 +23,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { pmsStore } from "@/lib/data/store";
+import { FeatureLockdown } from "@/components/subscription/feature-lockdown";
 import { isEmployeeRestricted } from "@/lib/access";
 import { WorkflowTemplate } from "@/types";
 import { toast } from "sonner";
@@ -42,6 +43,15 @@ function getWorkflowStats(wf: WorkflowTemplate) {
 }
 
 export default function WorkflowsPage() {
+  const [, setTick] = useState(0);
+  useEffect(() => pmsStore.subscribe(() => setTick((t) => t + 1)), []);
+  if (pmsStore.isFeatureLocked("workflows")) {
+    return <FeatureLockdown feature="workflows" />;
+  }
+  return <WorkflowsPageInner />;
+}
+
+function WorkflowsPageInner() {
   const [, setTick] = useState(0);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

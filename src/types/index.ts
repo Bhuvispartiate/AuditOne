@@ -1414,5 +1414,90 @@ export interface TrackerItem {
   updated_at?: string;
 }
 
+// ============================================================================
+// TRIAL & SUBSCRIPTION MANAGEMENT TYPES
+// ============================================================================
+
+export type TrialFeatureKey =
+  | 'dashboard'
+  | 'clients'
+  | 'vault'
+  | 'tasks'
+  | 'services'
+  | 'workflows'
+  | 'billing'
+  | 'employees'
+  | 'attendance'
+  | 'trackers'
+  | 'documents'
+  | 'reports'
+  | 'recycle_bin'
+  | 'whatsapp'
+  | 'settings';
+
+export type TrialFeatureLocks = Record<TrialFeatureKey, boolean>;
+
+export interface TrialUsageLimits {
+  max_clients: number | null;   // null or 0 = unlimited
+  max_employees: number | null; // null or 0 = unlimited
+  max_tasks: number | null;     // null or 0 = unlimited
+}
+
+export interface TrialSettings {
+  id: string;
+  is_trial_enabled: boolean;
+  plan_name: string;
+  firm_name?: string;
+  contact_email: string;
+  contact_phone?: string;
+  trial_started_at: string;
+  trial_expires_at: string;
+  locked_features: TrialFeatureLocks;
+  max_clients: number | null;
+  max_employees: number | null;
+  max_tasks: number | null;
+  updated_at: string;
+  updated_by?: string;
+}
+
+export type TrialAccountStatus = 'active' | 'expired' | 'suspended' | 'converted';
+
+export interface TrialClientAccount {
+  id: string;
+  firm_name: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone?: string;
+  login_email: string;
+  employee_id?: string;
+  status: TrialAccountStatus;
+  trial_started_at: string;
+  trial_expires_at: string;
+  locked_features: TrialFeatureLocks;
+  max_clients: number | null;
+  max_employees: number | null;
+  max_tasks: number | null;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+  created_by?: string;
+}
+
+export type UpgradeRequestStatus = 'pending' | 'approved' | 'dismissed';
+
+export interface UpgradeRequest {
+  id: string;
+  firm_name: string;
+  requester_name: string;
+  requester_email: string;
+  requester_phone?: string;
+  requested_feature?: string;
+  trial_account_id?: string;
+  status: UpgradeRequestStatus;
+  notes?: string;
+  created_at: string;
+}
+
+
 
 

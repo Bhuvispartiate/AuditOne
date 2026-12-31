@@ -42,6 +42,7 @@ import TrackersPage from "@/pages/trackers/page";
 // Admin Client Portal Module Pages
 import AdminClientDirectoryPage from "@/pages/admin/client-directory/page";
 import AdminClientConfigPage from "@/pages/admin/client-directory/[clientId]/page";
+import AdminTrialManagementPage from "@/pages/admin/trial/page";
 
 // Client Portal Pages
 import { ClientDashboardPage } from "@/pages/client/dashboard/page";
@@ -118,7 +119,21 @@ function EmployeeRouteGuard({
     if (isClientUser(currentUser)) {
       return <Navigate to="/client/dashboard" replace />;
     }
+    if (isSuperAdmin(currentUser)) {
+      return <Navigate to="/admin/trial" replace />;
+    }
     return <Navigate to="/dashboard" replace />;
+  }
+
+  // Super Admin only accesses Trial Manager & Administrators
+  if (
+    isAuthenticated &&
+    isSuperAdmin(currentUser) &&
+    pathname !== "/admin/trial" &&
+    !pathname.startsWith("/admin/trial/") &&
+    !pathname.startsWith("/admins")
+  ) {
+    return <Navigate to="/admin/trial" replace />;
   }
 
   // Client role enforcement
@@ -165,11 +180,11 @@ function SupabaseAuthListener({ onAuthInitialized }: { onAuthInitialized: () => 
           await pmsStore.loadAllFromSupabase(true);
         } else {
           // Block unauthorized email: wipe session immediately, do NOT load data
-          await supabase.auth.signOut().catch(() => {});
+          await supabase.auth.signOut().catch(() => { });
           pmsStore.signOut();
         }
       }
-    }).catch(() => {}).finally(() => {
+    }).catch(() => { }).finally(() => {
       onAuthInitialized();
     });
 
@@ -184,7 +199,7 @@ function SupabaseAuthListener({ onAuthInitialized }: { onAuthInitialized: () => 
           pmsStore.signInWithEmail(session.user.email, fullName, authCheck.employeeRecord, authCheck.clientRecord);
           await pmsStore.loadAllFromSupabase(true);
         } else {
-          await supabase.auth.signOut().catch(() => {});
+          await supabase.auth.signOut().catch(() => { });
           pmsStore.signOut();
         }
       } else if (event === "SIGNED_OUT") {
@@ -209,6 +224,9 @@ function RootRedirect() {
     const user = pmsStore.getCurrentUser();
     if (isClientUser(user)) {
       return <Navigate to="/client/dashboard" replace />;
+    }
+    if (isSuperAdmin(user)) {
+      return <Navigate to="/admin/trial" replace />;
     }
     return <Navigate to="/dashboard" replace />;
   }
@@ -240,7 +258,7 @@ export default function App() {
     }
 
     const start = (window as unknown as { __NEXUS_SPLASH_START__?: number }).__NEXUS_SPLASH_START__ || Date.now();
-    const minRemaining = Math.max(0, 2500 - (Date.now() - start));
+    const minRemaining = 0;
 
     const timers: number[] = [];
     const mainTimer = window.setTimeout(() => {
@@ -270,17 +288,14 @@ export default function App() {
 
         timers.push(
           window.setTimeout(() => {
+            visibleTarget.style.opacity = "1";
             splashEl.classList.add("splash-reveal-bg");
             rootEl?.classList.add("app-revealed");
             setSplashSettled(true);
+            window.setTimeout(() => {
+              splashEl.remove();
+            }, 480);
           }, 1000)
-        );
-
-        timers.push(
-          window.setTimeout(() => {
-            visibleTarget.style.opacity = "1";
-            splashEl.remove();
-          }, 1480)
         );
       } else {
         rootEl?.classList.add("app-revealed");
@@ -306,78 +321,79 @@ export default function App() {
       <SplashRevealProvider revealed={splashSettled}>
         {authInitialized && (
           <AppShell>
-        <EmployeeRouteGuard isInitializing={isInitializing}>
-          <Routes>
-          <Route path="/" element={<RootRedirect />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/auth/callback" element={<AuthCallbackPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
+            <EmployeeRouteGuard isInitializing={isInitializing}>
+              <Routes>
+                <Route path="/" element={<RootRedirect />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
 
-          {/* Admin Client Management & Directory */}
-          <Route path="/clients" element={<ClientsPage />} />
-          <Route path="/clients/new" element={<NewClientPage />} />
-          <Route path="/clients/directory" element={<AdminClientDirectoryPage />} />
-          <Route path="/clients/:id" element={<Client360ProfilePage />} />
+                {/* Admin Client Management & Directory */}
+                <Route path="/clients" element={<ClientsPage />} />
+                <Route path="/clients/new" element={<NewClientPage />} />
+                <Route path="/clients/directory" element={<AdminClientDirectoryPage />} />
+                <Route path="/clients/:id" element={<Client360ProfilePage />} />
 
-          {/* Admin Client Portal Configuration Routes */}
-          <Route path="/admin/client-directory" element={<AdminClientDirectoryPage />} />
-          <Route path="/admin/client-directory/:clientId" element={<AdminClientConfigPage />} />
+                {/* Admin Client Portal Configuration Routes */}
+                <Route path="/admin/client-directory" element={<AdminClientDirectoryPage />} />
+                <Route path="/admin/client-directory/:clientId" element={<AdminClientConfigPage />} />
+                <Route path="/admin/trial" element={<AdminTrialManagementPage />} />
 
-          {/* Client Portal Dedicated Routes */}
-          <Route path="/client/dashboard" element={<ClientDashboardPage />} />
-          <Route path="/client/details" element={<ClientDetailsPage />} />
-          <Route path="/client/tasks" element={<ClientTasksPage />} />
-          <Route path="/client/invoices" element={<ClientInvoicesPage />} />
-          <Route path="/client/invoices/:id" element={<ClientInvoiceDetailPage />} />
-          <Route path="/client/reports" element={<ClientReportsPage />} />
-          <Route path="/client/notifications" element={<ClientNotificationsPage />} />
+                {/* Client Portal Dedicated Routes */}
+                <Route path="/client/dashboard" element={<ClientDashboardPage />} />
+                <Route path="/client/details" element={<ClientDetailsPage />} />
+                <Route path="/client/tasks" element={<ClientTasksPage />} />
+                <Route path="/client/invoices" element={<ClientInvoicesPage />} />
+                <Route path="/client/invoices/:id" element={<ClientInvoiceDetailPage />} />
+                <Route path="/client/reports" element={<ClientReportsPage />} />
+                <Route path="/client/notifications" element={<ClientNotificationsPage />} />
 
-          <Route path="/services" element={<ServicesPage />} />
+                <Route path="/services" element={<ServicesPage />} />
 
-          <Route path="/projects" element={<Navigate to="/tasks" replace />} />
-          <Route path="/projects/*" element={<Navigate to="/tasks" replace />} />
+                <Route path="/projects" element={<Navigate to="/tasks" replace />} />
+                <Route path="/projects/*" element={<Navigate to="/tasks" replace />} />
 
-          <Route path="/tasks" element={<TasksPage />} />
-          <Route path="/workflows" element={<WorkflowsPage />} />
-          <Route path="/workflows/:id" element={<WorkflowKanbanPage />} />
+                <Route path="/tasks" element={<TasksPage />} />
+                <Route path="/workflows" element={<WorkflowsPage />} />
+                <Route path="/workflows/:id" element={<WorkflowKanbanPage />} />
 
-          {/* Billing Hub Module */}
-          <Route path="/finance" element={<FinancePage />} />
-          <Route path="/invoices" element={<InvoicesPage />} />
-          <Route path="/invoices/single" element={<SingleInvoicePage />} />
-          <Route path="/invoices/bulk" element={<BulkInvoicePage />} />
-          <Route path="/invoices/recurring" element={<RecurringInvoicePage />} />
-          <Route path="/invoices/approval" element={<InvoiceApprovalPage />} />
-          <Route path="/receipts" element={<ReceiptsPage />} />
-          <Route path="/accounts-receivable" element={<AccountsReceivablePage />} />
+                {/* Billing Hub Module */}
+                <Route path="/finance" element={<FinancePage />} />
+                <Route path="/invoices" element={<InvoicesPage />} />
+                <Route path="/invoices/single" element={<SingleInvoicePage />} />
+                <Route path="/invoices/bulk" element={<BulkInvoicePage />} />
+                <Route path="/invoices/recurring" element={<RecurringInvoicePage />} />
+                <Route path="/invoices/approval" element={<InvoiceApprovalPage />} />
+                <Route path="/receipts" element={<ReceiptsPage />} />
+                <Route path="/accounts-receivable" element={<AccountsReceivablePage />} />
 
-          {/* Individual Invoice Printable & Editor Routes */}
-          <Route path="/invoices/sales-register" element={<InvoicesPage />} />
-          <Route path="/invoices/new" element={<NewInvoicePage />} />
-          <Route path="/invoices/:id" element={<InvoiceDetailsPage />} />
+                {/* Individual Invoice Printable & Editor Routes */}
+                <Route path="/invoices/sales-register" element={<InvoicesPage />} />
+                <Route path="/invoices/new" element={<NewInvoicePage />} />
+                <Route path="/invoices/:id" element={<InvoiceDetailsPage />} />
 
-          <Route path="/management" element={<EmployeesPage />} />
-          <Route path="/employees" element={<EmployeesPage />} />
-          <Route path="/employees/new" element={<NewEmployeePage />} />
-          <Route path="/employees/:id" element={<EmployeeProfilePage />} />
-          <Route path="/admins" element={<AdminsPage />} />
-          <Route path="/attendance" element={<AttendancePage />} />
+                <Route path="/management" element={<EmployeesPage />} />
+                <Route path="/employees" element={<EmployeesPage />} />
+                <Route path="/employees/new" element={<NewEmployeePage />} />
+                <Route path="/employees/:id" element={<EmployeeProfilePage />} />
+                <Route path="/admins" element={<AdminsPage />} />
+                <Route path="/attendance" element={<AttendancePage />} />
 
-          <Route path="/teams" element={<Navigate to="/employees" replace />} />
-          <Route path="/vault" element={<VaultPage />} />
-          <Route path="/trackers" element={<TrackersPage />} />
-          <Route path="/tracker" element={<Navigate to="/trackers" replace />} />
-          <Route path="/documents" element={<DocumentsPage />} />
-          <Route path="/recycle-bin" element={<DocumentsPage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/teams" element={<Navigate to="/employees" replace />} />
+                <Route path="/vault" element={<VaultPage />} />
+                <Route path="/trackers" element={<TrackersPage />} />
+                <Route path="/tracker" element={<Navigate to="/trackers" replace />} />
+                <Route path="/documents" element={<DocumentsPage />} />
+                <Route path="/recycle-bin" element={<DocumentsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
 
-          <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
-        </EmployeeRouteGuard>
-      </AppShell>
-      )}
+                <Route path="*" element={<Navigate to="/login" replace />} />
+              </Routes>
+            </EmployeeRouteGuard>
+          </AppShell>
+        )}
       </SplashRevealProvider>
     </BrowserRouter>
   );
